@@ -2,3 +2,5 @@
 *.woff2 binary
 *.png binary
 Skywake-*.html linguist-generated=true
+# The generated game retains the exact whitespace of embedded Three.js shader strings.
+Skywake-5.html -whitespace

@@ -40,7 +40,7 @@ options=(op,arr,val)=>`<div class="switch">${arr.map((t,i)=>pick(op,i,t,i===val?
 function home(){
  return `<div class="home"><div class="corner">${audioBtn()}</div><div class="intro">
  <div class="crest">${svg('0 0 300 102',group(150,51,1,compass(50)+mirror(P('M-42 -9L-148 -24L-129 -11L-44 -4ZM-43 0L-121 -4L-105 5L-43 6ZM-42 10L-96 12L-82 18L-40 15Z','#f6c972'))))}</div>
- <h1>Skywake</h1><div class="subtitle">The Drifting Isles · 4.1</div>
+ <h1>Skywake</h1><div class="subtitle">The Drifting Isles · 5</div>
  <div class="mainmenu">${saved?btn('resume',`${ico(saved.result?'help':'compass',24)}<span>${saved.result?'View ending':'Continue'}<small>${desc(saved)}</small></span>${ico('arrow')}`,'gold'):''}
  ${btn('new',ico('compass',23)+'New voyage'+ico('arrow'),saved?'':'gold')}
  ${btn('fair',ico('spark',23)+'Night fair'+ico('arrow'),'night')}
@@ -341,7 +341,10 @@ case 'log':return log()
   case 'load':pending=unpack(pack(bookmark));return askConfirm('Load bookmark?',desc(bookmark)+'. This replaces the autosave.','restore','Load')
   case 'restore':return start(pending)
   case 'changePace':return move('pace',1-g.pace)
-  case 'menu':return pop('Game menu',`<div class="dialoglist">${btn('close','Resume','gold')}${g.result?'':g.waiting?'<small>End this turn to change turn style.</small>':btn('changePace',g.pace?'Switch to Quick play':'Switch to Turn-based')}${btn('log','Voyage log')}${btn('guide','Field guide')}${btn('saves','Saved voyages')}${btn('sound',sound?'Mute sound':'Enable sound')}${btn('home','Main menu')}</div><small>${auto?'Your voyage is autosaved in this browser.':'Session only. Export before closing.'}</small>`)
+  case 'graphics':return pop('Battle graphics',`<div class="dialoglist">${['3D · Shadows & effects','3D · Light','Illustrated'].map((name,i)=>pick('viewMode',i,name,Fleet.mode()===['lit','light','flat'][i]?'gold':'')).join('')}</div>
+  <p>Light reduces the resolution and particles and uses contact shadows. Without WebGL 2 the deck switches to illustrated figures. Reduced motion follows your device.</p>`)
+  case 'viewMode':Fleet.quality(['lit','light','flat'][n]);draw('[data-do=menu]');return
+  case 'menu':return pop('Game menu',`<div class="dialoglist">${btn('close','Resume','gold')}${g.result?'':g.waiting?'<small>End this turn to change turn style.</small>':btn('changePace',g.pace?'Switch to Quick play':'Switch to Turn-based')}${btn('graphics','Battle graphics')}${btn('log','Voyage log')}${btn('guide','Field guide')}${btn('saves','Saved voyages')}${btn('sound',sound?'Mute sound':'Enable sound')}${btn('home','Main menu')}</div><small>${auto?'Your voyage is autosaved in this browser.':'Session only. Export before closing.'}</small>`)
  }
 }
 document.addEventListener('click',ev=>{

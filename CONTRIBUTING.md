@@ -4,25 +4,29 @@ For a bug report, include the game version, browser, screen size, mode, turn sty
 
 ## Make a change
 
-Fork the project, create a branch, then edit the source. Use Node.js 22 for the commands below. The repository includes all build inputs.
+Fork the project, create a branch, then edit the source. Use Node.js 22 for the commands below. Install the dependencies from the lockfile.
 
 ```sh
 git switch -c my-change
-node scripts/build.cjs --check
-node --test tests/game.test.cjs
+npm ci
+npm run check
+npm test
 # Edit the sources, then regenerate and verify the playable file.
-node scripts/build.cjs
-node scripts/build.cjs --check
-node --test tests/game.test.cjs
+npm run build
+npm run check
+npm test
 git diff --check
 ```
 
-Open `Skywake-4.1.html` directly in a browser to play your changes. Send a pull request with the relevant source, tests and regenerated HTML. Explain how to try it, what you checked and any known limits. Include a small and a large viewport capture for layout changes.
+Open `Skywake-5.html` directly in a browser to play your changes. Send a pull request with the relevant source, tests and regenerated HTML. Explain how to try it, what you checked and any known limits. Include a small and a large viewport capture for layout changes.
 
 ## Where things live
 
 | Files under `src/` | Purpose |
 | --- | --- |
+| `deck/index.ts`, `deck/shop.ts`, `deck/planks.ts` | WebGL lifecycle, instanced geometry, lighting and deck |
+| `deck/crew.ts`, `deck/foes.ts` | Original joint hierarchies, held props and facial geometry |
+| `deck/motion.ts`, `deck/effects.ts`, `deck/physics.ts` | Authored poses, springs, ballistics, swept collision and particle response |
 | `engine.js` | Stories, world map, original rules, action log and save replay |
 | `tactics.js`, `initiative.js` | Night fair, equipment, Focus, shared queue, stations, weapons and research |
 | `sky.js`, `cast.js`, `board.js` | SVG primitives, scenery, portraits, icons and hex chart |
@@ -30,7 +34,7 @@ Open `Skywake-4.1.html` directly in a browser to play your changes. Send a pull 
 | `bridge.js`, `panels.js`, `ui.js` | Deck layout and motion, choices, navigation, input, audio and storage |
 | `style.css`, `three.css`, `bridge.css`, `revision.css` | Styles in cascade order |
 
-`scripts/build.cjs` joins classic scripts into one scope and embeds the styles, font bytes and notices. Keep the build deterministic. Gameplay must work from a local file with networking disabled. Use original artwork or provide a compatible license, source and attribution for each new asset.
+`scripts/build.cjs` bundles TypeScript and Three.js into a classic script with esbuild, joins the game scripts into one scope and embeds the styles, font bytes and notices. Keep the build deterministic. Gameplay must work from a local file with networking disabled. Use original artwork or provide a compatible license, source and attribution for each new asset.
 
 ## Saves and rules
 
@@ -39,6 +43,20 @@ Saves record the starting configuration, seed, ordered actions and version marke
 `tests/game.test.cjs` exercises the build, migrated battles, mid-turn saves, handoffs, invalid data and 60 pairs of seeded playthroughs. Add a focused case when changing a rule. The seeds exercise fixed routes and do not measure difficulty.
 
 ## Browser checks
+
+Install the two test browsers once with `npx playwright install chromium webkit`. Then run the following from the repository root.
+
+```sh
+npm run browser
+node tests/impact.cjs
+node tests/inputs.cjs
+node tests/campaign.cjs
+```
+
+The first command measures actual animation pacing and checks graphics fallback. The next two use a controlled clock for impact order and input guarding. The last plays a four-player fair to its ending using visible controls. Add `--matrix` to that last command for all 20 real-time campaigns. The archived `Skywake-4.1.html` supplies the reference rules. Keep it unchanged.
+
+Read [the verification notes](docs/verification.md) for the exact replay and measurement definitions.
+
 
 - Disconnect from the network and open the HTML from disk. Check the console and network panel. Start a voyage and a Night fair run.
 - Try both turn styles. Use two heroes in pass-and-play and verify the handoff after consecutive hero turns. Export after a secondary action, reimport and finish the turn. Check the target, HP, Focus and rolls.

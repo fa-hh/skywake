@@ -35,18 +35,29 @@ function battlefield(s){
   const halo=active&&!deck(s)?group(x,y,.93,E(0,0,105,19,'#7bfff34c')+`<ellipse rx="101" ry="17" stroke="#adfff4" stroke-width="4" fill="none"/>`+P('M-17 -182L0 -176L17 -182L0 -162Z','#a2ffeb',inkD,4)):''
   return halo+group(x-k*200-(deck(s)?unitInset[p.id]:0),y-k*276,k,part('shade',E(0,0,82,12,'#08132bcc'))+puppet(p.id),`data-unit="${p.id}" data-x="${x}" data-y="${y}" opacity="${alive(p)?1:.35}"`)
  }).join('')
+ let badges=''
  const enemies=f.foes.map((e,i)=>{
   const [x,y]=spots[i],on=f.target===i,c=on?'#ffe89a':'#d0d5da'
   const badge=tall?'':group(0,deck(s)?108:88,1,rectPlate(-22,-19,44,37,on?c:'#0f2637',c,10)+sign(0,9,letters[i],on?inkD:c,26))
+  badges+=group(x,y,scale,badge,alive(e)?'':'opacity=".19"')
   return group(x,y,scale,(on?C(0,0,87,'#ffcc5d35',c,3)+compass(116,c,false):'')+
-  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}"><svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg></g>`+
-  badge,alive(e)?'':'opacity=".19"')
+  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}"><svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg></g>`,`data-foe-projection ${alive(e)?'':'opacity=".19"'}`)
  }).join('')
- const art=svg(`0 0 ${w} ${h}`,`<g stroke-linejoin="round">${backdrop}${deck(s)?gangway(s,plan):''}${friends}${enemies}${deck(s)?nameplates(s,plan):''}<g data-impact></g></g>`,'tableau')
+ const art=svg(`0 0 ${w} ${h}`,`<g stroke-linejoin="round">${backdrop}${deck(s)?gangway(s,plan):''}${friends}${enemies}<g data-action></g></g>`,'tableau')+
+  svg(`0 0 ${w} ${h}`,badges+(deck(s)?nameplates(s,plan)+deckLabels(s,plan):'')+'<g data-impact></g>','plates')
  return `<div class="field" data-stage="${view}">${art}${deck(s)?berthControls(s,plan):''}${f.foes.map((e,i)=>{
   const [x,y]=spots[i]
   return pick('target',i,'','aimpoint',`style="left:${100*x/w}%;top:${100*y/h}%;width:${22000*scale/w}%;height:${17600*scale/h}%" aria-label="Target ${letters[i]} ${e.name}, ${e.hp} HP" aria-pressed="${i===f.target}" ${s.waiting||!alive(e)?'disabled':''}`)
  }).join('')}</div>`
+}
+function deckLabels(s,plan){
+ const f=s.battle,half=plan.span/2-5,tall=plan===deckPlans.tall
+ return '<g class="brassLabels">'+plan.seats.map(([x,y],q)=>{
+  const j=f.seats.indexOf(q)
+  const mark=j<0?group(0,-54,1,C(0,0,34,'#0a2836cc','#8fd6cb',2)+P('M-16 0H16M0 -16V16','none','#adfff4',5)):f.anchor[j]?ward(-67,-36,.37,'#92f3ff'):''
+  return group(x,y-5,1,mark,j<0?'class="vacantPin"':'')+(q>2?'':group(x,plan.h-42,1,rectPlate(-half,0,half*2,40,'#102133','#a77c49')+
+    sign(0,29,stations[q].name.toUpperCase(),stations[q].shade,tall?27:23)))
+ }).join('')+'</g>'
 }
 function stageRig(){
  const actors=[...app.querySelectorAll('[data-unit]')].map(unit=>({node:unit,id:+unit.dataset.unit,parts:Object.fromEntries([...unit.querySelectorAll('[data-part]')].map(el=>[el.dataset.part,el]))}))
@@ -65,9 +76,14 @@ function idleCompany(){
  cancelAnimationFrame(raf)
  const r=stageRig()
  if(!r.fx)return
+ const l=r.plan||{w:920,h:420,seats:[]}
+ app.querySelector('.field').addEventListener('illustrate',()=>atRest(r,0),{once:true})
+ Fleet.mount(app.querySelector('.field'),{w:l.w,h:l.h,spots:r.spots,seats:l.seats,positions:r.positions,tall:l===deckPlans.tall,
+  turn:g.turn,target:g.battle.target,units:g.party.map(p=>({id:p.id,alive:alive(p)})),
+  enemies:g.battle.foes.map(e=>({type:e.type,boss:e.boss,alive:alive(e)}))})
  function frame(t){
   if(busy||!r.fx.isConnected)return
-  atRest(r,t)
+  if(!Fleet.frame(t))atRest(r,t)
   if(!motion.matches)raf=requestAnimationFrame(frame)
  }
  frame(0)
@@ -175,6 +191,16 @@ function syncHit(o,following){
   })
  }
 }
+function paintNumbers(r,o,t){
+ const k=impactProgress(t)
+ if(!o.ok||k<=0||k>=1){r.fx.replaceChildren();return}
+ const attacks=o.struck||((o.dmg!=null&&o.op!=='guard')?[[o.i,o.dmg],...(o.chain||[]).map(i=>[i,o.arcDamage??5])]:[])
+ r.fx.innerHTML=attacks.map(([i,d])=>{
+  const [x,y]=(o.struck?r.positions:r.spots)[i]
+  const top=Math.max(54,y-(o.struck?94:25)-k*38)
+  return `<text data-damage="${d}" x="${x}" y="${top}" opacity="${1-between(k,.65,1)}" fill="${o.struck?'#ffc089':'#fffad3'}" stroke="#091425" stroke-width="9" paint-order="stroke" font-size="${d?56:37}" font-weight="800" text-anchor="middle">${d?'−'+d:'BLOCK'}</text>`
+ }).join('')
+}
 function animateCompany(phases,done){
  cancelAnimationFrame(raf)
  const r=stageRig(),banner=document.createElement('span')
@@ -189,10 +215,14 @@ function animateCompany(phases,done){
   }
   if(startTime==null){
    startTime=t;applied=false
-   if(o.op==='walk'||o.op==='strike'||o.op==='skill'||o.op==='return')r.fx.before(r.actors[o.n].node)
+   if(o.op==='walk'||o.op==='strike'||o.op==='skill'||o.op==='return')app.querySelector('[data-action]').before(r.actors[o.n].node)
    banner.textContent=o.title+(o.ok?'':' · Miss')}
-  const p=clamp((t-startTime)/(['skill','element'].includes(o.op)?1040:['aim','snip','riposte'].includes(o.op)?510:720))
-  atRest(r,t);paintPhase(r,o,p)
+  const ms=['skill','element'].includes(o.op)?1040:['aim','snip','riposte'].includes(o.op)?510:720
+  const p=clamp((t-startTime)/ms)
+  if(Fleet.frame(t,o,p,ms)){
+   if(o.op==='walk'&&p===1)r.positions[o.n]=r.plan.seats[o.to]
+   paintNumbers(r,o,p)
+  }else{atRest(r,t);paintPhase(r,o,p)}
   if(!applied&&p>=contact){syncHit(o,phases.slice(step+1));applied=true}
   if(p===1){step++;startTime=null}
   raf=requestAnimationFrame(frame)
