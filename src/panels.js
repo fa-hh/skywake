@@ -10,6 +10,61 @@ function landing(){
  <p class="danger">${t.trap} · ${t.risk}% chance of ${t.harm} damage to ${t.all?'everyone':'one marked berth'} on odd rounds. Snip can disarm it.</p>
  ${g.floor?`<div class="items">${careButton(0,'Rest by the stalls','Heal one hero up to 15 HP · Store 1 Spark tea')}${pick('enter',1,'<span>Sharpen blades<small>+1 crew damage and 1 tonic</small></span>'+ico('arrow'))}</div>`:pick('enter',0,'Enter the fair'+ico('arrow'),'gold wide')}</section>`
 }
+function artifactArt(id){
+ const lantern=id===1,shade=lantern?'#ffcd79':'#87eee4'
+ const art=lantern?
+   P('M-16 -23V-32A16 16 0 0 1 16 -32V-23M-24 -20H24L19 28H-19Z','#b36436',shade,5)+
+   P('M-16 -12H16L12 20H-12Z','#502948')+compass(16,shade)+P('M-25 34H25M-28 -21H28','none',shade,6):
+   P('M0 -43L35 -27Q35 18 0 44Q-35 18 -35 -27Z','#21516a',shade,5)+
+   P('M-26 -13L0 -3 26 -13 14 2 0 9 -14 2ZM-14 8L0 15 14 8 0 27Z',shade)
+ return svg('-60 -60 120 120',C(0,0,55,'#14283d',shade,3)+art,'relic')
+}
+function roomPanel(s){
+ const {choice,result,stock,bought}=s.room
+ const purchase=bought?stock[s.actions.findLast(a=>a[0]==='roomBuy')[1]]:null
+ const art=(op,i)=>{
+  if(op==='roomPick')return ico(['coin','storm','flask','gem'][i],28)
+  if(op==='roomResolve')return choice===3?artifactArt(i):portrait(s.party[i].id)
+  return stock[i].gear!=null?itemArt(stock[i].gear):artifactArt(stock[i].artifact)
+ }
+ const show=(op,index,name,detail,enabled=true)=>pick(op,index,art(op,index)+
+  `<span><b>${name}</b><small>${detail}</small></span>`,'',enabled?'':'disabled')
+ let options
+ if(result!==null){
+  options=`<p role="status">${esc(result)}</p><h2>Supply stall</h2>
+   ${bought?`<div class="bought" role="status">${purchase.gear!=null?itemArt(purchase.gear):artifactArt(purchase.artifact)}
+    <div><b>Purchased · ${purchase.name}</b><small>${purchase.cost} gold · ${purchase.gear!=null?'Crew gear':'1 charge · Use in battle'}</small></div></div>
+    ${purchase.gear!=null?pick('stallGear',purchase.gear,ico('gem')+'Crew gear &amp; trade','wide'):''}`:
+    `<div class="items">${stock.map((x,i)=>show('roomBuy',i,x.name+' · '+x.cost+' gold',
+      x.copy+(x.gear!=null&&slot(x.gear)===0?' · '+elements[elementOf(x.gear)].name:'')+(x.artifact!==undefined&&s.artifact!=null?' · Artifact slot occupied':x.gear!==undefined?' · Goes to the stash':''),
+      s.coins>=x.cost&&(x.artifact===undefined||s.artifact==null))).join('')}</div>`}
+   ${btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
+ }else if(choice===null){
+  options=`<div class="items">
+   ${show('roomPick',0,roomNames[0],'Take 3 gold')}
+   ${show('roomPick',1,roomNames[1],'Risk HP for 6 gold · Preview odds first')}
+   ${show('roomPick',2,roomNames[2],'Heal one standing hero by up to 8 HP',s.party.some(p=>canReceiveBonus(s,p)))}
+   ${show('roomPick',3,roomNames[3],s.artifact==null?'Choose one single-use artifact':'Artifact slot occupied',s.artifact==null)}
+  </div>`
+ }else{
+  const choices=choice===3?artifacts.map((a,i)=>show('roomResolve',i,a.name,a.copy)):
+   s.party.map((p,i)=>{
+    const trap=roomTrap(s,p)
+    const detail=choice===1?`${trap.chance}% gain 6 gold · ${100-trap.chance}% lose ${trap.harm} HP`:
+     'Recover '+Math.min(8,cap(s,p)-p.hp)+' HP'
+    return show('roomResolve',i,`${player(s,i)} · ${p.hp}/${cap(s,p)} HP`,detail,choice===1?alive(p):canReceiveBonus(s,p))
+   })
+  options=`<h2>${roomNames[choice]}</h2><div class="items">${choices.join('')}</div>${btn('roomBack','Choose another room','subtle')}`
+ }
+ return `<section class="panel event arrival intermission"><h1>Between floors</h1>
+  <p>${s.coins} gold${s.artifact==null?'':' · '+artifacts[s.artifact].name+' ×1'}${s.local?' · '+player(s,s.turn)+' chooses':''}</p>
+  ${options}</section>`
+}
+function artifactPicker(){
+ const s=g,item=artifacts[s.artifact]
+ pop(item.name,`<p>${item.copy} Costs your secondary and the artifact’s charge.</p><div class="dialoglist">
+  ${s.party.map((p,i)=>pick('artifactUse',i,portrait(p.id)+`<span>${player(s,i)}<small>${p.focus}/3 Focus · ${seatName(s.battle.seats[i])}${s.artifact===1?' · +'+(alive(p)?Math.min(maxFocus-p.focus,2):0)+' Focus':''}</small></span>`,'heal',artifactTarget(s,i)?'':'disabled')).join('')}</div>`)
+}
 function rollLine(row){
  return `<span class="${row.ok?'landed':'miss'}">${row.label} <b>${row.value}/${row.chance}</b> ${row.ok?'✓':'×'}<span class="sr">${row.ok?'success':'miss'}</span></span>`
 }

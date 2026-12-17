@@ -199,14 +199,14 @@ function intentRows(s,detail=false){
    <b>${letters[v.i]} · Siphon</b><span>${off?'Cancelled':'Heal up to '+v.heal+' HP'}</span>
    ${detail&&!off?'<small>After hero turns. Interrupt with arc damage, a Short fuse hit on this foe, or defeat it.</small>':''}</div>`
   return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}" class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
-  ${detail&&!off?`<small>${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}`).join(' · ')||'Clear · Attack will miss unless occupied'}${pushes(s,v)?' · Push on damage unless anchored':''}</small>`:''}</div>`
+  ${detail&&!off?`<small>${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}${pushes(s,v)&&(f.anchor[j]||f.windward?.[j])?' · Push prevented':''}`).join(' · ')||'Clear · Attack will miss unless occupied'}${pushes(s,v)?' · Push on damage unless anchored':''}</small>`:''}</div>`
  }).join('')
 }
 function showIntel(){
  const s=g,f=s.battle
  pop('Round '+(f.round+1)+' · Intent',`<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  <div class="detailRisk">${intentRows(s,true)}</div>
- <p>Damage above assumes the crew stays put. Claw hits a berth. Station attacks hit both berths. ${s.combatRules?'Crosswind pushes on damage. Step out of its station or use Rimeglass to anchor an ally.':'Squall pushes wounded heroes to a vacant spot.'} Traps resolve last on odd rounds.</p>
+ <p>Damage above assumes the crew stays put. Claw hits a berth. Station attacks hit both berths. ${s.combatRules?'Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass or a Windward Seal.':'Squall pushes wounded heroes to a vacant spot.'} Traps resolve last on odd rounds.</p>
  ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
  ${btn('guide','Field guide','wide')}`)
 }
@@ -262,15 +262,16 @@ function actionOrders(s){
  const w=s.waiting
  const currentSeat=`${seatName(q)} · ${stations[station(q)].perk}`
  const branch=learned(h)
- const note=armed?armed.op==='step'?'Stepped to '+seatName(q):!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used'
+ const note=armed?armed.op==='step'?'Stepped to '+seatName(q):!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.artifactUsed|| (f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used')
  return `<section class="desk panel" id="orders">
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
- <div class="stationline">${ico('compass',16)} ${currentSeat}${f.anchor[s.turn]?' · Anchor':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
+ <div class="stationline">${ico('compass',16)} ${currentSeat}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
  ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${w.op==='guard'?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
  ${focusReceipt(s)}${endControl()}<small>${next?`Next · ${actorText(s,next)}`:'Start the next round'}</small></div>`:`
  <div><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
  ${spent?`<div class="spent" role="status">${note}</div>`:`<div class="tactics">
  ${btn('chooseStep','Step<small>Move</small>','walkChoice')}
+ ${s.artifact==null?'':btn('artifactPicker',artifacts[s.artifact].name+'<small>1 charge</small>','',s.party.some((_,i)=>artifactTarget(s,i))?'':'disabled')}
  ${sideOptions(s).filter(o=>o.op!=='snip'||trapLive(f)).map(o=>btn(o.op,`${o.name} ${o.chance}%<small>${o.op==='aim'?aimText(s):o.op==='riposte'?`Return ${5+bonus(h,'rip')} once`:'Cut trap'}</small>`)).join('')}</div>`}</div>
  <div><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
  <div class="primaries">${order('strike','Strike','sword',bonus(h,'finisher')?'+1 Focus on kill':'0 Focus')}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}

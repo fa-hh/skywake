@@ -20,7 +20,7 @@ const slot=id=>id>=9?0:Math.floor(id/3),statLabels={pow:'damage',acc:'hit chance
 const gearText=id=>id==null?'Empty':id>=9?'Starter weapon':Object.entries(gear[id]).filter(([k])=>k!=='name').map(([k,v])=>`+${v}${k==='acc'?' pp':''} ${statLabels[k]}`).join(' · ')
 const bonus=(h,k)=>h.gear.reduce((v,id)=>v+(gear[id]?.[k]||0),0)
 const fair=s=>s.mode===3,letters='ABC',floorOf=s=>floors[s.floor],current=s=>s.battle.foes[s.battle.target]
-const dropAllowed=s=>!s.pass&&!s.waiting&&['map','loot','landing','site','inn','shop','cache'].includes(s.phase)
+const dropAllowed=s=>!s.pass&&!s.waiting&&(['map','loot','landing','site','inn','shop','cache'].includes(s.phase)||s.roomRules&&s.phase==='room')
 function upgrade(s,legacy){
  Object.assign(s,{format:3,legacy,bag:[],loot:[],floor:0,dice:[],draws:0,fx:[]})
  for(let p of s.party)p.gear=[null,null,null]
@@ -239,6 +239,7 @@ function nextStop(s){
  if(fair(s)){
   if(s.floor===floors.length-1)return finish(s,'won')
   s.floor++;s.phase='landing';rotate(s)
+  if(s.roomRules)openFairRoom(s)
  }else if(s.pos===gate)finish(s,'won')
  else if(sites.includes(s.pos))s.phase='site'
  else dock(s)

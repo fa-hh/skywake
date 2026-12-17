@@ -1,6 +1,6 @@
 'use strict'
 // Replay the same commands against the archived offline files. This optional
-// check needs a Git checkout containing both baseline commits.
+// check needs a Git checkout containing the referenced commits.
 const {execFileSync}=require('node:child_process')
 const {readFileSync}=require('node:fs')
 const {createHash}=require('node:crypto')
@@ -38,3 +38,28 @@ compare('9c39ac69398ec6750b9a878542878826015cd74c',
 compare('3309ec2c0d286d917f8132442100d06f247945d3',
  'ef3ea05e06b6909ab500841c7a2af66e74ff32cd9da7fbd96887bc85dacbe695',
  [...classic,'static','overload','bell-toll','wire-cutters'])
+
+// A trade is an inventory command. It must not upgrade the voyage's rules.
+const traded='b826358c0b51328688fc1b68d75b8379e6345ebc'
+const html=execFileSync('git',['show',traded+':Skywake-5.html'],{cwd:__dirname,encoding:'utf8',maxBuffer:2**21})
+assert.equal(createHash('sha256').update(html).digest('hex'),
+ 'fb1f0974ca976c4d4a5513fbc5294f6d424b6de6bfb114b47219cb908a8af07f')
+const prior=load(html.split('<script>')[1].split('var Fleet=')[0])
+for(const name of ['overload','storm-rod']){
+ const s=prior.unpack(readFileSync(__dirname+'/fixtures/'+name+'.json','utf8'))
+ const pending=structuredClone(s.loot)
+ let actions=0
+ prior.action(s,['transfer',1])
+ assert.deepEqual(s.loot,pending)
+ const next=now.unpack(prior.pack(s))
+ assert.deepEqual(next,s)
+ while(s.phase!=='end'){
+  const cmd=decide(s)
+  prior.action(s,cmd)
+  now.action(next,cmd)
+  assert.deepEqual(s,next)
+  assert.equal(prior.pack(s),now.pack(next))
+  assert.ok(++actions<400)
+ }
+ console.log(traded.slice(0,12),name,'with a pending-drop trade',actions,'matching actions',s.result)
+}

@@ -170,6 +170,7 @@ function action(s,a){
  expect(Array.isArray(a)&&a.length<=2&&a.length&&s.phase!=='end'&&s.actions.length<maxSteps)
  const [op,n]=a,k=s.phase
  if(op==='transfer'){transferGear(s,n,a.length);return record(s,a)}
+ if(roomAction(s,op,n,a.length))return record(s,a)
  if(s.deckAt!=null&&deckAction(s,op,n,a.length))return record(s,a)
  if(s.format>=3&&tacticalAction(s,op,n,a.length))return record(s,a)
  expect(['move','drink','take','pace'].includes(op)?a.length===2&&int(n,32):a.length===1)
@@ -239,7 +240,7 @@ function pack(s){
  if(s.deckAt!=null){
   const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
   const first=firstWideStep(s.actions)
-  if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,0],9)
+  if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0],9)
   if(s.classRules)return encode([...data,first,s.classRules],7)
   return first<0?encode(data,5):encode([...data,first],6)
  }
@@ -275,8 +276,9 @@ function unpack(text){
   s.classRules=1
  }
  if(o.version===9){
-  expect(o.data[8]===combatRevision&&o.data[9]===0)
+  expect(o.data[8]===combatRevision&&(o.data[9]===0||o.data[9]===fairRoomRevision&&fair(s)))
   s.combatRules=combatRevision
+  if(o.data[9])s.roomRules=fairRoomRevision
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)

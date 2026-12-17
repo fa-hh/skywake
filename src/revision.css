@@ -377,7 +377,11 @@ dialog:has(.rosterTable){padding:12px;width:min(560px,96vw);max-width:96vw;max-h
 
 /* The decision bar stays outside the scrolling comparison. */
 dialog[open]:has(.treasure,.tradeConfirm){display:flex;flex-direction:column;overflow:hidden;padding:12px;max-height:97svh}
-dialog:has(.tradePreview){width:min(980px,96vw);max-width:96vw}
+dialog:has(.tradeConfirm){width:min(980px,96vw);max-width:96vw}
+dialog:has(.tradePreview .dialoglist){width:min(460px,96vw);max-width:96vw}
+.tradePreview .dialoglist button{gap:14px;padding:8px 12px}
+.tradePreview .dialoglist .portrait{width:44px;height:44px;flex:none}
+.tradePreview .dialoglist small{display:block;color:var(--sea)}
 dialog:has(.treasure){width:min(1080px,96vw)}
 dialog:has(.treasure,.tradeConfirm) .modalhead{margin-bottom:7px;padding-bottom:5px}
 dialog:has(.treasure) .shortPrize{display:block}
@@ -452,4 +456,27 @@ dialog .treasure{display:grid;max-width:none;min-height:0;gap:8px 18px;grid-temp
 }
 @media(max-width:600px) and (max-height:675px){
  .modern .theatre:has(.threatLine) .field{width:clamp(280px,calc(98svh - 262px),100%);align-self:center}
+}
+
+/* Intermissions use the same portraits and gear icons as the crew sheet. */
+.event.intermission{gap:10px;padding:22px;max-width:620px}
+.intermission .items button,.intermission .bought{display:flex;justify-content:flex-start;align-items:center;text-align:left;gap:12px;padding:10px 14px}
+.intermission .bought{background:#183c46;border:1px solid #60bcb1;border-radius:10px;width:100%}
+.intermission .items svg,.intermission .bought svg{width:44px;height:44px;flex-shrink:0}
+.intermission [data-do=roomPick] svg{width:30px}
+.intermission [data-do=roomPick][data-i="1"] svg{color:#ffb996}
+.intermission [data-do=roomPick][data-i="2"] svg{color:var(--sea)}
+.intermission [data-do=roomPick][data-i="3"] svg{color:#ffb8ed}
+.intermission [role=status]{color:var(--sea)}
+.intermission [data-do=roomBack]{min-height:44px}
+@media(max-width:600px){
+ .event.intermission{margin:8px auto;padding:10px;gap:6px}
+ .intermission .items{gap:6px;margin:2px auto}
+ .intermission .items button,.intermission .bought{padding:7px;gap:8px;font-size:15px}
+ .intermission .items svg,.intermission .bought svg{width:34px;height:34px}
+ .intermission .items button small,.intermission .bought small{font-size:13px;line-height:1.26}
+ .intermission .wide{padding:8px;min-height:46px;font-size:15px}
+ .intermission p,.intermission h2{font-size:16px}
+ .modern .tactics:has([data-do=artifactPicker]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .modern .tactics [data-do=artifactPicker]{grid-column:span 2}
 }

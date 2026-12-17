@@ -48,6 +48,7 @@ function expedition(conf,pace,revision=combatRevision){
  const s=deckRules(launch(conf,pace),-1,5)
  s.classRules=1
  if(revision)s.combatRules=revision
+ if(revision&&fair(s))s.roomRules=fairRoomRevision
  return s
 }
 const qualifies=s=>s.party.some(h=>h.path===null)&&(fair(s)?s.floor<3:sites.includes(s.pos))
@@ -79,6 +80,7 @@ function deploy(s){
 function schedule(s){
  const f=s.battle,heroes=liveOrder(s.party,f.lead),foes=liveOrder(f.foes,f.round%f.foes.length)
  Object.assign(f,{line:[],rip:[],anchor:[],cover:0,escort:null,cut:false,side:null})
+ if(s.roomRules)Object.assign(f,{windward:[],artifactUsed:null})
  const addHero=i=>f.line.push({kind:'hero',i})
  const delayed=[]
  const addFoe=(i,j)=>{
@@ -328,7 +330,7 @@ const {list:hitList,intercepted}=intentTargets(s,v)
    s.fx.push({op:'return',ok:true,n:j,i:v.i,dmg:power,title:'Riposte'})
    tell(s,`Reaction · ${who(p)} returned ${power} to ${letters[v.i]}.`)
   }
-  if(pushes(s,v)&&d&&!f.anchor[j]){
+  if(pushes(s,v)&&d&&!f.anchor[j]&&!f.windward?.[j]){
    const open=openSeats(f).sort((a,b)=>a-b).find(q=>station(q)!==station(v.seat))
    if(open!=null)stepTo(s,j,open,v.name)
   }
@@ -337,6 +339,7 @@ const {list:hitList,intercepted}=intentTargets(s,v)
 function advanceDeck(s){
  const f=s.battle,last=s.turn
  s.waiting=null;f.side=null;s.used=false;f.line.shift()
+ if(s.roomRules)f.artifactUsed=null
  while(true){
   if(!s.party.some(alive))return finish(s,'lost')
   if(!f.foes.some(alive))return spoils(s)

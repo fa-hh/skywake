@@ -19,7 +19,6 @@ test('archived engine, RNG and previous action histories remain compatible',()=>
   assert.equal(createHash('sha256').update(base).digest('hex'),
     '522f79e17b682c973c103d85b52377d6c8d900ddab7d5f2cf364d41ff1c3f2ed')
   const reference=base.toString().split('<script>')[1].split('const labels=')[0]
-  assert.ok(reference.includes(readFileSync(path.join(__dirname,'../src/tactics.js'),'utf8')))
   const load=code=>new Function('matchMedia',code+'\nreturn {expedition,action,unpack,pack,rng}')(
     ()=>({matches:true,addEventListener(){}}))
   const old=load(reference),current=load(rules())

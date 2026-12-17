@@ -88,7 +88,7 @@ function recruit(){
 function HUD(){
  const s=g
  return `<header>${wordmark}<div class="resources">${deck(s)?`<b class="phoneTurn">${player(s,s.turn)} · ${hero(s).focus}/3 Focus</b>`:""}${s.phase==='battle'?`<span class="shortTurn">Turn ${s.number}</span>`:''}
- ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${fair(s)?'':mini(s.coins,'coin','gold')}${mini(s.tonics,'flask','tonics')}
+ ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${!fair(s)||s.roomRules?mini(s.coins,'coin','gold'):''}${mini(s.tonics,'flask','tonics')}
  </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Turn ↓':'Actions ↓','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
 }
 function turn(s){
@@ -178,7 +178,7 @@ function draw(focus=''){
  const old=document.activeElement,wasKey=old!==document.body&&old?.matches(':focus-visible')
  document.body.className='p-'+page+(page==='game'?' '+(g.pass?'pass':g.phase):'')
  const view=page==='home'?home:page==='new'?newVoyage:page==='crew'?recruit:null
- app.innerHTML=view?view():`<div class="game">${HUD()}${!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():eventView())}</div>`
+ app.innerHTML=view?view():`<div class="game">${HUD()}${!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():g.phase==='room'?roomPanel(g):eventView())}</div>`
  idle()
  if(focus)app.querySelector(focus)?.focus({preventScroll:true})
  else if(wasKey){
@@ -206,7 +206,7 @@ function help(){
  <p>Use at most one secondary before your primary. Aim links its target through the following round. A successful Aim grants ${(!g||g.combatRules)?'10 percentage points to hit':'20 percentage points to hit and 2 damage'} on your next attack against it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
  <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Each row is one station. Berth 1 is on the left and berth 2 on the right. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A letter or ! marks an incoming attack or trap. Claw tracks a berth and station attacks hit both berths. ${(!g||g.combatRules)?'Crosswind pushes on damage. Step away or anchor the threatened hero.':'Squall can push on damage.'}</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next attacking foe this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
  ${focusGuide()}
- <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
+ <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
  <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 9. Imported voyages keep the combat and class rules they started with. Sound effects are optional. Motion follows your device setting.</p>`)
 }
@@ -337,12 +337,19 @@ function handle(el,key){
   }
   case 'intent':return showIntel()
   case 'chooseStep':return planStep(-1)
+  case 'artifactPicker':return artifactPicker()
+  case 'artifactUse':case 'roomPick':case 'roomResolve':case 'roomBuy':return move(op,n)
+  case 'roomBack':case 'roomLeave':return move(op)
   case 'planStep':return planStep(n)
   case 'step':case 'research':return move(op,n)
   case 'study':return confirmStudy(n)
   case 'anchor':return elementPicker()
   case 'element':return el.hasAttribute('data-i')?move(op,n):move(op)
   case 'inspect':inspectIndex=n;packView();return modal.querySelector('[data-do=inspect][aria-pressed=true]').focus()
+  case 'stallGear':
+   recipient=g.turn
+   inspectIndex=Math.max(0,g.bag.lastIndexOf(n))
+   return packView()
   case 'pack':inspectIndex=0;if(g.phase!=='loot')recipient=g.turn;return packView()
   case 'owner':recipient=n;packView();return modal.querySelector('[data-do=owner][aria-pressed=true]').focus({preventScroll:true})
   case 'compareLoot':return compareLoot()

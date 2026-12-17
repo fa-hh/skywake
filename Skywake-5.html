@@ -1608,7 +1608,11 @@ dialog:has(.rosterTable){padding:12px;width:min(560px,96vw);max-width:96vw;max-h
 
 /* The decision bar stays outside the scrolling comparison. */
 dialog[open]:has(.treasure,.tradeConfirm){display:flex;flex-direction:column;overflow:hidden;padding:12px;max-height:97svh}
-dialog:has(.tradePreview){width:min(980px,96vw);max-width:96vw}
+dialog:has(.tradeConfirm){width:min(980px,96vw);max-width:96vw}
+dialog:has(.tradePreview .dialoglist){width:min(460px,96vw);max-width:96vw}
+.tradePreview .dialoglist button{gap:14px;padding:8px 12px}
+.tradePreview .dialoglist .portrait{width:44px;height:44px;flex:none}
+.tradePreview .dialoglist small{display:block;color:var(--sea)}
 dialog:has(.treasure){width:min(1080px,96vw)}
 dialog:has(.treasure,.tradeConfirm) .modalhead{margin-bottom:7px;padding-bottom:5px}
 dialog:has(.treasure) .shortPrize{display:block}
@@ -1683,6 +1687,29 @@ dialog .treasure{display:grid;max-width:none;min-height:0;gap:8px 18px;grid-temp
 }
 @media(max-width:600px) and (max-height:675px){
  .modern .theatre:has(.threatLine) .field{width:clamp(280px,calc(98svh - 262px),100%);align-self:center}
+}
+
+/* Intermissions use the same portraits and gear icons as the crew sheet. */
+.event.intermission{gap:10px;padding:22px;max-width:620px}
+.intermission .items button,.intermission .bought{display:flex;justify-content:flex-start;align-items:center;text-align:left;gap:12px;padding:10px 14px}
+.intermission .bought{background:#183c46;border:1px solid #60bcb1;border-radius:10px;width:100%}
+.intermission .items svg,.intermission .bought svg{width:44px;height:44px;flex-shrink:0}
+.intermission [data-do=roomPick] svg{width:30px}
+.intermission [data-do=roomPick][data-i="1"] svg{color:#ffb996}
+.intermission [data-do=roomPick][data-i="2"] svg{color:var(--sea)}
+.intermission [data-do=roomPick][data-i="3"] svg{color:#ffb8ed}
+.intermission [role=status]{color:var(--sea)}
+.intermission [data-do=roomBack]{min-height:44px}
+@media(max-width:600px){
+ .event.intermission{margin:8px auto;padding:10px;gap:6px}
+ .intermission .items{gap:6px;margin:2px auto}
+ .intermission .items button,.intermission .bought{padding:7px;gap:8px;font-size:15px}
+ .intermission .items svg,.intermission .bought svg{width:34px;height:34px}
+ .intermission .items button small,.intermission .bought small{font-size:13px;line-height:1.26}
+ .intermission .wide{padding:8px;min-height:46px;font-size:15px}
+ .intermission p,.intermission h2{font-size:16px}
+ .modern .tactics:has([data-do=artifactPicker]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .modern .tactics [data-do=artifactPicker]{grid-column:span 2}
 }
 
 </style></head>
@@ -2019,6 +2046,7 @@ function action(s,a){
  expect(Array.isArray(a)&&a.length<=2&&a.length&&s.phase!=='end'&&s.actions.length<maxSteps)
  const [op,n]=a,k=s.phase
  if(op==='transfer'){transferGear(s,n,a.length);return record(s,a)}
+ if(roomAction(s,op,n,a.length))return record(s,a)
  if(s.deckAt!=null&&deckAction(s,op,n,a.length))return record(s,a)
  if(s.format>=3&&tacticalAction(s,op,n,a.length))return record(s,a)
  expect(['move','drink','take','pace'].includes(op)?a.length===2&&int(n,32):a.length===1)
@@ -2088,7 +2116,7 @@ function pack(s){
  if(s.deckAt!=null){
   const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
   const first=firstWideStep(s.actions)
-  if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,0],9)
+  if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0],9)
   if(s.classRules)return encode([...data,first,s.classRules],7)
   return first<0?encode(data,5):encode([...data,first],6)
  }
@@ -2124,8 +2152,9 @@ function unpack(text){
   s.classRules=1
  }
  if(o.version===9){
-  expect(o.data[8]===combatRevision&&o.data[9]===0)
+  expect(o.data[8]===combatRevision&&(o.data[9]===0||o.data[9]===fairRoomRevision&&fair(s)))
   s.combatRules=combatRevision
+  if(o.data[9])s.roomRules=fairRoomRevision
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)
@@ -2161,7 +2190,7 @@ const slot=id=>id>=9?0:Math.floor(id/3),statLabels={pow:'damage',acc:'hit chance
 const gearText=id=>id==null?'Empty':id>=9?'Starter weapon':Object.entries(gear[id]).filter(([k])=>k!=='name').map(([k,v])=>`+${v}${k==='acc'?' pp':''} ${statLabels[k]}`).join(' · ')
 const bonus=(h,k)=>h.gear.reduce((v,id)=>v+(gear[id]?.[k]||0),0)
 const fair=s=>s.mode===3,letters='ABC',floorOf=s=>floors[s.floor],current=s=>s.battle.foes[s.battle.target]
-const dropAllowed=s=>!s.pass&&!s.waiting&&['map','loot','landing','site','inn','shop','cache'].includes(s.phase)
+const dropAllowed=s=>!s.pass&&!s.waiting&&(['map','loot','landing','site','inn','shop','cache'].includes(s.phase)||s.roomRules&&s.phase==='room')
 function upgrade(s,legacy){
  Object.assign(s,{format:3,legacy,bag:[],loot:[],floor:0,dice:[],draws:0,fx:[]})
  for(let p of s.party)p.gear=[null,null,null]
@@ -2380,6 +2409,7 @@ function nextStop(s){
  if(fair(s)){
   if(s.floor===floors.length-1)return finish(s,'won')
   s.floor++;s.phase='landing';rotate(s)
+  if(s.roomRules)openFairRoom(s)
  }else if(s.pos===gate)finish(s,'won')
  else if(sites.includes(s.pos))s.phase='site'
  else dock(s)
@@ -2536,6 +2566,7 @@ function expedition(conf,pace,revision=combatRevision){
  const s=deckRules(launch(conf,pace),-1,5)
  s.classRules=1
  if(revision)s.combatRules=revision
+ if(revision&&fair(s))s.roomRules=fairRoomRevision
  return s
 }
 const qualifies=s=>s.party.some(h=>h.path===null)&&(fair(s)?s.floor<3:sites.includes(s.pos))
@@ -2567,6 +2598,7 @@ function deploy(s){
 function schedule(s){
  const f=s.battle,heroes=liveOrder(s.party,f.lead),foes=liveOrder(f.foes,f.round%f.foes.length)
  Object.assign(f,{line:[],rip:[],anchor:[],cover:0,escort:null,cut:false,side:null})
+ if(s.roomRules)Object.assign(f,{windward:[],artifactUsed:null})
  const addHero=i=>f.line.push({kind:'hero',i})
  const delayed=[]
  const addFoe=(i,j)=>{
@@ -2816,7 +2848,7 @@ const {list:hitList,intercepted}=intentTargets(s,v)
    s.fx.push({op:'return',ok:true,n:j,i:v.i,dmg:power,title:'Riposte'})
    tell(s,`Reaction · ${who(p)} returned ${power} to ${letters[v.i]}.`)
   }
-  if(pushes(s,v)&&d&&!f.anchor[j]){
+  if(pushes(s,v)&&d&&!f.anchor[j]&&!f.windward?.[j]){
    const open=openSeats(f).sort((a,b)=>a-b).find(q=>station(q)!==station(v.seat))
    if(open!=null)stepTo(s,j,open,v.name)
   }
@@ -2825,6 +2857,7 @@ const {list:hitList,intercepted}=intentTargets(s,v)
 function advanceDeck(s){
  const f=s.battle,last=s.turn
  s.waiting=null;f.side=null;s.used=false;f.line.shift()
+ if(s.roomRules)f.artifactUsed=null
  while(true){
   if(!s.party.some(alive))return finish(s,'lost')
   if(!f.foes.some(alive))return spoils(s)
@@ -3032,6 +3065,117 @@ function pairReadout(s){
  if(has(4)&&has(7)&&(h.id===4||h.id===7))
   notes.push(f.kitSnipped?'Kit + Una · Trap disarmed. Reprise refills the other heroes on hit.':'Kit + Una · Snip a live trap, then use Reprise to refund Focus.')
  return notes
+}
+
+// A room's stock and roll are determined on their own streams. The command
+// log records each committed choice, including an open recipient picker.
+const fairRoomRevision=1
+const roomNames=['Safe passage','Trap room','Bonus room','Artifact room']
+const artifacts=[
+ {name:'Windward Seal',copy:'Prevent forced movement on one hero this round. Damage still applies.',cost:7},
+ {name:'Spark Lantern',copy:'Give one standing hero up to 2 Focus for a class move.',cost:8}
+]
+const roomGear=[0,1,2,3,4,5,6,7,8]
+const fairRoomRng=(s,salt)=>rng(mixSeed(s.seed^Math.imul(s.floor,0x434d213b)^salt))
+
+function openFairRoom(s){
+ const random=fairRoomRng(s,0x37c5f49a)
+ const id=random(artifacts.length),gearId=roomGear[random(roomGear.length)]
+ s.room={choice:null,result:null,bought:false,stock:[
+  {artifact:id,name:artifacts[id].name,copy:artifacts[id].copy,cost:artifacts[id].cost},
+  {gear:gearId,name:gear[gearId].name,copy:gearText(gearId),cost:6}
+ ]}
+ s.phase='room'
+}
+
+function roomTrap(s,p){
+ return {
+  chance:p.id===3||p.id===4?90:65,
+  harm:Math.min(Math.max(0,p.hp-1),Math.max(0,7-ratings(s,p).trap))
+ }
+}
+const canReceiveBonus=(s,p)=>alive(p)&&p.hp<cap(s,p)
+
+function artifactTarget(s,i){
+ const p=s.party[i]
+ if(!p||!alive(p))return false
+ if(s.artifact===1)return p.focus<maxFocus
+ return s.artifact===0&&!s.battle.anchor[i]
+}
+
+function useArtifact(s,i){
+ expect(s.roomRules&&deck(s)&&s.phase==='battle'&&!s.pass&&!s.waiting&&!s.used&&!s.battle.side&&artifactTarget(s,i))
+ const id=s.artifact,p=s.party[i],item=artifacts[id]
+ s.artifact=null
+ s.used=true
+ s.fx=[]
+ if(id===0){
+  s.battle.windward[i]=true
+  tell(s,`${item.name} · ${who(p)} resists pushes this round.`)
+ }else changeFocus(s,p,2,item.name)
+ s.battle.artifactUsed=item.name+' · '+who(p)
+}
+
+function roomAction(s,op,n,len){
+ if(op==='artifactUse'){
+  expect(len===2&&int(n,s.party.length-1))
+  useArtifact(s,n)
+  return true
+ }
+ if(!['roomPick','roomBack','roomResolve','roomBuy','roomLeave'].includes(op))return false
+ expect(s.roomRules&&s.phase==='room'&&!s.pass&&!s.waiting)
+ const r=s.room
+ if(op==='roomPick'){
+  expect(len===2&&r.choice===null&&int(n,3)&&(n!==3||s.artifact==null))
+  if(n===2)expect(s.party.some(p=>canReceiveBonus(s,p)))
+  r.choice=n
+  if(n===0){
+   s.coins+=3
+   r.result='Safe passage · Found 3 gold.'
+  }
+ }else if(op==='roomBack'){
+  expect(len===1&&r.choice!==null&&r.result===null)
+  r.choice=null
+ }else if(op==='roomResolve'){
+  expect(len===2&&r.choice!==null&&r.result===null)
+  if(r.choice===3){
+   expect(int(n,artifacts.length-1)&&s.artifact==null)
+   s.artifact=n
+   r.result='Artifact room · Received '+artifacts[n].name+'.'
+  }else{
+   expect(int(n,s.party.length-1)&&alive(s.party[n]))
+   const p=s.party[n]
+   if(r.choice===1){
+    const {chance,harm}=roomTrap(s,p)
+    const roll=fairRoomRng(s,0x593af75b)(100)+1
+    const ok=roll<=chance
+    if(ok)s.coins+=6
+    else p.hp-=harm
+    r.result=`Trap room · ${who(p)} · ${roll}/${chance} · ${ok?'+6 gold':`−${harm} HP`}.`
+   }else{
+    const hp=Math.min(8,cap(s,p)-p.hp)
+    expect(r.choice===2&&hp>0)
+    recover(s,p,hp)
+    r.result=`Bonus room · ${who(p)} recovered ${hp} HP.`
+   }
+  }
+ }else if(op==='roomBuy'){
+  expect(len===2&&int(n,r.stock.length-1)&&r.result!==null&&!r.bought)
+  const item=r.stock[n]
+  expect(s.coins>=item.cost&&(item.artifact===undefined||s.artifact==null))
+  s.coins-=item.cost
+  if(item.artifact===undefined)s.bag.push(item.gear)
+  else s.artifact=item.artifact
+  r.bought=true
+  tell(s,`Stall · Bought ${item.name} for ${item.cost} gold.`)
+ }else{
+  expect(len===1&&r.result!==null)
+  s.room=null
+  s.phase='landing'
+ }
+ if((op==='roomPick'||op==='roomResolve')&&r.result)tell(s,r.result)
+ s.fx=[]
+ return true
 }
 
 "use strict";var Fleet=(()=>{var co=Object.defineProperty;var nu=Object.getOwnPropertyDescriptor;var iu=Object.getOwnPropertyNames;var su=Object.prototype.hasOwnProperty;var ru=(i,t)=>{for(var e in t)co(i,e,{get:t[e],enumerable:!0})},au=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of iu(t))!su.call(i,s)&&s!==e&&co(i,s,{get:()=>t[s],enumerable:!(n=nu(t,s))||n.enumerable});return i};var ou=i=>au(co({},"__esModule",{value:!0}),i);var qg={};ru(qg,{available:()=>ao,frame:()=>Nl,mode:()=>$h,mount:()=>Hg,plan:()=>Wg,quality:()=>Gg,stats:()=>Xg});/**
@@ -7825,6 +7969,61 @@ function landing(){
  <p class="danger">${t.trap} · ${t.risk}% chance of ${t.harm} damage to ${t.all?'everyone':'one marked berth'} on odd rounds. Snip can disarm it.</p>
  ${g.floor?`<div class="items">${careButton(0,'Rest by the stalls','Heal one hero up to 15 HP · Store 1 Spark tea')}${pick('enter',1,'<span>Sharpen blades<small>+1 crew damage and 1 tonic</small></span>'+ico('arrow'))}</div>`:pick('enter',0,'Enter the fair'+ico('arrow'),'gold wide')}</section>`
 }
+function artifactArt(id){
+ const lantern=id===1,shade=lantern?'#ffcd79':'#87eee4'
+ const art=lantern?
+   P('M-16 -23V-32A16 16 0 0 1 16 -32V-23M-24 -20H24L19 28H-19Z','#b36436',shade,5)+
+   P('M-16 -12H16L12 20H-12Z','#502948')+compass(16,shade)+P('M-25 34H25M-28 -21H28','none',shade,6):
+   P('M0 -43L35 -27Q35 18 0 44Q-35 18 -35 -27Z','#21516a',shade,5)+
+   P('M-26 -13L0 -3 26 -13 14 2 0 9 -14 2ZM-14 8L0 15 14 8 0 27Z',shade)
+ return svg('-60 -60 120 120',C(0,0,55,'#14283d',shade,3)+art,'relic')
+}
+function roomPanel(s){
+ const {choice,result,stock,bought}=s.room
+ const purchase=bought?stock[s.actions.findLast(a=>a[0]==='roomBuy')[1]]:null
+ const art=(op,i)=>{
+  if(op==='roomPick')return ico(['coin','storm','flask','gem'][i],28)
+  if(op==='roomResolve')return choice===3?artifactArt(i):portrait(s.party[i].id)
+  return stock[i].gear!=null?itemArt(stock[i].gear):artifactArt(stock[i].artifact)
+ }
+ const show=(op,index,name,detail,enabled=true)=>pick(op,index,art(op,index)+
+  `<span><b>${name}</b><small>${detail}</small></span>`,'',enabled?'':'disabled')
+ let options
+ if(result!==null){
+  options=`<p role="status">${esc(result)}</p><h2>Supply stall</h2>
+   ${bought?`<div class="bought" role="status">${purchase.gear!=null?itemArt(purchase.gear):artifactArt(purchase.artifact)}
+    <div><b>Purchased · ${purchase.name}</b><small>${purchase.cost} gold · ${purchase.gear!=null?'Crew gear':'1 charge · Use in battle'}</small></div></div>
+    ${purchase.gear!=null?pick('stallGear',purchase.gear,ico('gem')+'Crew gear &amp; trade','wide'):''}`:
+    `<div class="items">${stock.map((x,i)=>show('roomBuy',i,x.name+' · '+x.cost+' gold',
+      x.copy+(x.gear!=null&&slot(x.gear)===0?' · '+elements[elementOf(x.gear)].name:'')+(x.artifact!==undefined&&s.artifact!=null?' · Artifact slot occupied':x.gear!==undefined?' · Goes to the stash':''),
+      s.coins>=x.cost&&(x.artifact===undefined||s.artifact==null))).join('')}</div>`}
+   ${btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
+ }else if(choice===null){
+  options=`<div class="items">
+   ${show('roomPick',0,roomNames[0],'Take 3 gold')}
+   ${show('roomPick',1,roomNames[1],'Risk HP for 6 gold · Preview odds first')}
+   ${show('roomPick',2,roomNames[2],'Heal one standing hero by up to 8 HP',s.party.some(p=>canReceiveBonus(s,p)))}
+   ${show('roomPick',3,roomNames[3],s.artifact==null?'Choose one single-use artifact':'Artifact slot occupied',s.artifact==null)}
+  </div>`
+ }else{
+  const choices=choice===3?artifacts.map((a,i)=>show('roomResolve',i,a.name,a.copy)):
+   s.party.map((p,i)=>{
+    const trap=roomTrap(s,p)
+    const detail=choice===1?`${trap.chance}% gain 6 gold · ${100-trap.chance}% lose ${trap.harm} HP`:
+     'Recover '+Math.min(8,cap(s,p)-p.hp)+' HP'
+    return show('roomResolve',i,`${player(s,i)} · ${p.hp}/${cap(s,p)} HP`,detail,choice===1?alive(p):canReceiveBonus(s,p))
+   })
+  options=`<h2>${roomNames[choice]}</h2><div class="items">${choices.join('')}</div>${btn('roomBack','Choose another room','subtle')}`
+ }
+ return `<section class="panel event arrival intermission"><h1>Between floors</h1>
+  <p>${s.coins} gold${s.artifact==null?'':' · '+artifacts[s.artifact].name+' ×1'}${s.local?' · '+player(s,s.turn)+' chooses':''}</p>
+  ${options}</section>`
+}
+function artifactPicker(){
+ const s=g,item=artifacts[s.artifact]
+ pop(item.name,`<p>${item.copy} Costs your secondary and the artifact’s charge.</p><div class="dialoglist">
+  ${s.party.map((p,i)=>pick('artifactUse',i,portrait(p.id)+`<span>${player(s,i)}<small>${p.focus}/3 Focus · ${seatName(s.battle.seats[i])}${s.artifact===1?' · +'+(alive(p)?Math.min(maxFocus-p.focus,2):0)+' Focus':''}</small></span>`,'heal',artifactTarget(s,i)?'':'disabled')).join('')}</div>`)
+}
 function rollLine(row){
  return `<span class="${row.ok?'landed':'miss'}">${row.label} <b>${row.value}/${row.chance}</b> ${row.ok?'✓':'×'}<span class="sr">${row.ok?'success':'miss'}</span></span>`
 }
@@ -8320,14 +8519,14 @@ function intentRows(s,detail=false){
    <b>${letters[v.i]} · Siphon</b><span>${off?'Cancelled':'Heal up to '+v.heal+' HP'}</span>
    ${detail&&!off?'<small>After hero turns. Interrupt with arc damage, a Short fuse hit on this foe, or defeat it.</small>':''}</div>`
   return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}" class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
-  ${detail&&!off?`<small>${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}`).join(' · ')||'Clear · Attack will miss unless occupied'}${pushes(s,v)?' · Push on damage unless anchored':''}</small>`:''}</div>`
+  ${detail&&!off?`<small>${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}${pushes(s,v)&&(f.anchor[j]||f.windward?.[j])?' · Push prevented':''}`).join(' · ')||'Clear · Attack will miss unless occupied'}${pushes(s,v)?' · Push on damage unless anchored':''}</small>`:''}</div>`
  }).join('')
 }
 function showIntel(){
  const s=g,f=s.battle
  pop('Round '+(f.round+1)+' · Intent',`<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  <div class="detailRisk">${intentRows(s,true)}</div>
- <p>Damage above assumes the crew stays put. Claw hits a berth. Station attacks hit both berths. ${s.combatRules?'Crosswind pushes on damage. Step out of its station or use Rimeglass to anchor an ally.':'Squall pushes wounded heroes to a vacant spot.'} Traps resolve last on odd rounds.</p>
+ <p>Damage above assumes the crew stays put. Claw hits a berth. Station attacks hit both berths. ${s.combatRules?'Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass or a Windward Seal.':'Squall pushes wounded heroes to a vacant spot.'} Traps resolve last on odd rounds.</p>
  ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
  ${btn('guide','Field guide','wide')}`)
 }
@@ -8383,15 +8582,16 @@ function actionOrders(s){
  const w=s.waiting
  const currentSeat=`${seatName(q)} · ${stations[station(q)].perk}`
  const branch=learned(h)
- const note=armed?armed.op==='step'?'Stepped to '+seatName(q):!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used'
+ const note=armed?armed.op==='step'?'Stepped to '+seatName(q):!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.artifactUsed|| (f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used')
  return `<section class="desk panel" id="orders">
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
- <div class="stationline">${ico('compass',16)} ${currentSeat}${f.anchor[s.turn]?' · Anchor':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
+ <div class="stationline">${ico('compass',16)} ${currentSeat}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
  ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${w.op==='guard'?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
  ${focusReceipt(s)}${endControl()}<small>${next?`Next · ${actorText(s,next)}`:'Start the next round'}</small></div>`:`
  <div><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
  ${spent?`<div class="spent" role="status">${note}</div>`:`<div class="tactics">
  ${btn('chooseStep','Step<small>Move</small>','walkChoice')}
+ ${s.artifact==null?'':btn('artifactPicker',artifacts[s.artifact].name+'<small>1 charge</small>','',s.party.some((_,i)=>artifactTarget(s,i))?'':'disabled')}
  ${sideOptions(s).filter(o=>o.op!=='snip'||trapLive(f)).map(o=>btn(o.op,`${o.name} ${o.chance}%<small>${o.op==='aim'?aimText(s):o.op==='riposte'?`Return ${5+bonus(h,'rip')} once`:'Cut trap'}</small>`)).join('')}</div>`}</div>
  <div><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
  <div class="primaries">${order('strike','Strike','sword',bonus(h,'finisher')?'+1 Focus on kill':'0 Focus')}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}
@@ -8542,7 +8742,7 @@ function recruit(){
 function HUD(){
  const s=g
  return `<header>${wordmark}<div class="resources">${deck(s)?`<b class="phoneTurn">${player(s,s.turn)} · ${hero(s).focus}/3 Focus</b>`:""}${s.phase==='battle'?`<span class="shortTurn">Turn ${s.number}</span>`:''}
- ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${fair(s)?'':mini(s.coins,'coin','gold')}${mini(s.tonics,'flask','tonics')}
+ ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${!fair(s)||s.roomRules?mini(s.coins,'coin','gold'):''}${mini(s.tonics,'flask','tonics')}
  </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Turn ↓':'Actions ↓','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
 }
 function turn(s){
@@ -8632,7 +8832,7 @@ function draw(focus=''){
  const old=document.activeElement,wasKey=old!==document.body&&old?.matches(':focus-visible')
  document.body.className='p-'+page+(page==='game'?' '+(g.pass?'pass':g.phase):'')
  const view=page==='home'?home:page==='new'?newVoyage:page==='crew'?recruit:null
- app.innerHTML=view?view():`<div class="game">${HUD()}${!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():eventView())}</div>`
+ app.innerHTML=view?view():`<div class="game">${HUD()}${!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():g.phase==='room'?roomPanel(g):eventView())}</div>`
  idle()
  if(focus)app.querySelector(focus)?.focus({preventScroll:true})
  else if(wasKey){
@@ -8660,7 +8860,7 @@ function help(){
  <p>Use at most one secondary before your primary. Aim links its target through the following round. A successful Aim grants ${(!g||g.combatRules)?'10 percentage points to hit':'20 percentage points to hit and 2 damage'} on your next attack against it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
  <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Each row is one station. Berth 1 is on the left and berth 2 on the right. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A letter or ! marks an incoming attack or trap. Claw tracks a berth and station attacks hit both berths. ${(!g||g.combatRules)?'Crosswind pushes on damage. Step away or anchor the threatened hero.':'Squall can push on damage.'}</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next attacking foe this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
  ${focusGuide()}
- <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
+ <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
  <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 9. Imported voyages keep the combat and class rules they started with. Sound effects are optional. Motion follows your device setting.</p>`)
 }
@@ -8791,12 +8991,19 @@ function handle(el,key){
   }
   case 'intent':return showIntel()
   case 'chooseStep':return planStep(-1)
+  case 'artifactPicker':return artifactPicker()
+  case 'artifactUse':case 'roomPick':case 'roomResolve':case 'roomBuy':return move(op,n)
+  case 'roomBack':case 'roomLeave':return move(op)
   case 'planStep':return planStep(n)
   case 'step':case 'research':return move(op,n)
   case 'study':return confirmStudy(n)
   case 'anchor':return elementPicker()
   case 'element':return el.hasAttribute('data-i')?move(op,n):move(op)
   case 'inspect':inspectIndex=n;packView();return modal.querySelector('[data-do=inspect][aria-pressed=true]').focus()
+  case 'stallGear':
+   recipient=g.turn
+   inspectIndex=Math.max(0,g.bag.lastIndexOf(n))
+   return packView()
   case 'pack':inspectIndex=0;if(g.phase!=='loot')recipient=g.turn;return packView()
   case 'owner':recipient=n;packView();return modal.querySelector('[data-do=owner][aria-pressed=true]').focus({preventScroll:true})
   case 'compareLoot':return compareLoot()
