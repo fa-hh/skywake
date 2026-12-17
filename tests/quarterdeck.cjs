@@ -80,7 +80,7 @@ async function run(browser,width,height){
    assert.equal(await same(),before)
    await press('step',q)
    assert.deepEqual(await p.evaluate(()=>[g.battle.seats[g.turn],g.draws,g.turn]),[q,info.draws,info.n])
-   assert.equal(JSON.parse(await same()).version,7)
+   assert.equal(JSON.parse(await same()).version,9)
    assert.equal(await p.locator('.emptySeat').count(),0)
    await reload()
    assert.equal(await p.evaluate(()=>g.battle.seats[g.turn]),q)

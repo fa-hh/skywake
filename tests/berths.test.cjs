@@ -31,7 +31,7 @@ test('four rows of two seats, all destinations playable with deterministic repla
     assert.equal(s.battle.seats[s.turn],q)
     assert.equal(s.draws,before)
     const saved=pack(s),o=JSON.parse(saved)
-    assert.equal(o.version,!classic?7:q>=6?6:5)
+    assert.equal(o.version,!classic?9:q>=6?6:5)
     assert.deepEqual(unpack(saved),s)
     if(q>=6){
       assert.throws(()=>unpack(encode(o.data.slice(0,6),5)))
@@ -63,12 +63,12 @@ test('forecasts and damage agree on the fourth station for every trap, in either
   }
 })
 
-test('Claw is single, Crush and Squall sweep both columns, anchors stop forced movement',()=>{
+test('Claw is single, Crush and Crosswind sweep both columns, anchors stop forced movement',()=>{
   for(const seat of [6,7])for(const move of [0,1,2]){
     const s=begin(),f=s.battle
     f.seats=[seat,paired(seat),4,5]
     f.anchor[0]=true
-    const v={kind:'foe',i:0,seat,area:!!move,move,name:['Claw','Squall','Crush'][move],raw:8,chance:100}
+    const v={kind:'foe',i:0,seat,area:!!move,move,name:['Claw','Crosswind','Crush'][move],raw:8,chance:100}
     f.line=[v]
     assert.deepEqual(intentTargets(s,v).list,move?[0,1]:[0])
     runIntent(s,v)

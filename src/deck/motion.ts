@@ -95,7 +95,7 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   let off=-1.24, second=.64, other=2.1
   root.position.copy(home)
   if(walk){
-    const push=p.title.startsWith('Squall')
+    const push=/^(Squall|Crosswind)/.test(p.title)
     const road=p.road||new Course([home,dest])
     const travel=road.progress(t,true,id)
     run=gait(road,travel,true)

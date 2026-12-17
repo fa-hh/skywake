@@ -181,29 +181,32 @@ function deckForecast(s){
   const {list:targets,intercepted}=intentTargets(s,v,escort)
   const safety=shield
   if(!off&&intercepted)escort=null
-  if(!off&&v.kind==='foe')shield=0
+  if(!off&&damagingFoe(v))shield=0
   const area=off?[]:intercepted?[f.seats[targets[0]]]:berths.filter(q=>threatens(v,q))
-  return {v,off,area,targets,intercepted,safety,dst:intercepted?seatName(area[0]??v.seat):intentArea(v)}
+  return {v,off,area,targets,intercepted,safety,dst:v.siphon?'Self':intercepted?seatName(area[0]??v.seat):intentArea(v)}
  })
 }
 function threatLine(s){
  const live=deckForecast(s).filter(a=>!a.off)
  const foe=live.find(a=>a.v.kind==='foe'),trap=live.find(a=>a.v.kind==='trap')
  if(!foe&&!trap)return ''
- return `<div class="threatLine">${foe?`<b>Next · ${letters[foe.v.i]} ${foe.v.name} → ${foe.dst}</b>`:''}${trap?`<strong>! Trap · ${trap.v.name} → ${trap.dst}</strong>`:''}</div>`
+ return `<div class="threatLine">${foe?`<b>Next · ${letters[foe.v.i]} ${foe.v.name} → ${foe.v.siphon?'up to +'+foe.v.heal+' HP':foe.dst}</b>`:''}${trap?`<strong>! Trap · ${trap.v.name} → ${trap.dst}</strong>`:''}</div>`
 }
 function intentRows(s,detail=false){
  const f=s.battle
  return deckForecast(s).map(({v,off,area,targets,intercepted,safety,dst})=>{
-  return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}" class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${v.move===1?'<span class="pushCue"> ↝</span>':''}</em>`}
-  ${detail&&!off?`<small>${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}`).join(' · ')||'Clear · Attack will miss unless occupied'}${v.move===1?' · Push on damage':''}</small>`:''}</div>`
+  if(v.siphon)return `<div data-threat="${letters[v.i]}" data-area="" class="forecast siphon ${off?'cancelled':''} foe">
+   <b>${letters[v.i]} · Siphon</b><span>${off?'Cancelled':'Heal up to '+v.heal+' HP'}</span>
+   ${detail&&!off?'<small>After hero turns. Interrupt with arc damage, a Short fuse hit on this foe, or defeat it.</small>':''}</div>`
+  return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}" class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
+  ${detail&&!off?`<small>${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}`).join(' · ')||'Clear · Attack will miss unless occupied'}${pushes(s,v)?' · Push on damage unless anchored':''}</small>`:''}</div>`
  }).join('')
 }
 function showIntel(){
  const s=g,f=s.battle
  pop('Round '+(f.round+1)+' · Intent',`<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  <div class="detailRisk">${intentRows(s,true)}</div>
- <p>Damage above assumes the crew stays put. Claw hits a berth, Crush and Squall sweep a station. Squall pushes wounded heroes to a vacant spot. Traps resolve last on odd rounds.</p>
+ <p>Damage above assumes the crew stays put. Claw hits a berth. Station attacks hit both berths. ${s.combatRules?'Crosswind pushes on damage. Step out of its station or use Rimeglass to anchor an ally.':'Squall pushes wounded heroes to a vacant spot.'} Traps resolve last on odd rounds.</p>
  ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
  ${btn('guide','Field guide','wide')}`)
 }
@@ -259,7 +262,7 @@ function actionOrders(s){
  const w=s.waiting
  const currentSeat=`${seatName(q)} · ${stations[station(q)].perk}`
  const branch=learned(h)
- const note=armed?armed.op==='step'?'Stepped to '+seatName(q):!armed.ok?'Miss':armed.op==='aim'?`+20 pp and +2 dmg on ${letters[armed.aim]} · Linked`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used'
+ const note=armed?armed.op==='step'?'Stepped to '+seatName(q):!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used'
  return `<section class="desk panel" id="orders">
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
  <div class="stationline">${ico('compass',16)} ${currentSeat}${f.anchor[s.turn]?' · Anchor':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
@@ -268,16 +271,18 @@ function actionOrders(s){
  <div><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
  ${spent?`<div class="spent" role="status">${note}</div>`:`<div class="tactics">
  ${btn('chooseStep','Step<small>Move</small>','walkChoice')}
- ${sideOptions(s).filter(o=>o.op!=='snip'||trapLive(f)).map(o=>btn(o.op,`${o.name} ${o.chance}%<small>${o.op==='aim'?'+20 pp · +2 · Link':o.op==='riposte'?`Return ${5+bonus(h,'rip')} once`:'Cut trap'}</small>`)).join('')}</div>`}</div>
+ ${sideOptions(s).filter(o=>o.op!=='snip'||trapLive(f)).map(o=>btn(o.op,`${o.name} ${o.chance}%<small>${o.op==='aim'?aimText(s):o.op==='riposte'?`Return ${5+bonus(h,'rip')} once`:'Cut trap'}</small>`)).join('')}</div>`}</div>
  <div><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
  <div class="primaries">${order('strike','Strike','sword',bonus(h,'finisher')?'+1 Focus on kill':'0 Focus')}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}
- ${order('skill','Class · '+d.skill+' · 2 Focus','spark',skillText(id),h.focus<2)}
+ ${order('skill','Class · '+d.skill+' · 2 Focus','spark',id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id),h.focus<2)}
  ${m?order('element','Gear · '+m.name+' · 0 Focus','storm',limit?'Cooling · Ready next round':rules,limit,'element'+aff):''}
  </div></div>`}
  <div class="notes">
  <small>${classNote(s,h)}</small>
+ ${pairReadout(s).map(note=>`<small>${note}</small>`).join('')}
+ ${v.plate?'<small>Coalback plate · First direct hit loses 3. Attack from Prow or apply Flux or Quarry first.</small>':''}
  ${f.escort?`<small>Research · ${who(s.party[f.escort.guard])} guards ${who(s.party[f.escort.ally])} against the next Claw.</small>`:""}
- ${v.boss?`<small class="bossnote">${traits[v.type].replace("turns","rounds").replace("to all","at its station")}</small>`:''}
+ ${v.boss?`<small class="bossnote">${traits[v.type].replace("Squall",s.combatRules?"Crosswind":"Squall").replace("turns","rounds").replace("to all","at its station")}</small>`:''}
  ${branch?`<small class="researchNote">Research · <b>${branch[0]}</b> · ${branch[1]}</small>`:''}
  ${f.rip.some(Boolean)||f.cover?`<small>Ward ${f.cover===100?'all':f.cover} · Riposte ${f.rip.map((r,j)=>r?who(s.party[j]):'').filter(Boolean).join(', ')||'—'}</small>`:''}
  <small>Gear skips the next round. Riposte returns one damaging foe hit this round. Block cancels it. Repeated blocks weaken 9 → 4 → 0, then cost HP. Hit to reset.</small>
@@ -304,7 +309,7 @@ function bridgePanel(s){
  const f=s.battle
  const titles=fair(s)?`Floor ${s.floor+1} · ${floorOf(s).title}`:s.pos===gate?'Final battle':sites.includes(s.pos)?'Beacon guardians':'Deck ambush'
  const targets=f.foes.map((v,i)=>pick('target',i,`<span class="foeid"><b>${v.name}</b><span><i>${letters[i]}</i><span data-hp="foe${i}">${alive(v)?v.hp+' HP':'Down'}</span></span></span>${bar(v.hp,v.max)}
- ${alive(v)&&(v.mark||v.quarry||linked(f,v)||v.burn)?`<small>${[v.mark?'Flux ×'+v.mark:'',v.quarry?'Quarry ×'+v.quarry:'',linked(f,v)?'Linked':'',v.burn?'Scorch':''].filter(Boolean).join(' · ')}</small>`:''}`,'victim'+(i===f.target?' chosen':''),`data-live="foe${i}" data-value="${v.hp}" data-max="${v.max}" aria-pressed="${i===f.target}" ${s.waiting||!alive(v)?'disabled':''}`)).join('')
+ ${alive(v)&&(v.mark||v.quarry||linked(f,v)||v.burn||v.plate)?`<small>${[v.plate?'Plate':'',v.mark?'Flux ×'+v.mark:'',v.quarry?'Quarry ×'+v.quarry:'',linked(f,v)?'Linked':'',v.burn?'Scorch':''].filter(Boolean).join(' · ')}</small>`:''}`,'victim'+(i===f.target?' chosen':''),`data-live="foe${i}" data-value="${v.hp}" data-max="${v.max}" aria-pressed="${i===f.target}" ${s.waiting||!alive(v)?'disabled':''}`)).join('')
  return `<div class="modern">${timeline(s)}
  <div class="play skirmish"><section class="panel theatre">
  <div class="capline">${label('flag',titles)}<span data-style="${paceName(s)}">Turn ${s.number} · ${paceName(s)}</span></div>

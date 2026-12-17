@@ -13,7 +13,7 @@ const base=[
 ]
 const fixture=name=>readFileSync(__dirname+'/fixtures/'+name+'.json','utf8')
 function start(id,seed=1){
- const s=expedition([0,3,0,seed,id,(id+1)%8,(id+2)%8,(id+3)%8],1)
+ const s=expedition([0,3,0,seed,id,(id+1)%8,(id+2)%8,(id+3)%8],1,0)
  action(s,['enter',0])
  return s
 }

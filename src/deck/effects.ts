@@ -108,7 +108,7 @@ export class Effects {
         this.spark(at(j*27,-65+42*release),12*Math.sin(release*Math.PI),-j*.26)
       }
       if(release)this.ring(at(0,-69),34+64*release,1.57)
-    }else if(p.title.includes('Squall')){
+    }else if(/Squall|Crosswind/.test(p.title)){
       // Two intertwined horizontal gusts sweep through the station.
       for(let j=0;j<2;j++){
         const base=(j?Math.PI:0)+t*18

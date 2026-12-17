@@ -117,7 +117,7 @@ function paintPhase(r,o,t){
     art+=o.title==='Tripwire'?P(`M${u-72} ${b}l72 ${-59*leap} 72 ${59*leap}`,'none',red,6):
       runes(u,b-56,.78*leap,red,t*160)
    }else if(o.title.includes('Crush'))art+=group(u,b-145+120*v,leap,E(0,0,81,24,'none',red,9))
-   else if(o.title.includes('Squall'))art+=seq(3,j=>group(u,b-45-j*29,leap,E(0,0,82-j*9,22,'none',red,4)))
+   else if(/Squall|Crosswind/.test(o.title))art+=seq(3,j=>group(u,b-45-j*29,leap,E(0,0,82-j*9,22,'none',red,4)))
    else art+=arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
    if(!d)art+=ward(u+50,b-79,.92*leap,jewels[j])
    art+=flash(u,b-56,red,burst,d)
@@ -195,6 +195,8 @@ function syncHit(o,following){
  }
  if(o.op==='foe'||o.op==='trap'){
   for(const [j,d] of o.struck)reduce('hero'+j,d)
+ }else if(o.op==='siphon'){
+  reduce('foe'+o.i,-o.heal)
  }else if(['strike','skill','element','return','burn'].includes(o.op)){
   reduce('foe'+o.i,o.dmg)
   if(o.restored)paintHealth('hero'+o.restored.index,o.restored.hp)
@@ -222,9 +224,15 @@ function paintNumbers(r,o,t){
 function cueArea(r,o){
  const field=app.querySelector('.field')
  field.querySelector('.telegraph')?.remove()
+ if(o.op==='siphon'){
+  const cue=app.querySelector('.theatre .threatLine b')
+  if(cue)cue.textContent='Now · '+o.title
+  field.classList.add('resolving')
+  return
+ }
  const incoming=o.op==='foe'||o.op==='trap'
  field.classList.toggle('resolving',incoming)
- if(!incoming||!r.plan)return
+ if(!incoming||!r.plan||o.title==='Fatigue')return
  const trap=o.op==='trap',glyph=trap?'!':letters[o.i]
  const announced=app.querySelector(`.predictions [data-threat="${glyph}"]`)
  if(!announced?.dataset.area)return
@@ -282,7 +290,14 @@ function animateCompany(phases,done){
   previous=t
   const held=Math.min(o.pause,Math.max(0,elapsed-contact*o.ms))
   const p=clamp((elapsed-held)/o.ms)
-  if(Fleet.frame(t,o,p,o.ms)){
+  if(o.op==='siphon'){
+   // Resolve on the phantom itself. Keep every hero out of the attack pose.
+   if(!Fleet.frame(t))atRest(r,t)
+   const [x,y]=r.spots[o.i]
+   const label=o.heal?'+'+o.heal+' HP':'Full HP'
+   r.fx.innerHTML=group(x,y,1,E(0,0,85,72,'none','#98ffe3',6*wave(p,0,1)))+
+    (p<contact?'':sign(x,Math.max(46,y-72*p),label,'#98ffe3',39,'data-heal stroke="#102033" stroke-width="8" paint-order="stroke"'))
+  }else if(Fleet.frame(t,o,p,o.ms)){
    if(o.op==='walk'&&p===1)r.positions[o.n]=r.plan.seats[o.to]
    paintNumbers(r,o,p)
   }else{

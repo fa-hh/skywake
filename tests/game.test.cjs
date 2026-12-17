@@ -31,7 +31,7 @@ test('the offline file matches the build and carries both font licenses', () => 
 
 test('Step, Strike, reload and handoff keep the first two heroes consecutive', () => {
   for (const local of [0, 1]) {
-    let s = expedition([0, 3, local, 9923, 0, 4, 5, 7], 1)
+    let s = expedition([0, 3, local, 9923, 0, 4, 5, 7], 1, 0)
     if (local) action(s, ['ready'])
     action(s, ['enter', 0])
     assert.deepEqual(s.battle.line.slice(0, 3).map(v => v.kind), ['hero', 'hero', 'foe'])

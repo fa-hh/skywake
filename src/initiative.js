@@ -43,9 +43,11 @@ function deckRules(s,at,version){
  if(s.battle)s.battle.legacyVersion=version
  return s
 }
-function expedition(conf,pace){
+function expedition(conf,pace,revision=combatRevision){
+ expect(revision===0||revision===combatRevision)
  const s=deckRules(launch(conf,pace),-1,5)
  s.classRules=1
+ if(revision)s.combatRules=revision
  return s
 }
 const qualifies=s=>s.party.some(h=>h.path===null)&&(fair(s)?s.floor<3:sites.includes(s.pos))
@@ -78,24 +80,32 @@ function schedule(s){
  const f=s.battle,heroes=liveOrder(s.party,f.lead),foes=liveOrder(f.foes,f.round%f.foes.length)
  Object.assign(f,{line:[],rip:[],anchor:[],cover:0,escort:null,cut:false,side:null})
  const addHero=i=>f.line.push({kind:'hero',i})
+ const delayed=[]
  const addFoe=(i,j)=>{
   const e=f.foes[i],victim=heroes[(f.round+j)%heroes.length],seat=f.seats[victim]
+  if(s.combatRules&&e.type===0)e.plate=true
+  if(s.combatRules&&e.type===2&&f.round%3===0){
+   delayed.push({kind:'foe',i,siphon:true,name:'Siphon',heal:6})
+   return
+  }
   const move=(e.type+f.round)%3,area=move!==0
   const raw=[7,5,8][move]+e.extra+(e.boss&&e.type===1&&move===1?2:0)
   const chance=Math.min(96,[85,80,74][move]+(fair(s)?s.floor*3:s.mode===1?6:0))
-  f.line.push({kind:'foe',i,seat,area,move,raw,chance,name:['Claw','Squall','Crush'][move]})
+  const name=s.combatRules&&e.type===1&&move===1?'Crosswind':['Claw','Squall','Crush'][move]
+  f.line.push({kind:'foe',i,seat,area,move,raw,chance,name})
  }
  heroes.slice(0,2).forEach(addHero)
  if(heroes.length>2)addFoe(foes[0],0)
  heroes.slice(2).forEach(addHero)
  foes.forEach((v,j)=>{if(heroes.length<=2||j)addFoe(v,j)})
+ f.line.push(...delayed)
  if(fair(s)&&f.round%2===0){
   const t=floorOf(s)
   f.line.push({kind:'trap',seat:f.seats[heroes[(heroes.length-1+f.round)%heroes.length]],area:t.all,all:t.all,chance:t.risk,name:t.trap,raw:t.harm})
  }
  f.actor=foes[0]
 }
-const threatens=(v,q)=>v.all||(v.area?station(v.seat)===station(q):v.seat===q)
+const threatens=(v,q)=>!v.siphon&&(v.all||(v.area?station(v.seat)===station(q):v.seat===q))
 const inactive=(f,v)=>v.kind==='trap'?f.cut:!!v.cancel||!alive(f.foes[v.i])
 const risksAt=(f,q)=>f.line.filter(v=>v.kind!=='hero'&&!inactive(f,v)&&threatens(v,q))
 const openSeats=f=>berths.filter(n=>!f.seats.includes(n))
@@ -142,6 +152,7 @@ function crewSecondary(s,op){
  if(!f.side.ok)return
  if(op==='snip'){
   f.cut=true
+  if(s.combatRules&&h.id===4)f.kitSnipped=true
   if(trained(h,4,0)){cancelFoe(s);forewarned(s,h,'Snip reinforced.')}
  }
  if(op==='aim'){
@@ -163,9 +174,10 @@ function deckPreview(s,op){
   trained(h,2,0)&&f.side?.op==='step'?5:trained(h,2,1)&&e.hp*2<e.max?6:trained(h,4,1)&&trapLive(f)?4:0
  const shell=e.boss&&e.type===0&&f.round%3===0?2:0
  const pierce=op==='skill'&&h.id===2&&e.hp*2<e.max?4:0
- const dmg=raw[op]+pierce+(aim?2:0)+(e.mark?3:0)+(e.quarry?4:0)-shell+(pos===2?2:0)+plus+edge.power
+ const buff=aimBonus(s),plate=plateReduction(s,e,f.seats[s.turn])
+ const dmg=Math.max(1,raw[op]+pierce+(aim?buff.damage:0)+(e.mark?3:0)+(e.quarry?4:0)-shell+(pos===2?2:0)+plus+edge.power-plate)
  const evasion=[0,6,3][e.type]+(e.boss?4:0)
- const chance=Math.min(100,raw[op+'Hit']-evasion+(aim?20:0)+(pos===1?10:0)+edge.hit)
+ const chance=Math.min(100,raw[op+'Hit']-evasion+(aim?buff.hit:0)+(pos===1?10:0)+edge.hit)
  return {dmg,chance,plus,edge}
 }
 function linkedOther(f){
@@ -185,6 +197,7 @@ function castElement(s,fx,n){
    const boost=trained(h,5,1)
    fx.arcDamage=boost?12:6
    fx.chain.push(j);takeHit(f.foes[j],fx.arcDamage)
+   if(s.combatRules)breakSiphon(s,j)
    if(boost)forewarned(s,h,'Arc +6')
    tell(s,`Gear · Stormwire arced to ${letters[j]} for ${fx.arcDamage}.`)
   }else tell(s,'Gear · Stormwire struck one foe. Link two to arc.')
@@ -217,6 +230,8 @@ function deckPrimary(s,op,n){
   if(a.edge.hit)tell(s,'Footwork · +12 points to hit.')
   if(ok){
    f.blocks=0;takeHit(e,a.dmg)
+   openPlate(s,e)
+   pairReceipts(s,s.turn,i,op)
    if(a.edge.power)tell(s,`${profiles[id].name} · +${a.edge.power} damage.`)
    if(s.classRules&&id===3&&element)tell(s,'Tinker · +2 gear damage.')
    if(a.plus)forewarned(s,h,`+${a.plus} damage`)
@@ -233,10 +248,13 @@ function deckPrimary(s,op,n){
     if(id===0)f.cover=100
     if(id===1)s.party.filter(alive).forEach(p=>recover(s,p,5))
     if(id===3)e.mark=2
-    if(id===4){cancelFoe(s);f.cut=true}
+    if(id===4){if(!s.combatRules||!breakSiphon(s,i))cancelFoe(s);f.cut=true}
     if(id===5)f.foes.forEach((v,j)=>{
      if(alive(v))v.link=f.round+1
-     if(j!==i&&alive(v)){takeHit(v,5);fx.chain.push(j)}
+     if(j!==i&&alive(v)){
+      takeHit(v,5);fx.chain.push(j)
+      if(s.combatRules)breakSiphon(s,j)
+     }
     })
     if(id===6)e.quarry=2
     if(id===7){
@@ -272,8 +290,19 @@ function runIntent(s,v){
  const f=s.battle,trap=v.kind==='trap'
  const label=trap?v.name:letters[v.i]+' '+v.name
  if(inactive(f,v)){tell(s,`${label} · ${trap?'disarmed':'slot cancelled'}.`);return}
+ if(v.siphon){
+  const e=f.foes[v.i],heal=Math.min(e.max-e.hp,v.heal)
+  e.hp+=heal
+  s.fx.push({op:'siphon',i:v.i,n:s.turn,title:label,ok:true,heal})
+  tell(s,`${label} · Recovered ${heal} HP.`)
+  return
+ }
 const {list:hitList,intercepted}=intentTargets(s,v)
- if(intercepted){tell(s,'Research · Watchkeeper intercepted Claw.');f.escort=null}
+ if(intercepted){
+  tell(s,'Research · Watchkeeper intercepted Claw.')
+  if(s.combatRules&&s.party[f.escort.ally].id===1)f.daybreakGuard=true
+  f.escort=null
+ }
  const shield=f.cover
  if(!trap)f.cover=0
  if(!hitList.length){tell(s,`${label} · Empty target. Evaded.`);return}
@@ -299,9 +328,9 @@ const {list:hitList,intercepted}=intentTargets(s,v)
    s.fx.push({op:'return',ok:true,n:j,i:v.i,dmg:power,title:'Riposte'})
    tell(s,`Reaction · ${who(p)} returned ${power} to ${letters[v.i]}.`)
   }
-  if(v.move===1&&d&&!f.anchor[j]){
+  if(pushes(s,v)&&d&&!f.anchor[j]){
    const open=openSeats(f).sort((a,b)=>a-b).find(q=>station(q)!==station(v.seat))
-   if(open!=null)stepTo(s,j,open,'Squall')
+   if(open!=null)stepTo(s,j,open,v.name)
   }
  }
 }

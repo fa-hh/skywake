@@ -40,11 +40,17 @@ function classEdge(s,op){
 }
 function strikeGift(s,h,fx){
  if(h.id===1){
-  const ally=s.party.filter(p=>p!==h&&alive(p)&&p.hp<cap(s,p)).sort((a,b)=>a.hp-b.hp)[0]
+  const wounded=s.party.filter(p=>p!==h&&alive(p)&&p.hp<cap(s,p)).sort((a,b)=>a.hp-b.hp)
+  const protectedAlly=s.combatRules&&s.battle.daybreakGuard&&wounded.find(p=>p.id===0)
+  const ally=protectedAlly||wounded[0]
   if(!ally)return
   const before=ally.hp
   recover(s,ally,3)
   fx.restored={index:s.party.indexOf(ally),hp:ally.hp}
+  if(protectedAlly){
+   s.battle.daybreakGuard=false
+   tell(s,'Brin + Orris · Daybreak healed the Watchkeeper.')
+  }
   tell(s,`Daybreak · ${who(ally)} +${ally.hp-before} HP.`)
  }else if(h.id===7&&s.battle.cover<2){
   s.battle.cover=2

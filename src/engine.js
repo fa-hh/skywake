@@ -239,6 +239,7 @@ function pack(s){
  if(s.deckAt!=null){
   const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
   const first=firstWideStep(s.actions)
+  if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,0],9)
   if(s.classRules)return encode([...data,first,s.classRules],7)
   return first<0?encode(data,5):encode([...data,first],6)
  }
@@ -248,7 +249,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6,7].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -259,7 +260,7 @@ function unpack(text){
  expect(legacy===-1||int(legacy,actions.length))
  expect((focusAt===-1||int(focusAt,actions.length))&&focusAt>=legacy)
  const first=firstWideStep(actions)
- if(o.version===7)expect(o.data[6]===first&&o.data[7]===1)
+ if(o.version>=7)expect(o.data[6]===first&&o.data[7]===1)
  else expect(o.version===6?first>=0&&o.data[6]===first:first<0)
  const marker=o.version>=5?o.data[5]:[actions.length,o.version]
  expect(Array.isArray(marker)&&marker.length===2)
@@ -269,9 +270,13 @@ function unpack(text){
  expect(version>=3||at===legacy)
  let s=legacy===-1?launch(conf,initial,focusAt===-1):fresh(conf,initial)
  if(at===-1)deckRules(s,at,version)
- if(o.version===7){
+ if(o.version>=7){
   expect(at===-1)
   s.classRules=1
+ }
+ if(o.version===9){
+  expect(o.data[8]===combatRevision&&o.data[9]===0)
+  s.combatRules=combatRevision
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)

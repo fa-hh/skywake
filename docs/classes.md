@@ -17,7 +17,7 @@ Start a **New voyage** or **Night fair** and choose **Compare all** at recruitme
 
 A weapon move uses the hero’s Strike accuracy plus 2 points for Frost, minus 2 for Storm or unchanged for Ember. Equipment adds its hit bonus to each primary attack. Gear ratings can exceed 100 before combat adjustments.
 
-Coalback subtracts 0 points, Cloud rook 6 and Reef phantom 3. Bosses subtract another 4. A successful Aim adds 20 against the selected foe, Rigging adds 10 and Nix can earn 12 from Footwork. The game caps the result at 100 after those adjustments. The roll succeeds at or below the percentage on the action. Aim, Riposte and Snip have independent odds.
+Coalback subtracts 0 points, Cloud rook 6 and Reef phantom 3. Bosses subtract another 4. A successful Aim in a new voyage adds 10 points against the selected foe and links it. Format-7 voyages still use +20 hit and +2 damage. Rigging adds 10 points and Nix can earn 12 from Footwork. The game caps the result at 100 after those adjustments. The roll succeeds at or below the percentage on the action. Aim, Riposte and Snip have independent odds.
 
 Open **Crew gear** with the diamond. Base includes the selected weapon type and unconditional class effects. Boost includes items and crew upgrades. The live target panel includes position, target, setup and research conditions. Worn armor reduces both enemy and trap damage. Block fatigue bypasses protection.
 
@@ -28,4 +28,4 @@ Export your own voyage before importing a fixture from **Saved voyages**.
 - [Static](../tests/fixtures/static.json) puts Yva against B with a Wind bow. Strike starts at 80%, increases to 88% from equipment and falls to 85% against Reef phantom. Aim rolls 25/92. Reload and resume if desired. Strike now shows 13 damage at 100% and rolls 14/100. The 13 includes 8 equipped damage, 2 from Aim and 3 from Static.
 - [Overload](../tests/fixtures/overload.json) opens the Storm rod comparison. Choose Yva. Arc chain goes from 11 to 14 damage. Gear accuracy falls from 90% to 78% and Rimeglass becomes Stormwire. Overload raises the arc against a second linked foe from 6 to 12. Equip, reload and inspect the Wind bow in the stash to see the reverse changes.
 
-These replays use format 7. A voyage started in an earlier build keeps classic class ratings and effects throughout its remaining encounters. Open a fresh voyage to use the new traits.
+These replays use format 7. An imported voyage keeps the class and combat rules represented in its original file. Start a fresh voyage for the new Aim values and enemy tells.
