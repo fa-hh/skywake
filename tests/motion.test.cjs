@@ -5,7 +5,7 @@ const {buildSync}=require('esbuild')
 const path=require('node:path')
 const {outputFiles}=buildSync({
   stdin:{contents:[
-    "export {Scene} from 'three'",
+    "export {Scene,Box3} from 'three'",
     "export {Workshop,V,deckPoint,tilt,toHUD} from './src/deck/shop.ts'",
     "export {course} from './src/deck/path.ts'",
     "export {stance,hover,spring,hitWeight} from './src/deck/motion.ts'",
@@ -14,7 +14,7 @@ const {outputFiles}=buildSync({
   ].join('\n'),resolveDir:path.join(__dirname,'..')},
   write:false,bundle:true,platform:'node',format:'cjs'
 })
-const {Scene,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch}=
+const {Scene,Box3,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch}=
   new Function('module','require',outputFiles[0].text+'\nreturn module.exports')({exports:{}},require)
 
 const {rules}=require('../scripts/build.cjs')
@@ -31,33 +31,49 @@ function checkRoute(plan,crew,id,n,i,to){
   const unit=recruit(new Workshop(new Scene()),id)
   const home=deckPoint(positions[n],l)
   const dest=to==null?deckPoint(l.spots[i],l).add(V(0,69,69/Math.tan(tilt))):deckPoint(l.seats[to],l)
-  let clearance=Infinity,drag=0,steps=0,previous=[]
-  for(let k=0;k<=600;k++){
-    const t=k/600
-    stance(unit,home,dest,p,t,t*1400,0,false,l.w)
+  let clearance=Infinity,drag=0
+  const landings=[],plants=[]
+  for(let k=0;k<=road.ms;k++){
+    const t=k/road.ms
+    stance(unit,home,dest,p,t,k,0,false,l.w)
     const [x,y]=toHUD(unit.root.position,l)
     for(const [j,[a,b]] of positions.entries())if(j!==n)clearance=Math.min(clearance,Math.hypot(x-a,y-b))
     const boots=unit.legs.map(leg=>leg.boot.getWorldPosition(V()))
     for(let j=0;j<2;j++){
-      const prev=previous[j],foot=boots[j]
+      const foot=boots[j]
       assert.ok(foot.y>=5.999)
-      if(!prev||foot.y>6.0001)continue
-      if(prev.y>6.0001){steps++;continue}
-      drag=Math.max(drag,prev.distanceTo(foot))
+      if(foot.y>6.0001){plants[j]=null;continue}
+      if(!plants[j]){
+        if(k)landings.push(k)
+        plants[j]=foot
+      }
+      drag=Math.max(drag,plants[j].distanceTo(foot))
     }
-    previous=boots
   }
+  const intervals=landings.slice(1).map((u,j)=>u-landings[j]).sort((a,b)=>a-b)
+  const median=intervals[Math.floor(intervals.length/2)]
   assert.ok(clearance>=93.99,'clearance '+clearance)
-  assert.ok(steps>=4,'footfalls '+steps)
+  assert.ok(landings.length>=4,'footfalls '+landings.length)
+  assert.ok(median>=75,'median time between contacts '+median+'ms')
   assert.ok(drag<.001,'supporting sole drift '+drag)
   assert.ok(unit.root.position.distanceTo(to==null?home:dest)<.001)
-  return [clearance.toFixed(2),drag.toFixed(4),steps]
+  return [clearance.toFixed(2),drag.toFixed(7),landings.length,median+'ms']
 }
 
 test('Brin, Nix and Kit attack across occupied rows without planted sliding',t=>{
   for(const [label,l,id,n,i] of [['Brin',lantern,0,0,0],['Nix',lantern,2,2,1],['Kit',wide,4,0,2]]){
     const sample=checkRoute(l,[0,3,1,4],id,n,i)
-    t.diagnostic(label+' minimum projected clearance, max drag, landings '+sample.join(' / '))
+    t.diagnostic(label+' clearance, drift, landings, median '+sample.join(' / '))
+  }
+})
+
+test('short and long approaches keep readable support changes past the occupied Prow',t=>{
+  for(const plan of [wide,tall]){
+    for(const [id,n,i,to] of [[0,0,0,3],[0,0,0,7],[0,0,0],[0,0,2],[2,1,0],[4,0,2]]){
+      const values=checkRoute(plan,[0,2,4,5],id,n,i,to)
+      const move=to==null?'attack '+i:'step '+to
+      t.diagnostic([plan.w,id,move,'clearance, drift, landings, median',...values].join(' / '))
+    }
   }
 })
 
@@ -65,6 +81,57 @@ test('Step takes all eight heroes around a blocked route on both deck layouts',(
   for(const l of [wide,tall])for(let id=0;id<8;id++){
     for(const to of [2,6,7])checkRoute(l,[0,1,4,5],id,0,0,to)
   }
+})
+
+test('Pier and Garden routes keep moving heads and torsos clear of other bodies',t=>{
+  // Sample the painted geometry in world space. Weapons, fins, ears, capes
+  // and arms deliberately extend past these head and trunk bounds.
+  let samples=0
+  for(const plan of [wide,tall])for(const garden of [false,true]){
+    const families=garden?[2,0,1]:[0,1]
+    const l={...plan,spots:plan.foes[families.length],enemies:families.map(()=>({alive:true}))}
+    const shop=new Workshop(new Scene())
+    const crew=[0,1,2,3].map(i=>recruit(shop,i+(garden?4:0)))
+    const monsters=families.map(type=>hatch(shop,type,false))
+    shop.finish()
+    const positions=[0,2,4,5].map(q=>l.seats[q])
+    const homes=positions.map(q=>deckPoint(q,l))
+    const targets=l.spots.map(q=>deckPoint(q,l).add(V(0,69,69/Math.tan(tilt))))
+    const parts=[...crew,...monsters].map(actor=>shop.parts.filter(({node})=>
+      actor.head ? node.parent===actor.chest||node.parent===actor.head
+        : node.parent===actor.body||node.parent===actor.skull))
+    const bounds=group=>group.map(({node,shape,glow})=>{
+      const points=shop.batches.get(shape+Number(glow)).geometry.attributes.position
+      const box=new Box3()
+      for(let j=0;j<points.count;j++)box.expandByPoint(V().fromBufferAttribute(points,j).applyMatrix4(node.matrixWorld))
+      return box
+    })
+    for(const [n,i,to] of garden?[[0,2],[2,0,1]]:[[0,0],[2,1],[0,0,3],[0,0,7]]){
+      const p={op:to==null?'strike':'walk',title:to==null?'Strike':'Step',n,i,to}
+      const road=p.road=course(l,positions,p,crew[n].id)
+      const dest=to==null?targets[i]:deckPoint(l.seats[to],l)
+      crew.forEach((unit,j)=>{
+        stance(unit,homes[j],dest,undefined,0,0,0,false,l.w)
+        unit.chest.scale.setScalar(plan===wide?1.06:1)
+      })
+      monsters.forEach((unit,j)=>{
+        hover(unit,targets[j],undefined,0,0,0,0)
+        unit.root.scale.setScalar(plan===wide?1.04:.92)
+      })
+      shop.sync()
+      const fixed=parts.flatMap((group,j)=>j===n?[]:bounds(group))
+      assert.ok(parts[n].length>5&&fixed.length>20)
+      for(let k=0;k<=240;k++){
+        stance(crew[n],homes[n],dest,p,k/240,road.ms*k/240,0,false,l.w)
+        crew[n].root.updateMatrixWorld(true)
+        const overlap=bounds(parts[n]).some(a=>fixed.some(b=>a.intersectsBox(b)))
+        assert.ok(!overlap,[l.w,garden,n,i,to,k].join('/'))
+        samples++
+      }
+    }
+    shop.dispose()
+  }
+  t.diagnostic(samples+' moving body samples against resting crew and foes')
 })
 
 test('all two to four hero formations can reach every vacancy past their crewmates',t=>{

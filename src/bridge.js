@@ -49,15 +49,15 @@ function stationLabels(plan){
  }).join('')
 }
 function nameplates(s,plan){
- const f=s.battle,tall=plan===deckPlans.tall,half=plan.span/2-6
+ const f=s.battle,alerts=deckForecast(s),tall=plan===deckPlans.tall,half=plan.span/2-6
  return plan.seats.map(([x,y],q)=>{
   const j=f.seats.indexOf(q),h=s.party[j],on=j===s.turn
-  const danger=risksAt(f,q).map(threatGlyph)
+  const danger=alerts.filter(a=>a.area.includes(q)).map(a=>threatGlyph(a.v))
   const c=on?'#91fff3':'#fff0cc',name=h?who(h):'Open',fs=tall?30:31
   const label=tall&&h?`<tspan>${name} </tspan><tspan fill="#ffb38d" font-size="24">♥</tspan><tspan fill="#92f3dc" data-hp="hero${j}">${h.hp}</tspan>`:name+(f.rip[j]?' ↩':'')
   const warnings=danger.map((glyph,i)=>group(half-21,-28-42*i,1,
    rectPlate(-20,-20,40,40,glyph==='!'?'#67225b':'#902b1f',glyph==='!'?'#ffafe7':'#ffc38b',9)+
-   sign(0,11,glyph,'#fff5d5',32),`data-warning="${q}"`)).join('')
+   sign(0,11,glyph,'#fff5d5',32),`data-warning="${q}" data-glyph="${glyph}"`)).join('')
   return group(x,y+6,1,
    rectPlate(-half,0,half*2,42,on?'#104440':'#081c2c',on?c:'#526b78')+
    sign(-half+17,31,columnOf(q)+1,'#ffcd81',fs-2)+
@@ -69,7 +69,7 @@ function berthControls(s,plan){
  if(s.waiting||s.used||f.side)return ''
  return openSeats(f).map(q=>{
   const [x]=plan.seats[q],y=(station(q)+.5)*plan.pitch
-  const risk=risksAt(f,q).map(v=>v.name).join(', ')
+  const risk=deckForecast(s).filter(a=>a.area.includes(q)).map(a=>a.v.name).join(', ')
   return pick('planStep',q,'','emptySeat',`style="left:${100*x/plan.w}%;top:${100*y/plan.h}%;width:${100*(plan.span-12)/plan.w}%;height:${100*(plan.pitch-10)/plan.h}%" aria-label="Preview Step to ${seatName(q)} · ${risk||'Clear'}"`)
  }).join('')
 }
@@ -81,7 +81,7 @@ function smoothStep(t,a,b){
 // Solve the thigh transform from the foot rather than rotating a fixed foot
 // through the boards. The inverse scale preserves the shape of the boot.
 function soles(parts,knee,step,road,travel=0,scale=1){
- const count=road?Math.max(2,Math.ceil(road.projected/65)):0
+ const count=road?road.beats:0
  const phase=travel*count
  for(const i of [-1,1]){
   const hipX=i*12,hipY=-68+knee
@@ -104,7 +104,7 @@ function soles(parts,knee,step,road,travel=0,scale=1){
 }
 function walkFrame(r,o,t){
  const [x,y]=r.plan.seats[o.from],[u,b]=r.plan.seats[o.to],a=r.actors[o.n],k=r.scale
- const v=smoothStep(t,.05,.95),h=wave(t,.05,.95)**2,sway=Math.sin(v*Math.ceil(o.road.projected/65)*Math.PI)
+ const v=o.road.progress(t,true,a.id),h=wave(t,.05,.95)**2,sway=Math.sin(v*o.road.beats*Math.PI)
  const [dx,dy]=o.road.delta(v),left=u<x?-1:1,ax=x+dx,ay=y+dy
  a.node.setAttribute('transform',unitTransform(ax-unitInset[a.id],ay,k))
  pose(a.parts,a.id,{lean:3+12*left*h,head:-9*left*h,knee:4*sway*sway,arm:53+sway*25,off:116-sway*24,flow:24*h,road:o.road,travel:v,scale:k})
@@ -172,16 +172,30 @@ function timeline(s){
   return `<li class="token ${v.kind}" aria-label="${actorText(s,v)}" ${!j?'aria-current="step"':''}>${ally?portrait(s.party[v.i].id):haz?ico('storm',17):ico('sword',15)}<span>${text}</span></li>`
  }).join('')}</ol>${btn('intent','Intel '+ico('help',16),'subtle')}</div>`
 }
+// A vacant berth can still be dangerous. Watchkeeper redirects only one live Claw.
+function deckForecast(s){
+ const f=s.battle
+ let escort=f.escort,shield=f.cover
+ return f.line.filter(v=>v.kind!=='hero').map(v=>{
+  const off=inactive(f,v)
+  const {list:targets,intercepted}=intentTargets(s,v,escort)
+  const safety=shield
+  if(!off&&intercepted)escort=null
+  if(!off&&v.kind==='foe')shield=0
+  const area=off?[]:intercepted?[f.seats[targets[0]]]:berths.filter(q=>threatens(v,q))
+  return {v,off,area,targets,intercepted,safety,dst:intercepted?seatName(area[0]??v.seat):intentArea(v)}
+ })
+}
+function threatLine(s){
+ const live=deckForecast(s).filter(a=>!a.off)
+ const foe=live.find(a=>a.v.kind==='foe'),trap=live.find(a=>a.v.kind==='trap')
+ if(!foe&&!trap)return ''
+ return `<div class="threatLine">${foe?`<b>Next · ${letters[foe.v.i]} ${foe.v.name} → ${foe.dst}</b>`:''}${trap?`<strong>! Trap · ${trap.v.name} → ${trap.dst}</strong>`:''}</div>`
+}
 function intentRows(s,detail=false){
  const f=s.battle
- let escort=f.escort
- return f.line.filter(v=>v.kind!=='hero').map(v=>{
-  const off=inactive(f,v),dst=intentArea(v)
-  const {list:targets,intercepted}=intentTargets(s,v,escort)
-  if(!off&&intercepted)escort=null
-  const first=v===f.line.find(a=>a.kind==='foe'&&!inactive(f,a))
-  const safety=first?f.cover:0
-  return `<div class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards':dst}${v.move===1?'<span class="pushCue"> ↝</span>':''}</em>`}
+ return deckForecast(s).map(({v,off,area,targets,intercepted,safety,dst})=>{
+  return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}" class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${v.move===1?'<span class="pushCue"> ↝</span>':''}</em>`}
   ${detail&&!off?`<small>${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}`).join(' · ')||'Clear · Attack will miss unless occupied'}${v.move===1?' · Push on damage':''}</small>`:''}</div>`
  }).join('')
 }
@@ -199,17 +213,11 @@ function stepInfo(s,q){
  const f=structuredClone(s.battle)
  const preview={...s,battle:f,party:s.party.map(h=>({...h})),log:[],fx:[]}
  onStep(preview,q)
- let escort=f.escort,shield=f.cover
  const threats=[]
- for(const v of f.line){
-  if(v.kind==='hero'||inactive(f,v))continue
-  const {list,intercepted}=intentTargets(preview,v,escort)
-  if(intercepted)escort=null
-  if(list.includes(s.turn)){
-   const harm=projectedHarm(preview,v,s.turn,q,shield)
-   threats.push(`${threatGlyph(v)} ${v.name} ${v.chance}% · ${harm}&nbsp;dmg${intercepted?' (guard)':''}`)
-  }
-  if(v.kind==='foe')shield=0
+ for(const {v,off,targets,safety,intercepted} of deckForecast(preview)){
+  if(off||!targets.includes(s.turn))continue
+  const harm=projectedHarm(preview,v,s.turn,q,safety)
+  threats.push(`${threatGlyph(v)} ${v.name} ${v.chance}% · ${harm}&nbsp;dmg${intercepted?' (guard)':''}`)
  }
  const effect=f.cut&&!s.battle.cut?'Trap disarmed':preview.fx.length>1?`Tow ${who(s.party[preview.fx[1].n])} to ${seatName(paired(q))}`:''
  const risk=threats.map(text=>`<small class="dangerText">${text}</small>`).join('')
@@ -222,7 +230,7 @@ function planStep(q){
   const j=f.seats.indexOf(v)
   return `<div class="occupied"><b>${seatName(v)}</b><small>${who(g.party[j])}${v===here?' · Here':''}</small></div>`
  }).join('')
- pop('Step · '+who(h),`<p>From ${seatName(here)} · Costs one secondary. Damage assumes no further moves.</p>
+ pop('Step · '+who(h),`<p>From ${seatName(here)} · One secondary. Assumes no further moves.</p>${threatLine(g)}
  <div class="places">${places}</div>
  ${to.includes(q)?pick('step',q,'Step to '+seatName(q)+ico('arrow'),'gold wide confirmStep'):''}
  ${h.path===0?`<p>Research · ${learned(h).join(' · ')}</p>`:''}`)
@@ -300,7 +308,7 @@ function bridgePanel(s){
  return `<div class="modern">${timeline(s)}
  <div class="play skirmish"><section class="panel theatre">
  <div class="capline">${label('flag',titles)}<span data-style="${paceName(s)}">Turn ${s.number} · ${paceName(s)}</span></div>
- ${battlefield(s)}<div class="foelist">${targets}</div>
+ ${threatLine(s)}${battlefield(s)}<div class="foelist">${targets}</div>
  ${s.waiting?'':`<div class="odds" aria-live="polite"><b>${letters[f.target]} · ${current(s).name}</b><span>Strike ${deckPreview(s,'strike').chance}% · Class ${deckPreview(s,'skill').chance}%${affinity(hero(s))!=null?' · Gear '+deckPreview(s,'element').chance+'%':''}</span></div>`}
  ${deckShortcuts(s)}
  <div class="predictions">${intentRows(s)}</div>

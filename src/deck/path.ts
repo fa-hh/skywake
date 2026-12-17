@@ -52,6 +52,8 @@ function around(a:Vector3,b:Vector3,obstacles:Vector3[],width:number,height:numb
 }
 
 export class Course {
+  beats=0
+  ms=0
   length=0
   projected=0
   private distances:number[]=[0]
@@ -61,6 +63,15 @@ export class Course {
       this.projected+=metric(points[i]).distanceTo(metric(points[i-1]))
       this.distances.push(this.length)
     }
+  }
+  // Accelerate only at either end so the center of the run reads as
+  // separate strides. Both renderers use the same normalized distance.
+  progress(t:number,walk:boolean,id:number){
+    const end=id===0?.428:id===2?.391:.415
+    const u=walk?sat((t-.035)/.93):t>.5?1-sat((t-.59)/.38):sat((t-.06)/(end-.06))
+    const ramp=.1
+    const edge=(x:number)=>x*x/(2*ramp)
+    return u<ramp?edge(u)/(1-ramp):u>1-ramp?1-edge(1-u)/(1-ramp):(u-ramp/2)/(1-ramp)
   }
   delta(progress:number) {
     const v=metric(this.at(progress).sub(this.points[0]))
@@ -88,7 +99,8 @@ export class Course {
 }
 
 export function approach(target:Vector3,id:number,width:number){
-  const reach=[118,90,91,88,84,86,87,82][id]
+  // Leave the blade between attacker and target at maximum forward lean.
+  const reach=[118,90,118,88,112,86,87,82][id]
   const edge=target.x-reach<85-width/2
   return V(Math.max(80-width/2,target.x-reach),0,target.z+(edge?140:25))
 }
@@ -102,5 +114,13 @@ export function course(l:Layout,positions:Pair[],p:Phase,id:number){
     if(i!==p.i&&l.enemies[i].alive)obstacles.push(metric(deckPoint(v,l)).add(V(0,0,65)))
   })
   const waypoints=around(home,aim,obstacles,l.w,l.h)
-  return new Course(waypoints.map(v=>V(v.x,0,v.z/depth)))
+  const road=new Course(waypoints.map(v=>V(v.x,0,v.z/depth)))
+  const walk=p.op==='walk',travel=Math.max(road.projected,road.length*.74)
+  road.ms=walk?Math.max(720,Math.min(1220,Math.round(travel*1.35))):
+    Math.max(id===0?1220:id===2?1010:1080,Math.min(1920,Math.round(travel*1.94)))
+  // The perspective compression of a long diagonal can triple its physical
+  // length. Budget steps against projected travel and available screen time.
+  const budget=road.ms*(walk?.83:id===2?.29:.32)
+  road.beats=Math.max(2,Math.min(Math.ceil(road.projected/(walk?60:92)),Math.floor(budget/[91,102,79,87,80,106,94,97][id])))
+  return road
 }

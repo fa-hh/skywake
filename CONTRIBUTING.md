@@ -65,6 +65,20 @@ The first command measures actual animation pacing and checks graphics fallback.
 
 Run `node tests/review.cjs` to replay the two review saves through their documented checkpoints in all three graphics modes. Use `node tests/shortcuts.cjs` for compact input and `node tests/dialog-pacing.cjs` for real-time WebKit dialog timing. Keep recording and other browser loads off while measuring.
 
+To reproduce the inventory and motion evidence, use a fresh output directory from the repository root.
+
+```sh
+mkdir -p test-results
+INVENTORY_CAPTURES=test-results/gear node tests/inventory.cjs
+MEDIA=test-results node tests/forecast.cjs
+node tests/beats.cjs
+MEDIA=test-results node tests/cast.cjs
+CAST_BASE=fb4c10a MEDIA=test-results node tests/cast.cjs
+MEDIA=test-results node tests/review.cjs
+```
+
+The inventory matrix loads a pending drop and plays through a battle to obtain a new one. The forecast check uses touch at 320 × 568. The beats test drives simulated animation frames through both replays, including two separate stalls. The cast script renders the actual Three.js rigs, with an optional earlier revision for comparison. Setting `MEDIA` on the review script records the desktop Pier and compact Garden runs. Use `GAME=path/to/build.html` to play the same sequence against a different offline build.
+
 Read [the verification notes](docs/verification.md) for the exact replay and measurement definitions.
 
 

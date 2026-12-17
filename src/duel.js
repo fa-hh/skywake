@@ -8,14 +8,15 @@ function pose(r,n,q={}){
  const set=(p,t)=>r[p].setAttribute('transform',t)
  set('actor',tr(200+x,276+y))
  set('shade',tr(200+x,276)+` scale(${Math.max(.5,1+y*.005)} 1)`)
- set('spine',tr(0,-67+knee+breathe,lean))
+ const offset=[1,-4,8,5,10,-4,1,-2][n]
+ set('spine',tr(0,-67+knee+breathe,lean+offset))
  set('head',`rotate(${head} 5 -61)`)
  set('ribbon',`rotate(${flow} -10 -54) scale(.8 1)`)
  set('tail',tr(0,-67+knee,flow*.7)+' scale(.82 1)')
  soles(r,knee,step,q.road,q.travel,q.scale)
  for(let i of [-1,1]){
   const a=i===1?arm:off,b=i===1?elbow:78,w=i===1?wrist:n===2?150+flow:n===1?-19:-6
-  set('arm'+i,tr(i*23,-43,a))
+  set('arm'+i,tr(i*[27,22,19,24,20,19,18,25][n],-43,a+(i===1?0:[-16,3,-27,4,9,-14,18,8][n])))
   set('elbow'+i,tr(32,0,b-a))
   set('hand'+i,tr(34,0,w-b-lean)+' scale(.89)')
  }

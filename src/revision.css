@@ -437,3 +437,19 @@ dialog .treasure{display:grid;max-width:none;min-height:0;gap:8px 18px;grid-temp
 @media(min-width:851px){
  .tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding-block:1px}
 }
+
+.threatLine{display:none}
+.field.resolving [data-warning]{visibility:hidden}
+@media(max-width:600px){
+ .threatLine{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 6px;font-size:13px;line-height:1.18;color:#ffbb98;background:#2c2230}
+ .threatLine strong{font:inherit;font-weight:700;color:#ffc3fa}
+ dialog .threatLine{margin:0 0 6px;border-radius:6px;flex-wrap:wrap}
+}
+@media(max-width:365px){
+ .threatLine{font-size:12px;padding:3px 4px;letter-spacing:-.2px}
+ .modern .odds{padding:2px 5px}
+ .modern .deckKeys{padding-bottom:3px}
+}
+@media(max-width:600px) and (max-height:675px){
+ .modern .theatre:has(.threatLine) .field{width:clamp(280px,calc(98svh - 262px),100%);align-self:center}
+}

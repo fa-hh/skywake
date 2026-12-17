@@ -40,7 +40,7 @@ function battlefield(s){
   const badge=group(0,deck(s)?112:88,tall?1.32:1.15,rectPlate(-22,-19,44,37,on?c:'#0f2637',c,10)+sign(0,9,letters[i],on?inkD:c,26))
   badges+=group(x,y,scale,badge,alive(e)?'':'opacity=".19"')
   return group(x,y,scale,(on?C(0,0,87,'#ffcc5d35',c,3)+compass(116,c,false):'')+
-  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}"><svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg></g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
+  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}" data-family="${e.type}"><svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg></g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
  }).join('')
  const art=svg(`0 0 ${w} ${h}`,`<g stroke-linejoin="round">${backdrop}${deck(s)?gangway(s,plan):''}${friends}${enemies}<g data-action></g></g>`,'tableau')+
   svg(`0 0 ${w} ${h}`,badges+(deck(s)?nameplates(s,plan)+deckLabels(s,plan):'')+'<g data-impact></g>','plates')
@@ -67,7 +67,7 @@ function stageRig(){
 }
 function atRest(r,t){
  for(const [i,{parts,id}] of r.actors.entries()){
-  const w=Math.sin(.0027*t+i)
+  const w=Math.sin(.0027*t*[1,.72,1.27,1.1,1.46,.68,.79,1.17][id]+i)
   pose(parts,id,{breathe:w*2,flow:w*5,head:w*2,arm:54+w*4,elbow:-18+w*5})
  }
  r.monsters.forEach((v,i)=>{const a=Math.sin(.003*t+i);v.setAttribute('transform',tr(0,-6*a,3*a))})
@@ -103,7 +103,11 @@ function paintPhase(r,o,t){
   if(!trap){
     const scale=r.plan?.scale||1
     const slam=o.title.includes('Crush'),claw=o.title.includes('Claw')
-    r.monsters[o.i].setAttribute('transform',tr(strike*(claw?-54:12)/scale,((slam?39:-8)*strike-load*26)/scale,leap*(claw?-29:slam?12:19)))
+    const type=+r.monsters[o.i].dataset.family
+    const bank=type===1?-31:type===2?24:0
+    const brace=wave(t,0,.42)
+    const shape=type===0?[1+.16*brace,1-.28*brace]:type===1?[1+.12*brace,1]:[1-.43*brace,1+.12*brace]
+    r.monsters[o.i].setAttribute('transform',tr((strike*(claw?-54:12)+[13,-24,34][type]*brace)/scale,((slam?39:-8)*strike+[20,-32,-21][type]*brace)/scale,bank*brace+leap*(claw?-29:slam?12:19))+' scale('+shape.join(' ')+')')
   }
   for(let [i,d] of o.struck){
    const [u,b]=positions[i],j=r.actors[i].id
@@ -125,9 +129,11 @@ function paintPhase(r,o,t){
   const melee=id===0||id===2||id===4||o.op==='return',cut=skill&&id===2?wave(t,.47,.77):0
   let q={lean:4-19*load+16*strike,head:8*load-9*strike,knee:load*12,flow:leap*20-load*10,arm:54-123*load-66*strike,elbow:-20-64*load,wrist:-48-77*load+64*wave(t,.32,.72),off:112+strike*51,step:leap*13}
   if(melee){
-   const travel=smoothStep(t,.055,.44)-smoothStep(t,.585,.99)
+   const travel=o.road.progress(t,false,id)
    const [dx,dy]=o.road.delta(travel)
    Object.assign(q,{road:o.road,travel,scale:r.scale,x:dx/r.scale,y:dy/r.scale})
+   q.knee+=[5,0,13,0,14][id]*leap
+   q.off+=id===0?-42*load:id===2?49*load:37*wave(t,.51,.75)
    if(skill&&id===0){
     Object.assign(q,{arm:53-40*strike,elbow:-20-33*strike,knee:load*14+strike*8})
     art=ward(x+q.x*r.scale+91,a+q.y*r.scale,1.21*leap,c)
@@ -211,6 +217,35 @@ function paintNumbers(r,o,t){
   return `<text data-damage="${d}" x="${x}" y="${top}" opacity="${1-between(k,.65,1)}" fill="${o.struck?'#ffc089':'#fffad3'}" stroke="#091425" stroke-width="9" paint-order="stroke" font-size="${d?56:37}" font-weight="800" text-anchor="middle">${d?'−'+d:'BLOCK'}</text>`
  }).join('')
 }
+// The forecast comes from the last displayed turn. Use the actual target
+// for single hits, including interception, and the locked row for sweeps.
+function cueArea(r,o){
+ const field=app.querySelector('.field')
+ field.querySelector('.telegraph')?.remove()
+ const incoming=o.op==='foe'||o.op==='trap'
+ field.classList.toggle('resolving',incoming)
+ if(!incoming||!r.plan)return
+ const trap=o.op==='trap',glyph=trap?'!':letters[o.i]
+ const announced=app.querySelector(`.predictions [data-threat="${glyph}"]`)
+ if(!announced?.dataset.area)return
+ const area=announced.dataset.area.split(' ').map(Number)
+ if(area.length===1)area[0]=r.plan.seats.findIndex(([x,y])=>x===r.positions[o.n][0]&&y===r.positions[o.n][1])
+ const line=app.querySelector('.theatre .threatLine')
+ if(line){
+  const cue=trap?line.querySelector('strong'):line.querySelector('b')
+  if(cue)cue.textContent=(trap?'! Trap · ':'Now · '+glyph+' ')+announced.querySelector('.attackName').textContent.slice(3)+' → '+(area.length===1?seatName(area[0]):announced.querySelector('em').firstChild.textContent)
+  if(trap)line.querySelector('b')?.remove()
+ }
+ const color=trap?'#ff9bfa':'#ffaf67'
+ const [x,y]=r.spots[o.i]
+ const focus=trap?'':group(x,y,r.plan.scale,`<circle r="98" stroke="${color}" stroke-width="7" stroke-dasharray="34 12" fill="none" data-source="${glyph}"/>`)
+ const marks=area.map(q=>{
+  const [u,b]=r.plan.seats[q],w=r.plan.span-10
+  return group(u,b,1,rectPlate(-w/2,-r.plan.top+4,w,r.plan.pitch-9,color+'12',color,10)+
+   group(0,-10,1,P('M-51 -8H51L0 6Z',color)),`data-threatened="${q}"`)
+ }).join('')
+ r.fx.insertAdjacentHTML('beforebegin',`<g class="telegraph">${focus}${marks}</g>`)
+}
 function prepareCue(r,phase){
  const defeated=[]
  if(phase.ok&&phase.dmg&&phase.op!=='guard'){
@@ -237,11 +272,13 @@ function animateCompany(phases,done){
    previous=t;elapsed=0;applied=false
    if(['walk','strike','skill','return'].includes(o.op))app.querySelector('[data-action]').before(r.actors[o.n].node)
    app.querySelector('.field').classList.toggle('inTransit',!!o.road)
+   cueArea(r,o)
    banner.dataset.duration=o.ms
    banner.textContent=o.title+(o.ok?'':' · Miss')
   }
-  // Recover from a slow compositor frame without skipping the wind-up.
-  elapsed+=Math.max(0,Math.min(t-previous,34))
+  // Allow a 15 Hz display to keep pace. Bound longer stalls so no gap can
+  // skip the entire contact window. The first frame always starts at zero.
+  elapsed+=Math.max(0,Math.min(t-previous,80))
   previous=t
   const held=Math.min(o.pause,Math.max(0,elapsed-contact*o.ms))
   const p=clamp((elapsed-held)/o.ms)
@@ -267,7 +304,10 @@ function animateCompany(phases,done){
    }
    r.fx.insertAdjacentHTML('beforeend',sign(x,Math.max(47,y-(self?104:24)-30*p),incoming?'DODGE':'MISS','#ecfff9',35,'data-miss stroke="#102033" stroke-width="8" paint-order="stroke"'))
   }
-  if(!applied&&p>=contact){syncHit(o,phases.slice(step+1));applied=true}
+  if(!applied&&p>=contact){
+   syncHit(o,phases.slice(step+1));applied=true
+   r.fx.parentNode.querySelector('.telegraph')?.remove()
+  }
   if(p===1){step++;o=null}
   raf=requestAnimationFrame(frame)
  }

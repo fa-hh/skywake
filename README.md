@@ -22,6 +22,8 @@ Open the diamond for **Crew gear**. Select a hero to see their starting values, 
 
 The crew deck has **two columns and four rows**. Each row is a station. Berth 1 is on the left and berth 2 on the right. Select a **+** to see which attacks and traps would reach you before confirming **Step**. Claw hits one berth. Crush and Squall sweep both berths in the row.
 
+Letters on berths identify the attacking foe. A purple **!** marks a trap. On a phone, the line above the deck names the next enemy attack and the trap destination. **Intel** gives the full order, odds and expected damage if the crew stays put.
+
 | Row from the top | Left | Right | Bonus for either berth |
 | --- | --- | --- | --- |
 | Helm | Helm 1 | Helm 2 | Take 2 less damage per hit |

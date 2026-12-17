@@ -138,7 +138,8 @@ class Display{
       const hit=p?.struck?.find(([n])=>n===i)
       const active=!incoming&&p?.n===i&&p.op!=='burn'?p:undefined
       const dest=active&&moving?deckPoint(l.seats[active.to!],l):nests[p?.i??0]
-      stance(unit,homes[i],dest,active,t,time,hit?kick*hitWeight(hit[1]):0,!l.units[i].alive,l.w)
+      const quiet=p&&!active?time-t*duration:time
+      stance(unit,homes[i],dest,active,t,quiet,hit?kick*hitWeight(hit[1]):0,!l.units[i].alive,l.w)
       show(unit.root,l.units[i].alive?1:.69)
       unit.chest.scale.setScalar(l.w===1100?1.06:1)
       if(incoming&&!p.ok&&p.n===i){
@@ -260,11 +261,7 @@ export function plan(p:Phase,positions:Pair[]){
   const walk=p.op==='walk'
   const road=walk||reach(p,id)?course(layout,positions,p,id):undefined
   let ms=['skill','element'].includes(p.op)?1040:['aim','snip','riposte'].includes(p.op)?510:720
-  if(road){
-    const travel=Math.max(road.projected,road.length*.74)
-    if(walk)ms=Math.max(ms,Math.min(1220,Math.round(travel*1.35)))
-    else ms=Math.max(ms,id===0?1220:id===2?1010:1080,Math.min(1920,Math.round(travel*1.94)))
-  }
+  if(road)ms=Math.max(ms,road.ms)
   if(p.defeated?.length)ms=Math.max(980,ms)
   const damage=Math.max(p.dmg??0,...(p.struck??[]).map(([,d])=>d))
   const pause=p.defeated?.length?66:p.ok&&damage>=10?48:0
