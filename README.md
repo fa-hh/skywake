@@ -6,13 +6,13 @@ The sun has gone cold. A brass beetle carries its last sparks, and your airship 
 
 Save the linked file as `Skywake-5.html` and open it in a browser with JavaScript enabled. If GitHub shows the [file page](Skywake-5.html), choose **Download raw file**. The game runs offline from that one file. It includes the art, fonts and sound.
 
-![Four crewmates face three enemies on the Rocket Garden deck. Kit has the Cloud rook targeted and can move to a free berth before striking.](docs/deck.png)
+![Four crewmates face three enemies on the Rocket Garden deck. Una targets the Reef phantom before it can heal. Coalback has Plate and a Firework threatens Kit.](docs/deck.png)
 
 ## The deck in 3D
 
 The game uses WebGL 2 for the battlefield. Choose **Game menu → Battle graphics** to switch between full shadows, lighter 3D and the illustrated deck. The illustrated view also takes over automatically when the browser cannot create or keep a WebGL 2 context. The island chart and portraits retain their illustrated style.
 
-To try a crowded encounter, save [Rocket Garden](tests/fixtures/rocket-garden.json) to disk, then use **Saved voyages → Import save file**. Export your current voyage first. See the [replay guide](docs/verification.md) for a three-target combo.
+To try a crowded encounter, save [Rocket Garden with Siphon](tests/fixtures/combat-only-siphon.json) to disk, then use **Saved voyages → Import save file**. Export your current voyage first. See the [replay guide](docs/verification.md) for the enemy counters and a shop replay.
 
 ## Choose a crew
 
@@ -20,7 +20,7 @@ Start a new game and choose **Compare all** to see the eight classes together. T
 
 Open the diamond for **Crew gear**. Select a hero to see their starting values, equipment boosts, class trait and research. During battle the active hero’s sheet also shows damage and odds against the selected foe. New drops compare with the recipient’s matching slot.
 
-The crew deck has **two columns and four rows**. Each row is a station. Berth 1 is on the left and berth 2 on the right. Select a **+** to see which attacks and traps would reach you before confirming **Step**. Claw hits one berth. Crush and Squall sweep both berths in the row.
+The crew deck has **two columns and four rows**. Each row is a station. Berth 1 is on the left and berth 2 on the right. Select a **+** to see which attacks and traps would reach you before confirming **Step**. Claw hits one berth. Crush, Squall and Crosswind sweep both berths in the row.
 
 Letters on berths identify the attacking foe. A purple **!** marks a trap. On a phone, the line above the deck names the next enemy attack and the trap destination. **Intel** gives the full order, odds and expected damage if the crew stays put.
 
@@ -42,11 +42,29 @@ Letters on berths identify the attacking foe. A purple **!** marks a trap. On a 
 
 Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the chart and Escape to close dialogs. On a Mac, Option-Tab may be needed. On small screens, tap the shortcuts below the battlefield for common moves and **End turn**. Use **Actions ↓** and **↑ Deck** for the full list and supplies. The game respects reduced motion. Sound is optional.
 
+## Read the enemy queue
+
+- **Coalback** starts each round with Plate. Its first direct hit takes 3 less damage. Attack from Prow or set up Flux or Quarry to bypass it.
+- **Cloud rook** aims Crosswind at a fixed row. Step out before it acts. Damage pushes survivors to open berths unless they are anchored. Rimeglass can protect a teammate.
+- **Reef phantom** can spend its turn healing up to 6 HP after the heroes act. Hit the phantom with Short fuse, defeat it or deal arc damage to it. Try targeting a different foe with Yva’s Arc chain so the arc reaches the phantom.
+
+## Between Night fair floors
+
+Choose one room after each of the first three floors. **Safe passage** pays 3 gold. **Trap room** risks HP for 6 gold and shows each runner’s odds and possible loss. **Bonus room** restores up to 8 HP to one wounded hero. **Artifact room** offers a free single-use artifact if the crew has space.
+
+The supply stall then offers one purchase. Buy gear for the shared stash, or carry one artifact. Spend a secondary action in battle to protect a hero from pushes for the round with **Windward Seal**, or restore up to 2 Focus with **Spark Lantern**. The seal still lets damage through. Reloading keeps the stock, purchase and spent charge.
+
 ## Keep a voyage
 
 The browser holds one autosave and one optional bookmark when local storage is available. Local files can have separate storage in different locations or browsers. Before moving the HTML, clearing site data or starting over, open **Save** or **Saved voyages** and choose **Export save file**.
 
-To pick up on another device, open the game, choose **Saved voyages → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7. A fight saved under rules 1–4 finishes under those rules. Imported formats 1–6 keep classic class ratings for the whole voyage. New voyages use format 7 with the individual class rules and require this build or a newer compatible one.
+To pick up on another device, open the game, choose **Saved voyages → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7 and 9. An imported fight from formats 1–4 finishes under its original rules. Formats 1–6 keep classic ratings. Format 7 keeps individual classes and the previous combat rules. New voyages use format 9. New Night fair runs include rooms. Stories and earlier combat-only fair saves keep their original routes. Use a reader that supports every action in your save, including direct trades. Keep the previous HTML alongside a backup export before upgrading.
+
+## Trade gear
+
+From a drop, select the recipient to see the comparison and current loadout. On narrow screens choose **Hero stats**, then **Compare drop** to return. Open **Crew gear & trade**, expand the worn slots and choose **Trade** beside the item. Choose a teammate to see who receives each piece. Previewing and cancelling cost nothing. Confirming moves the item or swaps the two worn pieces in one command. An unclaimed drop stays pending.
+
+Inventory hit ratings include all bonuses before evasion and situational effects. The final chance shown in battle caps at 100%. Older saves import normally. After a confirmed trade, open that save with a build supporting direct trades.
 
 ## Build from source
 
@@ -58,14 +76,8 @@ npm run check
 npm test
 ```
 
-The check type-checks the renderer, compares the committed HTML with a fresh build in memory and prints its SHA-256. Run `npm run build` to regenerate the file after edits. See [Contributing](CONTRIBUTING.md) for the source map and browser checks.
+The check type-checks the renderer, compares the committed HTML with a fresh build in memory and prints its SHA-256. Run `npm run build` to regenerate the file after edits. See [Contributing](CONTRIBUTING.md) for the source map and [playtest workflow](docs/playtest.md).
 
 ## Credits and reuse
 
 The original game, code, writing, illustrations and documentation are available under the [MIT License](LICENSE). The file embeds the Three.js MIT notice. Cinzel and DM Sans carry their own [SIL Open Font Licenses](THIRD_PARTY_NOTICES.md). Keep the MIT notice with redistributions and preserve the embedded font notices.
-
-## Trade gear
-
-From a drop, select the recipient to see the comparison and current loadout. On narrow screens choose **Hero stats**, then **Compare drop** to return. Open **Crew gear & trade**, expand the worn slots and choose **Trade** beside the item. Choose a teammate to see who receives each piece. Previewing and cancelling cost nothing. Confirming moves the item or swaps the two worn pieces in one command. An unclaimed drop stays pending.
-
-Inventory hit ratings include all bonuses before evasion and situational effects. The final chance shown in battle caps at 100%. Older saves import normally. After a confirmed trade, open that save with a build supporting direct trades.

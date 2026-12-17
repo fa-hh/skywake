@@ -1,6 +1,28 @@
 # Skywake 5 · Replay and measurements
 
-The offline file `Skywake-5.html` is 938,353 bytes. SHA-256 `fb1f0974ca976c4d4a5513fbc5294f6d424b6de6bfb114b47219cb908a8af07f`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+The offline file `Skywake-5.html` is 954,814 bytes. SHA-256 `13c4fa45a7258aa5e8bfe8041f1c2f2a9aad7c31ee1b25ddbf9988ecfb33affc`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+
+## Predict a full round at Rocket Garden
+
+Import [Combat only · Siphon](../tests/fixtures/combat-only-siphon.json). This format 9 voyage has combat enabled and rooms disabled. Use **End turn** after each primary in Turn-based. To try Quick play, change the pace from the menu immediately after import.
+
+1. Open **Intel**. B aims Claw at Helm 1. C covers both Prow berths with Crosswind. A will heal itself. The purple **!** marks Firework at Rigging 2.
+2. Una starts with no Focus. Aim and Strike **A**. A has 15 HP. Pip targets **B**. Strike shows 5 damage after Plate. Hit B and check it has 19 HP and its Plate is gone.
+3. As Yva, select **C** and Strike. As Kit, select **C** again and Strike. Let the queue finish before opening Rolls.
+4. Claw misses. Crosswind rolls 69 against 86. Yva loses 4 HP and moves to Rigging 1. Una loses 5 HP and moves to Helm 2. A heals 6 to reach 21 HP without a roll. Firework misses. At draw 42, Pip, Yva, Kit and Una have **24, 17, 23 and 23 HP**. A, B and C have **21, 19 and 3 HP**. Reload to check the same outcome.
+
+Reimport for each alternative. For the anchor case, after Una’s Aim use **Rimeglass** on A and protect Una in place of Strike. Repeat the other heroes’ actions. Intel should predict 2 damage to Una without a push. She stays at Prow 2 with 26 HP. For interruption, follow the original route through Pip. Give Yva Spark tea and use **Arc chain** on **B**. The arc hits A. Confirm that Siphon is cancelled. Finish Kit’s attack on C. A has 10 HP.
+
+## Buy and trade between floors
+
+1. Import [Trap pending](../tests/fixtures/trap-pending.json). The crew has 5 gold. Kit can win 6 gold at 90% or lose 2 HP. Select **Choose another room → Safe passage** for 3 guaranteed gold.
+2. At 8 gold buy the **Storm rod** for 6. Open **Crew gear & trade**. The rod is selected. Choose **Yva** and equip it. The Spark fork returns to the stash.
+3. Expand Yva’s worn slots, choose **Trade** beside the rod and pick **Kit**. Check **Storm rod → Kit** and **Wind bow → Yva**. Compare both heroes before selecting **Swap**.
+4. Reload and resume. Check the equipped weapons, **2 gold**, a Coal knife and Spark fork in the stash, and no second purchase. No combat draws were spent. The count remains 15.
+
+## Spend a charge once
+
+Import [Shop purchased](../tests/fixtures/shop-purchased.json), a separate Quick play branch with 0 gold and one Spark Lantern. A reload must preserve the purchase. Continue to Glass Arcade, choose **Sharpen blades**, then use **Spark Lantern** on Kit. Kit reaches 2 Focus. Export and compare with [Artifact spent](../tests/fixtures/artifact-spent.json). Import that file and resume after reloading. The lantern is gone and the secondary is spent. Strike to reach the next player’s handoff.
 
 ## Check the four rows
 
@@ -12,7 +34,7 @@ The two columns contain berth 1 on the left and berth 2 on the right. From the t
 
 ## Try the class rules
 
-Use the [class comparison and replay guide](classes.md) for two format 7 saves. [Static](../tests/fixtures/static.json) demonstrates Yva’s live accuracy and linked-target damage. [Overload](../tests/fixtures/overload.json) shows what the Storm rod changes for each recipient. New games use these rules immediately. The following four earlier saves intentionally keep classic ratings.
+Use the [class comparison and replay guide](classes.md) for two format 7 saves. [Static](../tests/fixtures/static.json) demonstrates Yva’s live accuracy and linked-target damage. [Overload](../tests/fixtures/overload.json) shows what the Storm rod changes for each recipient. New games keep these classes with the revised Aim and enemy rules. The following four earlier saves intentionally keep classic ratings.
 
 ## Try both Hold berths
 
@@ -53,64 +75,6 @@ The final foe HP values are **11, 2 and 8**. The crew has **24, 15, 17 and 17 HP
 
 Reimport Rocket Garden. A threatens Helm with Crush, B threatens Prow 1 with Claw and C threatens Rigging with Squall. The purple **!** means Firework at Prow 2. Open **Intel**, close it, then select Rigging 1. The Step preview shows C at 86% for 5 damage after Kit’s armor. Confirm Step and reopen Intel. Kit now appears under Squall instead of Crush. Helm is still marked because another hero could move there before A acts.
 
-## Check motion and timing
+## Repeat the checks
 
-The [contributor guide](../CONTRIBUTING.md) lists the reproduction commands. Results below compare with the same four-row layout in `fb4c10a`. The two three-enemy decks used occupied IDs 0, 2, 4 and 5. The tests sample the supporting boot center every millisecond while its height is at most 6.0001 deck units. Drift is maximum displacement from first contact, divided by a 24-unit boot length. This measurement covers the support point. Toe movement during the swing is outside the measurement.
-
-| Brin route from Helm 1 | Desktop contacts before → after | Desktop median gap | Compact contacts before → after | Compact median gap |
-| --- | --- | --- | --- | --- |
-| Step to Helm 2 | 5 → 6 | 125 → 120 ms | 4 → 5 | 156 → 151 ms |
-| Step to Hold 2 | 30 → 12 | 30 → 93 ms | 30 → 12 | 30 → 93 ms |
-| Strike A and return | 12 → 10 | 77 → 101 ms | 10 → 10 | 95 → 101 ms |
-| Strike C and return | 38 → 14 | 34 → 109 ms | 36 → 14 | 36 → 109 ms |
-
-Across 12 routes with Brin, Nix and Kit the maximum measured drift went from 0.00174% of a boot length to below 0.000001%. The 3D head and torso test checks 2,892 moving poses against the other actors at rest. It checks bounds of individual body pieces and excludes weapons and limbs. It cannot rule out every silhouette overlap or tell how natural a pose looks to players.
-
-### Controlled frame clock
-
-`tests/beats.cjs` replays 24 commands across the two fixtures. Both 3D and Illustrated produced the same exports, draw counts, berths and HP as reduced motion. All ten animated runs matched 15 impact cues and seven warning areas including misses. The table gives Rimeglass contact and release in milliseconds from the first simulated frame. Contact and the HP change appeared on the same frame.
-
-| Clock | Prior contact / release | Current contact / release |
-| --- | --- | --- |
-| 15 fps | 1,067 / 2,200 | 533 / 1,200 |
-| 30 fps | 533 / 1,133 | 533 / 1,133 |
-| 60 fps | 533 / 1,117 | 533 / 1,117 |
-| 30 fps, 250 ms gap before hit | 783 / 1,383 | 750 / 1,350 |
-| 30 fps, 250 ms gap after hit | 533 / 1,383 | 533 / 1,350 |
-
-### Live WebKit measurements
-
-Two matched Rocket Garden runs per mode on each build used Playwright WebKit 27.2 at 390 × 844, 3× touch emulation and Apple GPU for both 3D settings. The clock ran in real time without recording. The input column measures from the click to the first animation frame callback. The other columns give time to the first damage number, time until input unlocks and the 95th percentile frame gap. All values are milliseconds. Each cell gives the range over the two runs.
-
-| Build and view | Action | First frame | Damage | Unlock | Frame p95 |
-| --- | --- | --- | --- | --- | --- |
-| Four-row baseline, 3D | Rimeglass | 14–15 | 564 | 1177–1192 | 18–19 |
-| Current, 3D | Rimeglass | 12–13 | 563 | 1181–1187 | 18 |
-| Four-row baseline, 3D | Step | 12–30 | — | 817–1277 | 18–26 |
-| Current, 3D | Step | 14 | — | 818–821 | 18 |
-| Four-row baseline, Light | Rimeglass | 14–16 | 564–953 | 1182–1753 | 18–99 |
-| Current, Light | Rimeglass | 13 | 563–565 | 1187–1190 | 19 |
-| Four-row baseline, Light | Step | 14 | — | 815–817 | 18 |
-| Current, Light | Step | 11–12 | — | 817–818 | 18–19 |
-| Four-row baseline, Illustrated | Rimeglass | 13–14 | 563 | 1158–1168 | 17–18 |
-| Current, Illustrated | Rimeglass | 10–11 | 562–563 | 1149–1167 | 18 |
-| Four-row baseline, Illustrated | Step | 11–14 | — | 789–791 | 17–18 |
-| Current, Illustrated | Step | 14–39 | — | 794–891 | 17–100 |
-
-One Illustrated Step had a 124 ms maximum gap. Three further attempts had maximum gaps of 17–19 ms and released in 790–796 ms. An independent Chromium 1440 × 900 sweep also saw a slow Rimeglass and Arc chain with frame p95 of 150 and 267 ms. Two repeats gave 16.7–16.8 ms. The cause remains open. These short samples do not establish a sustained frame rate or measure finger-to-display latency.
-
-## Checks on this revision
-
-Use [the contributor guide](../CONTRIBUTING.md) to install the test dependencies. The committed HTML opens directly. The browser tests disable network access.
-
-- `npm run check` checked types and verified an identical rebuild. All 25 `npm test` cases passed. These include the seeded campaign and class comparisons, all four traps on both Hold berths, single and sweeping attacks, blocked routes around other crew and replay validation. The path test sampled 121 points per move for all 2,296 routes per layout with two to four heroes and three enemies. The minimum projected distance to another crew center was 106.66 deck units on compact screens and 106.69 on desktop.
-- `node tests/previous.cjs` compared 570 actions across eight saves through victory with `3309ec2c0d28`. Game state and exported bytes matched after each command. Four legacy continuations also matched the earlier `9c39ac69398e` build through 370 actions.
-- `node tests/quarterdeck.cjs` used Chromium at 1376 × 733 and 1440 × 900 and WebKit at 320 × 568 and 390 × 844. It checked the actual screen coordinates, all 64 Step choices across those sizes and both renderers, previews, confirmation, reload and targeting by model and HP card. It also checked the two trap examples above, formats 1–7, mid-turn continuation, dismissal, switching recipients, equipping and stashing. This matrix used reduced motion.
-- `node tests/forecast.cjs` checked the compact banner, markers, Step and Intel in both renderers, including an empty row and a disarmed trap. Neither consumed a die or inflicted damage.
-- `node tests/inventory.cjs` exercised Lantern Pier and Overload at 1376 × 733 in Chromium and 320 × 568 in Chromium and WebKit. It checked the pending item, owner selection, transfers, swap back, dismissal, reloads, keyboard focus and compact scrolling.
-- `node tests/classes.cjs` compared 144 displayed odds and roll results. `node tests/shortcuts.cjs` checked compact touch targets, keyboard input, cancellation and repeated input during combat. `node tests/inputs.cjs` checked 37 guarded animation actions in each browser, including mid-animation reload.
-- `node tests/impact.cjs` checked impact, HP changes and recoil with a controlled 16 ms clock. Rimeglass landed at 528 ms and Iron wake at 624 ms in these samples. Wall-clock performance varies by device.
-- `npm run browser` checked missing WebGL 2, context loss and graphics switching, then reloaded and advanced play in both browsers.
-- `node tests/review.cjs` replayed Lantern Pier and Rocket Garden in real time in all three graphics modes at 390 × 844. Lantern Pier also passed in full 3D at 1440 × 900 and Rocket Garden at 320 × 568. All eight runs matched the checkpoints above.
-
-These runs used Playwright on an Apple M5. Compact viewports used touch emulation with 3× device scale in the formation matrix. No physical phone, screen reader or sustained thermal testing was performed. [Earlier measurements and campaign examples](https://github.com/fa-hh/skywake/blob/3309ec2c0d286d917f8132442100d06f247945d3/docs/verification.md) describe their own revisions.
+See [the playtest workflow](playtest.md) for recording, input timing and independent review. The [earlier motion measurements](https://github.com/fa-hh/skywake/blob/b826358c0b51328688fc1b68d75b8379e6345ebc/docs/verification.md#check-motion-and-timing) belong to the pre-integration build. Compare live runs on the same machine and keep controlled clocks separate.

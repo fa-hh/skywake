@@ -29,6 +29,7 @@ Open `Skywake-5.html` directly in a browser to play your changes. Send a pull re
 | `deck/motion.ts`, `deck/effects.ts`, `deck/physics.ts` | Authored poses, springs, ballistics, swept collision and particle response |
 | `engine.js` | Stories, world map, original rules, action log and save replay |
 | `tactics.js`, `initiative.js` | Night fair, equipment, Focus, shared queue, stations, weapons and research |
+| `fair-combat.js`, `fair-rooms.js` | Combat revision, Plate, pair hints and receipts, fair choices, stock, artifacts and separate room randomness |
 | `classes.js` | Class profiles, loadout ratings, conditional attack bonuses and support effects |
 | `sky.js`, `cast.js`, `board.js` | SVG primitives, scenery, portraits, icons and hex chart |
 | `formation.js`, `deck/path.ts` | Shared positions, target centers and routes around the other combatants |
@@ -44,7 +45,20 @@ Saves record the starting configuration, seed, ordered actions and version marke
 
 `tests/game.test.cjs` exercises the build, migrated battles, mid-turn saves, handoffs, invalid data and 60 pairs of seeded playthroughs. `tests/classes.test.cjs` checks roll thresholds, traits and every 2–4 hero combination. Add a focused case when changing a rule. The seeds exercise fixed routes and do not measure difficulty.
 
-New games set `classRules` before the first command. Format 7 appends the first Hold index (−1 if unused) and class revision 1 after the original deck marker. Earlier saves never receive the class flag on import. Use `ratings` for pre-combat values and `deckPreview` for an actual target. The accuracy cap belongs after target and situational modifiers. With Git history available, run `node tests/previous.cjs` to compare four saves against `9c39ac69398e` and eight against `3309ec2c0d28` through their endings.
+### Replay contract
+
+| Format | Rules selected on replay |
+| --- | --- |
+| 1–4 | Historical actions before each upgrade marker, with a pending fight allowed to finish under its earlier rules. |
+| 5–6 | Classic deck and ratings. Format 6 records the first Step into Hold. |
+| 7 | First Hold index (−1 if unused) and class revision 1. Prior Aim, enemy and landing rules. |
+| 9 | Class revision 1 at `data[7]`. Combat and rooms have independent selectors at `data[8]` and `data[9]`. |
+
+The reader rejects format 8. Format 9 uses `[1,0]` for stories and earlier combat-only fairs and `[1,1]` for new fairs. Never infer rooms from the mode alone. Unpack sets the rules **before** replaying commands. A trap roll and the stall stock use separate seed and floor streams, leaving battle draws intact. Persist a purchase, charge use or pending choice through the command log. Reject impossible selector combinations even on a valid checksum.
+
+A direct trade records one `transfer` with `slot * 16 + source * 4 + destination`. It changes neither the voyage rules nor the pending drop. Readers predating trades cannot replay that command, even in an older format. Run `node tests/previous.cjs` in a full Git checkout to compare continuations against `9c39ac69398e`, `3309ec2c0d28` and pre-integration trades against `b826358c0b51`.
+
+Use `ratings` for pre-combat values and `deckPreview` for an actual target. The accuracy cap belongs after target and situational modifiers.
 
 Use `seatRows`, `station`, `paired` and `columnOf` for formation geometry. The rows use saved IDs `[0,3]`, `[1,4]`, `[2,5]` and `[6,7]` from top to bottom. Look up positions by saved ID in `deckPlans`. Only the visual order changes. Forced moves prefer the original six IDs in numerical order. Save format 6 adds the zero-based index of the first Step into Hold to the replay data. The reader checks it against the command log. See `tests/berths.test.cjs` for hazards, skills and replay checks.
 
@@ -79,8 +93,9 @@ MEDIA=test-results node tests/review.cjs
 
 The inventory matrix loads a pending drop and plays through a battle to obtain a new one. The forecast check uses touch at 320 × 568. The beats test drives simulated animation frames through both replays, including two separate stalls. The cast script renders the actual Three.js rigs, with an optional earlier revision for comparison. Setting `MEDIA` on the review script records the desktop Pier and compact Garden runs. Use `GAME=path/to/build.html` to play the same sequence against a different offline build.
 
-Read [the verification notes](docs/verification.md) for the exact replay and measurement definitions.
+Run `node tests/fair-rooms.cjs` for the room and artifact controls. Run `node tests/integration.cjs` for the warning and trade matrix. See [the playtest workflow](docs/playtest.md) for recording, optional Cursor use and review, and [the verification notes](docs/verification.md) for exact actions and expected results.
 
+## Manual checks
 
 - Disconnect from the network and open the HTML from disk. Check the console and network panel. Start a voyage and a Night fair run.
 - Try both turn styles. Use two heroes in pass-and-play and verify the handoff after consecutive hero turns. Export after a secondary action, reimport and finish the turn. Check the target, HP, Focus and rolls.

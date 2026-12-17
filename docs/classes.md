@@ -5,7 +5,7 @@ Start a **New voyage** or **Night fair** and choose **Compare all** at recruitme
 | Hero · class | HP | Strike | Class | Guard | Trait and trade-off |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Brin · Vanguard | 36 | 5 · 82% | 9 · 79% | 2 / 0 | **Breakwater** adds 2 to Strike from Helm. Staying there protects Brin but gives up Rigging’s accuracy boost. |
-| Orris · Seer | 27 | 5 · 90% | 8 · 94% | 0 / 0 | **Daybreak** heals another wounded, standing hero by up to 3 HP on a Strike hit. It picks the lowest HP first. Orris needs protection in return. |
+| Orris · Seer | 27 | 5 · 90% | 8 · 94% | 0 / 0 | **Daybreak** heals another wounded, standing hero by up to 3 HP on a Strike hit. Lowest HP has priority unless Brin intercepted for Orris in a new voyage. Orris needs protection in return. |
 | Nix · Duelist | 26 | 6 · 86% | 15 · 76% | 0 / 0 | **Footwork** adds 12 percentage points to the next attack this turn after Step. Twin fangs hits hard but has the lowest starting accuracy. |
 | Pip · Artificer | 30 | 5 · 84% | 10 · 85% | 1 / 2 | **Tinker** adds 2 to a weapon move’s direct hit. Scorch and arc damage stay fixed. Weapon moves skip the following round. |
 | Kit · Saboteur | 30 | 5 · 88% | 8 · 81% | 0 / 4 | **Trip switch** guarantees Snip and adds 3 to Strike that turn. Snip removes the armed trap that Hot fuse would otherwise exploit. |
@@ -20,6 +20,17 @@ A weapon move uses the hero’s Strike accuracy plus 2 points for Frost, minus 2
 Coalback subtracts 0 points, Cloud rook 6 and Reef phantom 3. Bosses subtract another 4. A successful Aim in a new voyage adds 10 points against the selected foe and links it. Format-7 voyages still use +20 hit and +2 damage. Rigging adds 10 points and Nix can earn 12 from Footwork. The game caps the result at 100 after those adjustments. The roll succeeds at or below the percentage on the action. Aim, Riposte and Snip have independent odds.
 
 Open **Crew gear** with the diamond. Base includes the selected weapon type and unconditional class effects. Boost includes items and crew upgrades. The live target panel includes position, target, setup and research conditions. Worn armor reduces both enemy and trap damage. Block fatigue bypasses protection.
+
+## Four combinations to try
+
+| Pair | Setup | Follow-up |
+| --- | --- | --- |
+| Brin and Orris | With Watchkeeper, Step beside Orris before a Claw aimed at Orris. | After Brin intercepts, Daybreak prioritizes wounded Brin. |
+| Tao and Nix | Apply Quarry with Tao’s class skill or a successful Aim with Hunter’s eye. | Each of the next two hits gets +4. Nix can add Twin fangs against a target below half HP. |
+| Pip and Yva | Pip’s class hit leaves two Flux charges. With Primer a Strike hit sets up one. | Flux gives +3 to the next hit per charge. Link two foes and use Stormwire to arc to the other. |
+| Kit and Una | Snip an armed trap. | A Reprise hit gives the other heroes 1 Focus each, up to their cap. It also works without Snip. |
+
+New voyages show these combinations in battle. The setup hints describe the effects that can overlap. They do not award an extra copy of a bonus.
 
 ## Two short replays
 
