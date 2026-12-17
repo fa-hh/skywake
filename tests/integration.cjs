@@ -54,6 +54,9 @@ async function run(browser,width,height,mode,pace){
  await wait(680)
  await press('intent')
  const details=p.locator('.detailRisk')
+ const intel=await p.locator('dialog').innerText()
+ assert.match(intel,/First direct hit loses 3 each round/)
+ assert.doesNotMatch(intel,/Windward Seal/)
  assert.match(await details.innerText(),/Siphon[\s\S]*Heal up to 6 HP[\s\S]*Interrupt with arc damage/)
  assert.match(await details.innerText(),/Crosswind[\s\S]*Prow[\s\S]*Yva −4 · Una −5/)
  for(const [letter,area] of [['B',[0]],['C',[2,5]],['A',[]],['!',[4]]]){

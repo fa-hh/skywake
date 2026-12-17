@@ -8109,9 +8109,12 @@ const ratingNames={
 const points=k=>k.endsWith('Hit')
 const showStat=(r,k)=>k.startsWith('element')&&!r.element?'—':r[k]+(points(k)?'%':'')
 const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'—'
+const traitText=(id,combat)=>combat&&id===1
+ ?'Strike hits heal another ally up to 3 HP. Lowest HP first, or wounded Brin after he intercepts for Orris.'
+ :profiles[id].text
 function classNote(s,h){
  const p=profile(s,h)
- return s.classRules?`<b>${p.name}</b> · ${p.text}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
+ return s.classRules?`<b>${p.name}</b> · ${traitText(h.id,s.combatRules)}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
 }
 function studyNote(h,weapon=affinity(h)){
  if(h.path==null)return 'Choose research after your first beacon or floor.'
@@ -8526,8 +8529,9 @@ function showIntel(){
  const s=g,f=s.battle
  pop('Round '+(f.round+1)+' · Intent',`<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  <div class="detailRisk">${intentRows(s,true)}</div>
- <p>Damage above assumes the crew stays put. Claw hits a berth. Station attacks hit both berths. ${s.combatRules?'Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass or a Windward Seal.':'Squall pushes wounded heroes to a vacant spot.'} Traps resolve last on odd rounds.</p>
- ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
+ ${f.foes.some(v=>alive(v)&&v.plate)?'<p><b>Coalback plate</b> · First direct hit loses 3 each round. Bypass it from Prow or with Flux or Quarry.</p>':''}
+ <p>Damage above assumes the crew stays put. Claw hits a berth. Station attacks hit both berths. ${s.combatRules?`Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass${s.artifact===0?' or your Windward Seal':''}.`:'Squall pushes wounded heroes to a vacant spot.'} Traps resolve last on odd rounds.</p>
+ ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':f.windward?.[i]?' · Windward Seal':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
  ${btn('guide','Field guide','wide')}`)
 }
 function stepInfo(s,q){
@@ -8732,7 +8736,7 @@ function recruit(){
    <span class="ticket">${idx<0?'+ Recruit':(s.local?'P':'Slot ')+(idx+1)+' '+ico('check',15)}</span></span>
    <span class="defenses"><b>${h.hp} HP</b><span>Foe guard <b>${r.armor}</b></span><span>Trap guard <b>${r.trap}</b></span></span>
    <span class="attacks">${line('Strike','strike')}${line(h.skill,'skill')}${line(elements[elementOf(w)].name,'element')}</span>
-   <span class="classNotes"><small><b>${p.name}</b> · ${p.text}</small>
+   <span class="classNotes"><small><b>${p.name}</b> · ${traitText(i,true)}</small>
    <small><b>${h.skill}</b> · ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
  }).join('')}</div>
  <div class="advance"><p>${s.crew.length} selected · ${s.crew.length<2?'Choose at least two heroes.':'Select again to remove.'}</p>

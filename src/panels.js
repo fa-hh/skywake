@@ -150,9 +150,12 @@ const ratingNames={
 const points=k=>k.endsWith('Hit')
 const showStat=(r,k)=>k.startsWith('element')&&!r.element?'—':r[k]+(points(k)?'%':'')
 const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'—'
+const traitText=(id,combat)=>combat&&id===1
+ ?'Strike hits heal another ally up to 3 HP. Lowest HP first, or wounded Brin after he intercepts for Orris.'
+ :profiles[id].text
 function classNote(s,h){
  const p=profile(s,h)
- return s.classRules?`<b>${p.name}</b> · ${p.text}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
+ return s.classRules?`<b>${p.name}</b> · ${traitText(h.id,s.combatRules)}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
 }
 function studyNote(h,weapon=affinity(h)){
  if(h.path==null)return 'Choose research after your first beacon or floor.'
