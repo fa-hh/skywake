@@ -17,11 +17,12 @@ const {outputFiles}=buildSync({
 const {Scene,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch}=
   new Function('module','require',outputFiles[0].text+'\nreturn module.exports')({exports:{}},require)
 
-const wide={w:1100,h:520,seats:[[84,180],[245,180],[406,180],[84,410],[245,410],[406,410],[567,180],[567,410]],
-  spots:[[775,112],[985,112],[880,364]]}
-const tall={w:660,h:642,seats:[[82.5,337],[247.5,337],[412.5,337],[82.5,543],[247.5,543],[412.5,543],[577.5,337],[577.5,543]],
-  spots:[[110,87],[330,87],[550,87]]}
-const lantern={...wide,spots:[[885,109],[885,354]]}
+const {rules}=require('../scripts/build.cjs')
+const formation=require('node:fs').readFileSync(path.join(__dirname,'../src/formation.js'),'utf8')
+const plans=new Function(rules()+'\n'+formation+'\nreturn deckPlans')()
+const wide={...plans.wide,spots:plans.wide.foes[3]}
+const tall={...plans.tall,spots:plans.tall.foes[3]}
+const lantern={...wide,spots:plans.wide.foes[2]}
 function checkRoute(plan,crew,id,n,i,to){
   const positions=crew.map(q=>plan.seats[q])
   const p={op:to==null?'strike':'walk',title:to==null?'Strike':'Step',n,i,to}
@@ -53,9 +54,9 @@ function checkRoute(plan,crew,id,n,i,to){
   return [clearance.toFixed(2),drag.toFixed(4),steps]
 }
 
-test('Brin passes Orris, Nix passes Pip and Kit returns past Una without planted sliding',t=>{
+test('Brin, Nix and Kit attack across occupied rows without planted sliding',t=>{
   for(const [label,l,id,n,i] of [['Brin',lantern,0,0,0],['Nix',lantern,2,2,1],['Kit',wide,4,0,2]]){
-    const sample=checkRoute(l,[0,2,4,5],id,n,i)
+    const sample=checkRoute(l,[0,3,1,4],id,n,i)
     t.diagnostic(label+' minimum projected clearance, max drag, landings '+sample.join(' / '))
   }
 })
@@ -63,6 +64,35 @@ test('Brin passes Orris, Nix passes Pip and Kit returns past Una without planted
 test('Step takes all eight heroes around a blocked route on both deck layouts',()=>{
   for(const l of [wide,tall])for(let id=0;id<8;id++){
     for(const to of [2,6,7])checkRoute(l,[0,1,4,5],id,0,0,to)
+  }
+})
+
+test('all two to four hero formations can reach every vacancy past their crewmates',t=>{
+  for(const plan of [wide,tall]){
+    const l={...plan,enemies:plan.spots.map(()=>({alive:true}))}
+    let routes=0,least=Infinity
+    for(let mask=1;mask<256;mask++){
+      const positions=l.seats.filter((_,q)=>mask&(1<<q))
+      if(positions.length<2||positions.length>4)continue
+      for(let n=0;n<positions.length;n++)for(let to=0;to<8;to++){
+        if(mask&(1<<to))continue
+        // Step has no class-specific approach distance. Sample the shared
+        // path, including the rounded corners, at 121 points per move.
+        const road=course(l,positions,{op:'walk',to,n,i:0},0)
+        const goal=deckPoint(l.seats[to],l)
+        assert.ok(road.at(1).distanceTo(goal)<.001)
+        for(let j=0;j<=120;j++){
+          const [x,y]=toHUD(road.at(j/120),l)
+          positions.forEach(([a,b],k)=>{
+            if(k!==n)least=Math.min(least,Math.hypot(x-a,y-b))
+          })
+        }
+        routes++
+      }
+    }
+    t.diagnostic(l.w+' wide, '+routes+' routes, minimum clearance '+least.toFixed(2))
+    assert.equal(routes,2296)
+    assert.ok(least>=94)
   }
 })
 
@@ -93,7 +123,7 @@ test('all eight resting rigs fit the rails and finish a strike in their idle pos
     shop.finish()
     for(const seconds of [0,.5,1.3,2]){
       const draw=(p,t)=>{
-        stance(actor,V(),V(300,69,100),p,t,seconds*1000,0,false,660)
+        stance(actor,V(),V(300,69,100),p,t,seconds*1000,0,false,tall.w)
         shop.sync()
         return shop.parts.map(part=>part.node.matrixWorld.toArray())
       }
@@ -102,7 +132,7 @@ test('all eight resting rigs fit the rails and finish a strike in their idle pos
         const position=shop.batches.get(shape+Number(glow)).geometry.attributes.position
         for(let j=0;j<position.count;j++){
           const x=V().fromBufferAttribute(position,j).applyMatrix4(node.matrixWorld).x
-          assert.ok(Math.abs(x)<82.5,'edge clipping, class '+id)
+          assert.ok(Math.abs(x)<tall.span/2,'edge clipping, class '+id)
         }
       }
       for(const op of ['strike','skill','element']){

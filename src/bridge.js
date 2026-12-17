@@ -1,62 +1,76 @@
 // Each stage has its own projection. The eight playable seats and actor indices
 // are the same in both. The rig holds its projection through a complete swing.
 const pocket=matchMedia('(max-width: 600px)')
-const deckPlans={
- wide:{w:1100,h:520,k:.666,scale:1,span:161,left:84,top:180,pitch:230,
-  foes:[[],[[885,221]],[[885,109],[885,354]],[[775,112],[985,112],[880,364]]]},
- tall:{w:660,h:642,k:.678,scale:.88,span:165,left:82.5,top:337,pitch:206,
-  foes:[[],[[330,87]],[[165,87],[495,87]],[[110,87],[330,87],[550,87]]]}
-}
-for(const plan of Object.values(deckPlans)){
- plan.seats=Array.from({length:berths.length},(_,q)=>[plan.left+station(q)*plan.span,plan.top+depthOf(q)*plan.pitch])
-}
 const unitInset=[10,0,6,6,10,5,18,8]
 const unitTransform=(x,y,k)=>`translate(${x-200*k} ${y-276*k}) scale(${k})`
 const sign=(x,y,t,c='#fff1c8',size=20,attrs='')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="middle" font-size="${size}" font-weight="700" ${attrs}>${t}</text>`
 const threatGlyph=v=>v.kind==='trap'?'!':letters[v.i]
 const rectPlate=(x,y,w,h,fill,edge='none',radius=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${edge}" stroke-width="2" rx="${radius}"/>`
 function gangway(s,plan){
- const f=s.battle,tall=plan===deckPlans.tall,half=plan.span/2-5,base=plan.h-42
- const rails=seq(stations.length,i=>{
-  const c=stations[i].shade,top=tall?172:78
-  return group(plan.seats[seatRows[0][i]][0],0,1,
-   rectPlate(-half,top,2*half,base-top,'#0e2031ba','#a07f55',11)+
-   seq(10,j=>P(`M${-half+3} ${top+8+(base-top-12)*j/10}h${2*half-6}`,'none','#edc38e2e',2))+
-   rectPlate(-half,base,2*half,40,'#112235','#a77c49')+
-   sign(0,base+29,stations[i].name.toUpperCase(),c,tall?26:21)+seq(2,j=>C((j?1:-1)*(half-12),base+20,3,'#ecb45c')))
- })
+ const f=s.battle,half=plan.span/2-5,rail=plan.left-plan.span/2
+ const {w,h}=plan,horizon=126
+ const deckArt=rectPlate(0,0,w,horizon,'#0c182b6b','none',0)+
+  rectPlate(0,horizon,w,h-horizon,'#17192af5','none',0)+
+  seq(20,j=>{
+   const plank=(h-horizon)/20,y=horizon+j*plank
+   const joint=w*(.69+(j*7%13)/42)
+   return rectPlate(0,y,w,plank-2,['#382c3b','#322938','#3b303e'][j%3],'none',0)+
+    P(`M${joint} ${y}v${plank}`,'none','#151626',2)+
+    C(joint-8,y+8,2,'#9b795a')+C(joint+8,y+8,2,'#9b795a')
+  })+
+  P(`M0 ${horizon}H${w}`,'none','#9a6636',7)+
+  P(`M0 ${horizon-4}H${w}`,'none','#ffd480',3)
+ const rows=stations.map(({shade},i)=>{
+  const y=i*plan.pitch
+  return rectPlate(rail,y+3,2*plan.span,plan.pitch-6,'#101d32d4','#a07f55',11)+
+   seq(6,j=>P(`M${rail+3} ${y+8+j*(plan.pitch-12)/6}h${2*plan.span-6}`,'none','#edc38e2e',2))+
+   P(`M${rail+plan.span} ${y+4}v${plan.pitch-8}`,'none',shade+'5c',2)
+ }).join('')
  const seats=plan.seats.map(([x,y],q)=>{
   const j=f.seats.indexOf(q),on=j===s.turn,c=on?'#74ffef':'#8faeb8'
-  return group(x,y-5,1,E(0,0,half-8,16,on?'#2d8d85a8':'#1a2a3c')+
-   `<ellipse rx="${half-9}" ry="14" fill="none" stroke="${c}" stroke-width="${on?4:2}"/>`+
-   (j===-1?group(0,-54,1,C(0,0,34,'#0a2836cc','#8fd6cb',2)+P('M-16 0H16M0 -16V16','none','#adfff4',5)):'')+
-   (f.anchor[j]?ward(0,-65,.8,'#92f3ff'):''))
+  return group(x,y-5,1,E(0,0,half-12,16,on?'#2d8d85a8':'#1a2a3c')+
+   `<ellipse rx="${half-12}" ry="14" fill="none" stroke="${c}" stroke-width="${on?4:2}"/>`)
  }).join('')
- return `<g>${rails}${seats}</g>`
+ return deckArt+rows+seats
+}
+// A station label applies to both berths across its row. Render above the
+// canvas so the same label, warning and hit area survive a context loss.
+function stationLabels(plan){
+ const half=(plan.left-plan.span/2)/2,small=plan===deckPlans.tall
+ return stations.map(({name,shade},i)=>{
+  const icon=icons[['guard','compass','sword','lock'][i]]
+  const benefit=['−2 dmg','+10 pp','+2 dmg','−4 trap'][i]
+  return group(half,(i+.5)*plan.pitch,1,
+   rectPlate(5-half,6-plan.pitch/2,2*half-10,plan.pitch-12,'#0c2134',shade+'94',9)+
+   P(`M${half-6} -14l11 14 -11 14Z`,shade)+
+   group(0,-45,1,C(0,0,35,shade+'15',shade+'55',2)+group(-24,-24,2,P(icon,'none',shade,1.9,'stroke-linecap="round" stroke-linejoin="round"')))+
+   sign(0,26,name,shade,small?31:34)+sign(0,66,benefit,'#e0ebee',small?28:29),
+   `data-station="${i}"`)
+ }).join('')
 }
 function nameplates(s,plan){
- const f=s.battle,tall=plan===deckPlans.tall
+ const f=s.battle,tall=plan===deckPlans.tall,half=plan.span/2-6
  return plan.seats.map(([x,y],q)=>{
   const j=f.seats.indexOf(q),h=s.party[j],on=j===s.turn
-  const danger=risksAt(f,q).map(threatGlyph).join(''),half=plan.span/2-6
-  const badge=danger?Math.max(33,danger.length*(tall?17:14)+12):0
-  const c=on?'#91fff3':'#fff0cc',name=h?who(h):'Open',fs=tall?25:21
-  const num=depthOf(q)+1
-  const label=tall&&h?`<tspan>${name} </tspan><tspan fill="#ffb38d" font-size="21">♥</tspan><tspan fill="#92f3dc" data-hp="hero${j}">${h.hp}</tspan>`:name+(f.rip[j]?' ↩':'')
-  return group(x,y+17,1,
-   rectPlate(-half,0,half*2,38,on?'#104440':'#081c2c',on?c:'#526b78')+
-   sign(-half+16,27,num,'#ffc678',fs-2)+
-   sign(11,27,label,c,fs,`data-caption="${q}"`)+
-   (danger?group(half-badge/2,-30,1,rectPlate(-badge/2,-16,badge,32,'#923021','#ffb177')+
-    sign(0,9,danger,'#fff5d5',fs,`data-warning="${q}"`)):''),`data-plate="${q}"`)
+  const danger=risksAt(f,q).map(threatGlyph)
+  const c=on?'#91fff3':'#fff0cc',name=h?who(h):'Open',fs=tall?30:31
+  const label=tall&&h?`<tspan>${name} </tspan><tspan fill="#ffb38d" font-size="24">♥</tspan><tspan fill="#92f3dc" data-hp="hero${j}">${h.hp}</tspan>`:name+(f.rip[j]?' ↩':'')
+  const warnings=danger.map((glyph,i)=>group(half-21,-28-42*i,1,
+   rectPlate(-20,-20,40,40,glyph==='!'?'#67225b':'#902b1f',glyph==='!'?'#ffafe7':'#ffc38b',9)+
+   sign(0,11,glyph,'#fff5d5',32),`data-warning="${q}"`)).join('')
+  return group(x,y+6,1,
+   rectPlate(-half,0,half*2,42,on?'#104440':'#081c2c',on?c:'#526b78')+
+   sign(-half+17,31,columnOf(q)+1,'#ffcd81',fs-2)+
+   sign(13,31,label,c,fs,`data-caption="${q}"`)+warnings,`data-plate="${q}"`)
  }).join('')
 }
 function berthControls(s,plan){
  const f=s.battle
  if(s.waiting||s.used||f.side)return ''
  return openSeats(f).map(q=>{
-  const [x,y]=plan.seats[q]
-  return pick('planStep',q,'','emptySeat',`style="left:${100*x/plan.w}%;top:${100*(y-62)/plan.h}%;width:${100*(plan.span-20)/plan.w}%;height:${100*131/plan.h}%" aria-label="Preview Step to ${seatName(q)}"`)
+  const [x]=plan.seats[q],y=(station(q)+.5)*plan.pitch
+  const risk=risksAt(f,q).map(v=>v.name).join(', ')
+  return pick('planStep',q,'','emptySeat',`style="left:${100*x/plan.w}%;top:${100*y/plan.h}%;width:${100*(plan.span-12)/plan.w}%;height:${100*(plan.pitch-10)/plan.h}%" aria-label="Preview Step to ${seatName(q)} · ${risk||'Clear'}"`)
  }).join('')
 }
 function smoothStep(t,a,b){
@@ -180,16 +194,38 @@ function showIntel(){
  ${btn('guide','Field guide','wide')}`)
 }
 function stepInfo(s,q){
- const f=s.battle,h=hero(s),d=stations[station(q)]
- const threats=risksAt(f,q)
- return `<strong>${seatName(q)}</strong><small>${d.perk} · ${station(q)===0?'All hits':station(q)===3?'Traps only':'No cover'}</small><small class="${threats.length?'dangerText':'safeText'}">${threats.map(v=>`${threatGlyph(v)} ${v.name} ${v.chance}% · ${projectedHarm(s,v,s.turn,q,v===f.line.find(a=>a.kind==='foe'&&!inactive(f,a))?f.cover:0)} dmg`).join(' · ')||'Outside all announced attacks'}</small>`
+ // Preview the same deterministic Step as combat, including Wire cutters,
+ // Lifeline and Watchkeeper. Never spend the secondary or roll an intent.
+ const f=structuredClone(s.battle)
+ const preview={...s,battle:f,party:s.party.map(h=>({...h})),log:[],fx:[]}
+ onStep(preview,q)
+ let escort=f.escort,shield=f.cover
+ const threats=[]
+ for(const v of f.line){
+  if(v.kind==='hero'||inactive(f,v))continue
+  const {list,intercepted}=intentTargets(preview,v,escort)
+  if(intercepted)escort=null
+  if(list.includes(s.turn)){
+   const harm=projectedHarm(preview,v,s.turn,q,shield)
+   threats.push(`${threatGlyph(v)} ${v.name} ${v.chance}% · ${harm}&nbsp;dmg${intercepted?' (guard)':''}`)
+  }
+  if(v.kind==='foe')shield=0
+ }
+ const effect=f.cut&&!s.battle.cut?'Trap disarmed':preview.fx.length>1?`Tow ${who(s.party[preview.fx[1].n])} to ${seatName(paired(q))}`:''
+ const risk=threats.map(text=>`<small class="dangerText">${text}</small>`).join('')
+ return `<strong>${seatName(q)}</strong><small>${stations[station(q)].perk}</small>${risk||'<small class="safeText">Clear</small>'}${effect?`<small class="safeText">${effect}</small>`:''}`
 }
 function planStep(q){
  const h=hero(g),f=g.battle,here=f.seats[g.turn],to=openSeats(f)
- pop('Step · '+who(h),`<p>From ${seatName(here)} · ${stations[station(here)].perk}. A Step uses your secondary. Pick a vacant berth to preview it.</p>
- <div class="places">${to.map(v=>pick('planStep',v,stepInfo(g,v),q===v?'chosen':'',`aria-pressed="${q===v}"`)).join('')}</div>
- ${h.path===0?`<p>Research · ${learned(h).join(' · ')}</p>`:''}
- ${to.includes(q)?`<p class="routeResult">${seatName(here)} → ${seatName(q)} · ${stations[station(q)].perk}</p>${pick('step',q,'Step to '+seatName(q)+ico('arrow'),'gold wide')}`:''}`)
+ const places=berths.map(v=>{
+  if(to.includes(v))return pick('planStep',v,stepInfo(g,v),q===v?'chosen':'',`aria-pressed="${q===v}"`)
+  const j=f.seats.indexOf(v)
+  return `<div class="occupied"><b>${seatName(v)}</b><small>${who(g.party[j])}${v===here?' · Here':''}</small></div>`
+ }).join('')
+ pop('Step · '+who(h),`<p>From ${seatName(here)} · Costs one secondary. Damage assumes no further moves.</p>
+ <div class="places">${places}</div>
+ ${to.includes(q)?pick('step',q,'Step to '+seatName(q)+ico('arrow'),'gold wide confirmStep'):''}
+ ${h.path===0?`<p>Research · ${learned(h).join(' · ')}</p>`:''}`)
  if(to.includes(q))modal.querySelector('[data-do=step]').focus()
 }
 function elementPicker(){

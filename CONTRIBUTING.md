@@ -31,6 +31,7 @@ Open `Skywake-5.html` directly in a browser to play your changes. Send a pull re
 | `tactics.js`, `initiative.js` | Night fair, equipment, Focus, shared queue, stations, weapons and research |
 | `classes.js` | Class profiles, loadout ratings, conditional attack bonuses and support effects |
 | `sky.js`, `cast.js`, `board.js` | SVG primitives, scenery, portraits, icons and hex chart |
+| `formation.js`, `deck/path.ts` | Shared positions, target centers and routes around the other combatants |
 | `actors.js`, `company.js`, `duel.js`, `stage.js` | Character parts, poses, effects and impact timing |
 | `bridge.js`, `panels.js`, `ui.js` | Deck layout and motion, choices, navigation, input, audio and storage |
 | `style.css`, `three.css`, `bridge.css`, `revision.css` | Styles in cascade order |
@@ -43,9 +44,9 @@ Saves record the starting configuration, seed, ordered actions and version marke
 
 `tests/game.test.cjs` exercises the build, migrated battles, mid-turn saves, handoffs, invalid data and 60 pairs of seeded playthroughs. `tests/classes.test.cjs` checks roll thresholds, traits and every 2–4 hero combination. Add a focused case when changing a rule. The seeds exercise fixed routes and do not measure difficulty.
 
-New games set `classRules` before the first command. Format 7 appends the first Hold index (−1 if unused) and class revision 1 after the original deck marker. Earlier saves never receive the class flag on import. Use `ratings` for pre-combat values and `deckPreview` for an actual target. The accuracy cap belongs after target and situational modifiers. A checkout containing the baseline commit can run `node tests/previous.cjs` to compare four complete save continuations against that build.
+New games set `classRules` before the first command. Format 7 appends the first Hold index (−1 if unused) and class revision 1 after the original deck marker. Earlier saves never receive the class flag on import. Use `ratings` for pre-combat values and `deckPreview` for an actual target. The accuracy cap belongs after target and situational modifiers. With Git history available, run `node tests/previous.cjs` to compare four saves against `9c39ac69398e` and eight against `3309ec2c0d28` through their endings.
 
-Use `seatRows`, `station`, `paired` and `depthOf` for formation geometry. The two rows use IDs [0, 1, 2, 6] and [3, 4, 5, 7] so old commands keep their meaning. Forced moves prefer the original six IDs in numerical order. Save format 6 adds the zero-based index of the first Step into Hold to the replay data. The reader checks it against the command log. See `tests/berths.test.cjs` for hazards, skills and replay checks.
+Use `seatRows`, `station`, `paired` and `columnOf` for formation geometry. The rows use saved IDs `[0,3]`, `[1,4]`, `[2,5]` and `[6,7]` from top to bottom. Look up positions by saved ID in `deckPlans`. Only the visual order changes. Forced moves prefer the original six IDs in numerical order. Save format 6 adds the zero-based index of the first Step into Hold to the replay data. The reader checks it against the command log. See `tests/berths.test.cjs` for hazards, skills and replay checks.
 
 ## Browser checks
 
@@ -60,7 +61,7 @@ node tests/classes.cjs
 node tests/campaign.cjs
 ```
 
-The first command measures actual animation pacing and checks graphics fallback. The next two use a controlled clock for impact order and input guarding. The quarterdeck test checks all eight destinations in 3D and Illustrated, imports a mid-turn Hold save and exercises the loot comparison on desktop and compact screens. The class test compares recruitment and gear displays, hits, misses and replay. The last command plays a four-player fair to its ending using visible controls and checks each action against a separate rules run. Add `--matrix` for all 20 real-time campaigns. Pass `"legacy":true` in a campaign scenario to compare an old save against the archived `Skywake-4.1.html` engine. Keep the archive unchanged.
+The first command measures actual animation pacing and checks graphics fallback. The next two use a controlled clock for impact order and input guarding. The quarterdeck test checks the four-row layout, all eight destinations, enemy selection, hazard forecasts, saved voyages and loot comparison in 3D and Illustrated on desktop and compact screens. The class test compares recruitment and gear displays, hits, misses and replay. The last command plays a four-player fair to its ending using visible controls and checks each action against a separate rules run. Add `--matrix` for all 20 real-time campaigns. Pass `"legacy":true` in a campaign scenario to compare an old save against the archived `Skywake-4.1.html` engine. Keep the archive unchanged.
 
 Run `node tests/review.cjs` to replay the two review saves through their documented checkpoints in all three graphics modes. Use `node tests/shortcuts.cjs` for compact input and `node tests/dialog-pacing.cjs` for real-time WebKit dialog timing. Keep recording and other browser loads off while measuring.
 

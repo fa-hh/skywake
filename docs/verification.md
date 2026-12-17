@@ -1,6 +1,14 @@
 # Skywake 5 · Replay and measurements
 
-The offline file `Skywake-5.html` is 919,003 bytes. SHA-256 `ef3ea05e06b6909ab500841c7a2af66e74ff32cd9da7fbd96887bc85dacbe695`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+The offline file `Skywake-5.html` is 922,404 bytes. SHA-256 `3187b528e7047d0930e3e52f0edc14ecb7e05a661f96c5054e0b3cdb6d019652`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+
+## Check the four rows
+
+The two columns contain berth 1 on the left and berth 2 on the right. From the top, the rows are Helm, Rigging, Prow and Hold. A red letter labels an enemy attack and a purple exclamation mark labels a trap. Select an open berth to compare Step destinations. The preview assumes the rest of the crew stays put. A later Squall can change who gets hit.
+
+- Import [Bell toll](../tests/fixtures/bell-toll.json). Brin has 27 HP. Choose Hold 1 or Hold 2. Either shows a 90% chance of 1 trap damage after Hold absorbs 4. Confirm Step and open **Intel**. Strike and end the turn with each of the four heroes. The trap lands and Brin has 26 HP. Reimport to try the other berth.
+- Import [Wire cutters](../tests/fixtures/wire-cutters.json). Pip can disarm the same trap by stepping. Preview Hold 1 and close the dialog to leave the trap armed. Confirm that Step and reload. The disarm persists.
+- Import [Rocket Garden](../tests/fixtures/rocket-garden.json). Select A, B and C by their models or their HP cards. Kit’s Strike odds should be 99%, 100% and 96%. Switch to Illustrated and repeat.
 
 ## Try the class rules
 
@@ -10,7 +18,7 @@ Use the [class comparison and replay guide](classes.md) for two format 7 saves. 
 
 Import [Hold mid-turn](../tests/fixtures/hold-midturn.json). Brin is in Hold 1 and Orris in Hold 2. Orris has spent his secondary on Step. Try **Starfall** against A, then **End turn**. Nix goes next. Reload and resume to check that the formation, turn and rolls are preserved. Switch to **Illustrated** from **Game menu → Battle graphics** to see the same positions.
 
-Hold reduces trap damage by 4 in either row. The original six berths keep their IDs and the same priority for forced moves. This save uses format 6 because it contains a Step into Hold. Older builds cannot read it.
+Hold reduces trap damage by 4 in either column. The original six berths keep their IDs and the same priority for forced moves. This save uses format 6 because it contains a Step into Hold. Older builds cannot read it.
 
 ## Compare a drop without committing
 
@@ -35,21 +43,16 @@ The fixture uses save format 5 and has SHA-256 `a36afeb645611af42b25f2e2daa6ffbe
 
 The final foe HP values are **11, 2 and 8**. The crew has **24, 15, 17 and 17 HP**. To see Kit’s run past Una instead, reimport Rocket Garden and select C, then Strike.
 
-## What was checked
+## Checks on this revision
 
-- `npm run check` verifies types and compares a fresh build with the shipped HTML. All 22 tests in `npm test` passed. These include the 120 seeded story and fair endings, 5,449 rolls at the threshold or just above it, protection, class conditions, legacy saves and invalid markers.
-- Every 2–4 hero subset played the Night fair in both turn styles on seeds 13, 41 and 97 with different hero orders. All 462 pairs matched on rolls, handoffs, party, loot and outcome. The fixed strategy won all 924 runs. This checks consistency and provides little evidence about difficulty for human players.
-- `node tests/previous.cjs` reads the pre-class game from commit `9c39ac69398e`. All 370 subsequent actions across the four legacy fixtures matched state and save bytes through victory. A separate local comparison matched 78 historical imports across formats 1–6, including those four fixtures.
-- `node tests/classes.cjs` ran offline on Chromium at 1440 × 900 using ANGLE Metal and WebKit at 390 × 844 and 320 × 568 using Apple GPU at 3× device scale. The test starts encounters from seeded commands and uses the rendered controls. It checked the displayed thresholds, roll receipts and outcomes for 144 attacks across all eight classes, three primaries, two outcomes and three viewports. It also checked recruitment, switching heroes before equipping, gear bonuses, Overload, reload after Aim and a reverse swap from the stash.
-- `node tests/quarterdeck.cjs` passed 48 destination, hazard preview and reload checks in 3D and Illustrated and 27 synthetic matching-slot combinations per size. The class and position checks use reduced motion. The compact keyboard, rapid input, mid-animation reload, 3D fallback, WebGL loss and graphics switch tests also passed.
-- With a controlled 16 ms clock, damage, HP and recoil aligned. Rimeglass landed at 528 ms after phase start and Iron wake at 704 ms on desktop and 624 ms on the small screen. In six live Rimeglass samples from `npm run browser`, click to first instanced draw took 12–17 ms, damage text appeared after 561–588 ms and unlock took 1,144–1,201 ms. The frame interval p95 was 16.7–18 ms. Three intervals exceeded 33 ms in the 390-wide WebKit sample.
+Use [the contributor guide](../CONTRIBUTING.md) to install the test dependencies. The committed HTML opens directly. The browser tests disable network access.
 
-## Real-time campaigns
+- `npm run check` checked types and verified an identical rebuild. All 23 `npm test` cases passed. These include the seeded campaign and class comparisons, all four traps on both Hold berths, single and sweeping attacks, blocked routes around other crew and replay validation. The path test sampled 121 points per move for all 2,296 routes per layout with two to four heroes and three enemies. The minimum projected distance to another crew center was 106.66 deck units on compact screens and 106.69 on desktop.
+- `node tests/previous.cjs` compared 570 actions across eight saves through victory with `3309ec2c0d28`. Game state and exported bytes matched after each command. Four legacy continuations also matched the earlier `9c39ac69398e` build through 370 actions.
+- `node tests/quarterdeck.cjs` used Chromium at 1376 × 733 and 1440 × 900 and WebKit at 320 × 568 and 390 × 844. It checked the actual screen coordinates, all 64 Step choices across those sizes and both renderers, previews, confirmation, reload and targeting by model and HP card. It also checked the two trap examples above, formats 1–7, mid-turn continuation, dismissal, switching recipients, equipping and stashing. This matrix used reduced motion.
+- `node tests/classes.cjs` compared 144 displayed odds and roll results. `node tests/shortcuts.cjs` checked compact touch targets, keyboard input, cancellation and repeated input during combat. `node tests/inputs.cjs` checked 37 guarded animation actions in each browser, including mid-animation reload.
+- `node tests/impact.cjs` checked impact, HP changes and recoil with a controlled 16 ms clock. Rimeglass landed at 528 ms and Iron wake at 624 ms in these samples. Wall-clock performance varies by device.
+- `npm run browser` checked missing WebGL 2, context loss and graphics switching, then reloaded and advanced play in both browsers. In six live Rimeglass samples, the first instanced draw followed the click by 10.6–18 ms, the damage number appeared after 561–565 ms and input unlocked after 1,144–1,186 ms. Each sample had a 95th percentile frame interval of 16.7–18 ms. These measurements cover the page and renderer, excluding physical touch and display latency.
+- `node tests/review.cjs` replayed Lantern Pier and Rocket Garden in real time in all three graphics modes at 390 × 844. Lantern Pier also passed in full 3D at 1440 × 900 and Rocket Garden at 320 × 568. All eight runs matched the checkpoints above.
 
-These two Night fair routes cover all eight heroes. The four-player Turn-based run at 320 × 568 won with 157 game actions and 37 handoffs. The solo Quick play run at 390 × 844 won with 80 actions. Both matched a separate simulation after each command. Run from the repository root with the browsers installed as described in [Contributing](../CONTRIBUTING.md).
-
-```sh
-node tests/campaign.cjs '{"width":320,"height":568,"config":[0,3,1,13,5,4,0,2],"pace":1,"quality":"lit"}' '{"width":390,"height":844,"config":[0,3,0,13,1,3,6,7],"pace":0,"quality":"lit","browser":"webkit"}'
-```
-
-All browser interactions were automated on an Apple M5. Phone viewports emulate touch. Physical devices, thermal load and screen readers remain untested. The historical [WebKit data](webkit-pacing.csv) belongs to the [earlier renderer comparison](https://github.com/fa-hh/skywake/blob/b84491e77a88450b36971844adbc43ac19dd4620/docs/verification.md).
+These runs used Playwright on an Apple M5. Compact viewports used touch emulation with 3× device scale in the formation matrix. No physical phone, screen reader or sustained thermal testing was performed. [Earlier measurements and campaign examples](https://github.com/fa-hh/skywake/blob/3309ec2c0d286d917f8132442100d06f247945d3/docs/verification.md) describe their own revisions.

@@ -29,9 +29,21 @@ async function run(browser,width,height){
    [...document.querySelectorAll('dialog[open],.match,.field,.slotCard')].every(e=>e.scrollWidth<=e.clientWidth+1)),true)
  }
  for(const mode of ['lit','flat']){
+  await p.evaluate(m=>Fleet.quality(m),mode)
+  for(const text of require('./legacy.cjs')){
+   const {version}=JSON.parse(text)
+   await press('saves')
+   await press('import')
+   await p.locator('#import').setInputFiles({name:'legacy.json',mimeType:'application/json',buffer:Buffer.from(text)})
+   await press('restore')
+   const state=()=>p.evaluate(()=>[g.battle.legacyVersion,g.draws,g.battle.foes.map(v=>v.hp),JSON.parse(pack(g)).version])
+   const expected=[version,version<3?0:1,version<3?[27]:[14,14],5]
+   assert.deepEqual(await state(),expected)
+   await reload()
+   assert.deepEqual(await state(),expected)
+  }
   for(const q of [0,1,2,3,4,5,6,7]){
-   const info=await p.evaluate(({q,mode})=>{
-    Fleet.quality(mode)
+   const info=await p.evaluate(q=>{
     const s=expedition([0,3,0,13,0,1,2,3],1)
     action(s,['enter',0])
     for(const to of [1,0,2,4]){
@@ -39,20 +51,29 @@ async function run(browser,width,height){
      for(const a of [['step',to],['strike'],['endTurn']])action(s,a)
     }
     start(s)
-    const points=[...document.querySelectorAll('[data-plate]')].map(e=>e.getBoundingClientRect())
-    return {name:seatName(q),n:s.turn,draws:s.draws,count:points.length,
-      rows:new Set(points.map(e=>Math.round(e.bottom))).size,
-      columns:new Set(points.map(e=>Math.round(e.left))).size,using:Fleet.available(),
+    const points=[...document.querySelectorAll('[data-plate]')].map(e=>{
+     const {left,bottom}=e.getBoundingClientRect()
+     return {id:+e.dataset.plate,x:Math.round(left),y:Math.round(bottom)}
+    })
+    const rowY=[...new Set(points.map(p=>p.y))].sort((a,b)=>a-b)
+    const rows=rowY.map(y=>points.filter(p=>p.y===y).sort((a,b)=>a.x-b.x).map(p=>p.id))
+    return {name:seatName(q),n:s.turn,draws:s.draws,rows,
+      columns:new Set(points.map(e=>e.x)).size,using:Fleet.available(),
       hazard:risksAt(s.battle,q).map(v=>v.name)}
-   },{q,mode})
+   },q)
    assert.equal(info.using,mode==='lit')
-   assert.deepEqual([info.count,info.columns,info.rows],[8,4,2])
+   assert.equal(info.columns,2)
+   assert.deepEqual(info.rows,[[0,3],[1,4],[2,5],[6,7]])
    await clean()
    const selector='.emptySeat[data-i="'+q+'"]'
    await checkVisible(selector)
    assert.ok((await p.locator(selector).getAttribute('aria-label')).includes(info.name))
    const before=await same()
    await press(null,null,selector)
+   await clean()
+   assert.deepEqual(await p.locator('.places>*').evaluateAll(nodes=>nodes.map(e=>e.firstChild.textContent)),
+    ['Helm 1','Helm 2','Rigging 1','Rigging 2','Prow 1','Prow 2','Hold 1','Hold 2'])
+   await checkVisible('dialog .places .chosen,dialog .confirmStep')
    const choice=p.locator('dialog .places .chosen')
    assert.ok((await choice.innerText()).includes(info.name))
    for(const name of info.hazard)assert.ok((await choice.innerText()).includes(name))
@@ -64,6 +85,45 @@ async function run(browser,width,height){
    await reload()
    assert.equal(await p.evaluate(()=>g.battle.seats[g.turn]),q)
   }
+  await load('rocket-garden')
+  await checkVisible('.aimpoint,.victim')
+  await checkVisible(width<600?'.deckKeys button':'.primaries button')
+  const targets=['Reef phantom','Coalback','Cloud rook']
+  for(const kind of ['.aimpoint','.victim'])for(const i of [1,2,0]){
+   const name='ABC'[i]+' · '+targets[i],odds=[99,100,96][i]+'%'
+   await press(null,null,kind+'[data-i="'+i+'"]')
+   assert.equal(await p.locator('.lockon').textContent(),'Target '+name)
+   assert.equal(await p.locator('.order.strike b').textContent(),odds)
+   assert.equal(await p.locator('.odds b').textContent(),name)
+   assert.ok((await p.locator('.odds span').textContent()).startsWith('Strike '+odds))
+   assert.equal(await p.evaluate(()=>g.draws),26)
+  }
+  const use=op=>press(op,null,width<600?'[data-order='+op+']':undefined)
+  for(const q of [6,7]){
+   await load('bell-toll')
+   const initial=await same()
+   await press('planStep',q)
+   await clean()
+   assert.match(await p.locator('.places .chosen').innerText(),/Bell toll 90% · 1\sdmg/)
+   assert.equal(await same(),initial)
+   await press('step',q)
+   await press('intent')
+   assert.match(await p.locator('.detailRisk .trap').innerText(),/Brin −1/)
+   await press('close')
+   await reload()
+   for(let j=0;j<4;j++){await use('strike');await use('endTurn')}
+   assert.deepEqual(await p.evaluate(()=>[g.party[0].hp,g.battle.seats[0],g.log[0].includes('Bell toll · Brin −1')]),[26,q,true])
+  }
+  await load('wire-cutters')
+  const original=await same()
+  await use('chooseStep')
+  await press('planStep',6)
+  assert.match(await p.locator('.places .chosen').innerText(),/Trap disarmed/)
+  assert.equal(await same(),original)
+  await p.keyboard.press('Enter')
+  await p.waitForFunction(()=>g.battle.cut&&!busy)
+  await reload()
+  assert.equal(await p.evaluate(()=>g.battle.cut),true)
   await load('hold-midturn')
   assert.deepEqual(await p.evaluate(()=>[g.battle.seats,g.turn,g.battle.side.op]),[[6,7,4,5],1,'step'])
   assert.equal(await p.evaluate(()=>Fleet.available()),mode==='lit')
@@ -71,7 +131,7 @@ async function run(browser,width,height){
   await press('endTurn',null,width<600?'[data-order=endTurn]':undefined)
   assert.equal(await p.evaluate(()=>g.turn),2)
   await reload()
-  console.log(browser.browserType().name(),width,mode,await gpu(p),'8 destinations, previews, reloads and mid-turn import passed')
+  console.log(browser.browserType().name(),width,mode,await gpu(p),'8 destinations, A/B/C, Hold damage, disarm, reloads and mid-turn import passed')
  }
  await load('storm-rod')
  const unclaimed=await same()
@@ -132,7 +192,7 @@ async function run(browser,width,height){
  await close()
 }
 ;(async()=>{
- for(const [type,width,height] of [[chromium,1440,900],[webkit,390,844],[webkit,320,568]]){
+ for(const [type,width,height] of [[chromium,1376,733],[webkit,320,568],[webkit,390,844],[chromium,1440,900]]){
   const b=await type.launch(type===chromium?{args:metal}:{})
   try{await run(b,width,height)}finally{await b.close()}
  }

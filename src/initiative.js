@@ -5,14 +5,13 @@ const stations=[
  {name:'Prow',perk:'+2 damage',shade:'#ffbd7f'},
  {name:'Hold',perk:'−4 trap damage',shade:'#b8ee93'}
 ]
-// Append the new IDs instead of renumbering historical Step commands.
-// Pushes prefer the original six in their original order. With at most
-// four crew, a push always has an old vacancy outside its source station.
-const seatRows=[[0,1,2,6],[3,4,5,7]]
+// Rows are stations, columns are berths 1 and 2. A saved Step names a
+// berth by its historical ID. Never derive that ID from the screen order.
+const seatRows=[[0,3],[1,4],[2,5],[6,7]]
 const berths=seatRows.flat()
-const station=q=>berths.indexOf(q)%stations.length
-const depthOf=q=>seatRows[0].includes(q)?0:1
-const seatName=q=>`${stations[station(q)].name} ${depthOf(q)+1}`
+const station=q=>Math.floor(berths.indexOf(q)/2)
+const columnOf=q=>berths.indexOf(q)%2
+const seatName=q=>`${stations[station(q)].name} ${columnOf(q)+1}`
 const drills=[
  [['Watchkeeper','Step beside an ally to intercept their next Claw this round.'],['Bulwark','Add 3 protection to a Block while the crew still has guard.']],
  [['Warm lantern','After a Step, heal yourself and any standing ally at your station by up to 4 HP.'],['Clear sight','A successful Aim adds another 4 damage against its target.']],
@@ -100,7 +99,7 @@ const threatens=(v,q)=>v.all||(v.area?station(v.seat)===station(q):v.seat===q)
 const inactive=(f,v)=>v.kind==='trap'?f.cut:!!v.cancel||!alive(f.foes[v.i])
 const risksAt=(f,q)=>f.line.filter(v=>v.kind!=='hero'&&!inactive(f,v)&&threatens(v,q))
 const openSeats=f=>berths.filter(n=>!f.seats.includes(n))
-const paired=q=>seatRows[1-depthOf(q)][station(q)]
+const paired=q=>seatRows[station(q)][1-columnOf(q)]
 const trapLive=f=>!f.cut&&f.line.some(x=>x.kind==='trap')
 const linked=(f,e)=>e.link>=f.round
 function cancelFoe(s){

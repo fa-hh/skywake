@@ -52,16 +52,9 @@ test('Step, Strike, reload and handoff keep the first two heroes consecutive', (
 })
 
 test('v1–v4 synthetic mid-fight saves retain their old rules and transition to v5', () => {
-  // Recorded using seed 5 in each historical engine after the first Strike.
-  const saves = [
-    [1, 3831441297, [['ready'], ['move', 14], ['strike'], ['ready']]],
-    [2, 1195953121, [['ready'], ['move', 14], ['strike']], 1],
-    [3, 3686084879, [['ready'], ['move', 14], ['strike']], 1, -1],
-    [4, 15277441,   [['ready'], ['move', 14], ['strike']], 1, -1, -1]
-  ]
-  for (const [version, check, ...tail] of saves) {
-    const data = [[0, 0, 1, 5, 0, 1, 2, 3], ...tail]
-    const s = unpack(JSON.stringify({ game: 'Skywake', version, check, data }))
+  for (const text of require('./legacy.cjs')) {
+    const {version} = JSON.parse(text)
+    const s = unpack(text)
     assert.equal(s.battle.legacyVersion, version)
     assert.equal(s.deckAt, s.actions.length)
     assert.equal(JSON.parse(pack(s)).version, 5)

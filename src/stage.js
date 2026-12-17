@@ -28,8 +28,7 @@ function battlefield(s){
  const plan=deckPlans[view]||{w:920,h:420,k:.78,scale:1,foes:foeSpots}
  const {w,h,k,scale}=plan,spots=plan.foes[f.foes.length]
  const tall=view==='tall'
- const backdrop=group(0,0,1,`<g transform="scale(${w/920} ${tall?1:h/420})">${fair(s)?midway(s.floor):`<g transform="scale(1.1 .86)">${airDeck(f.foes[0].type)}</g>`}</g>`+
-  (tall?rectPlate(0,175,w,h-175,'#1020389c','none',0)+P('M0 175H660','none','#f8c46b',4):''))
+ const backdrop=`<g transform="scale(${w/920} ${deck(s) ? .75 : h/420})">${fair(s)?midway(s.floor):`<g transform="scale(1.1 .86)">${airDeck(f.foes[0].type)}</g>`}</g>`
  const friends=s.party.map((p,i)=>{
   const [x,y]=deck(s)?plan.seats[f.seats[i]]:squadSpots[s.party.length][i],active=s.turn===i
   const halo=active&&!deck(s)?group(x,y,.93,E(0,0,105,19,'#7bfff34c')+`<ellipse rx="101" ry="17" stroke="#adfff4" stroke-width="4" fill="none"/>`+P('M-17 -182L0 -176L17 -182L0 -162Z','#a2ffeb',inkD,4)):''
@@ -38,7 +37,7 @@ function battlefield(s){
  let badges=''
  const enemies=f.foes.map((e,i)=>{
   const [x,y]=spots[i],on=f.target===i,c=on?'#ffe89a':'#d0d5da'
-  const badge=tall?'':group(0,deck(s)?108:88,1,rectPlate(-22,-19,44,37,on?c:'#0f2637',c,10)+sign(0,9,letters[i],on?inkD:c,26))
+  const badge=group(0,deck(s)?112:88,tall?1.32:1.15,rectPlate(-22,-19,44,37,on?c:'#0f2637',c,10)+sign(0,9,letters[i],on?inkD:c,26))
   badges+=group(x,y,scale,badge,alive(e)?'':'opacity=".19"')
   return group(x,y,scale,(on?C(0,0,87,'#ffcc5d35',c,3)+compass(116,c,false):'')+
   E(0,81,92,10,'#0c102768')+`<g data-monster="${i}"><svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg></g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
@@ -47,17 +46,18 @@ function battlefield(s){
   svg(`0 0 ${w} ${h}`,badges+(deck(s)?nameplates(s,plan)+deckLabels(s,plan):'')+'<g data-impact></g>','plates')
  return `<div class="field" data-stage="${view}">${art}${deck(s)?berthControls(s,plan):''}${f.foes.map((e,i)=>{
   const [x,y]=spots[i]
-  return pick('target',i,'','aimpoint',`style="left:${100*x/w}%;top:${100*y/h}%;width:${21000*scale/w}%;height:${17600*scale/h}%" aria-label="Target ${letters[i]} ${e.name}, ${e.hp} HP" aria-pressed="${i===f.target}" ${s.waiting||!alive(e)?'disabled':''}`)
+  // The target includes its letter beneath the model.
+  const cy=deck(s)?y+24*scale:y,hitHeight=deck(s)?240:176
+  return pick('target',i,'','aimpoint',`style="left:${100*x/w}%;top:${100*cy/h}%;width:${21000*scale/w}%;height:${100*hitHeight*scale/h}%" aria-label="Target ${letters[i]} ${e.name}, ${e.hp} HP" aria-pressed="${i===f.target}" ${s.waiting||!alive(e)?'disabled':''}`)
  }).join('')}</div>`
 }
 function deckLabels(s,plan){
- const f=s.battle,half=plan.span/2-5,tall=plan===deckPlans.tall
- return '<g class="brassLabels">'+plan.seats.map(([x,y],q)=>{
+ const f=s.battle
+ return stationLabels(plan)+plan.seats.map(([x,y],q)=>{
   const j=f.seats.indexOf(q)
   const mark=j<0?group(0,-54,1,C(0,0,34,'#0a2836cc','#8fd6cb',2)+P('M-16 0H16M0 -16V16','none','#adfff4',5)):f.anchor[j]?ward(-53,-36,.33,'#92f3ff'):''
-  return group(x,y-5,1,mark,j<0?'class="vacantPin"':'')+(depthOf(q)?'':group(x,plan.h-42,1,rectPlate(-half,0,half*2,40,'#102133','#a77c49')+
-    sign(0,29,stations[station(q)].name.toUpperCase(),stations[station(q)].shade,tall?26:21)))
- }).join('')+'</g>'
+  return group(x,y-5,1,mark,j<0?'class="vacantPin"':'')
+ }).join('')
 }
 function stageRig(){
  const actors=[...app.querySelectorAll('[data-unit]')].map(unit=>({node:unit,id:+unit.dataset.unit,parts:Object.fromEntries([...unit.querySelectorAll('[data-part]')].map(el=>[el.dataset.part,el]))}))

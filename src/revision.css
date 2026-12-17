@@ -185,11 +185,12 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
 .field .plates{z-index:2}
 .field .littleWorld{z-index:1}
 .field .emptySeat,.field .aimpoint{z-index:3}
-.field.litStage :is([data-unit],[data-foe-projection]),.field:not(.litStage) .brassLabels{visibility:hidden}
+.field.litStage :is([data-unit],[data-foe-projection]){visibility:hidden}
 .litStage .tableau{filter:saturate(.85) brightness(.62)}
 [aria-busy=true] .vacantPin{visibility:hidden}
 
-.field.inTransit [data-plate]{opacity:.24}
+/* A detour round a blocked left berth can cross the station label. */
+.field.inTransit :is([data-plate],[data-station]){opacity:.18}
 .deckKeys{display:none}
 @media(max-width:600px){
  .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle,.modern .seeDeck{min-width:44px;min-height:44px}
@@ -345,4 +346,31 @@ dialog:has(.rosterTable){padding:12px;width:min(560px,96vw);max-width:96vw;max-h
  .p-crew .roster .member{padding-block:5px;gap:4px}
  .p-crew .advance button{min-height:44px}
  .p-crew .advance{padding-block:4px}
+}
+
+/* Each enemy control lines up with its model on wide screens. */
+@media(min-width:1021px) and (min-aspect-ratio:1/1){
+ .battle .game:has(.modern){max-width:clamp(1090px,calc(80vh + 570px),1390px)}
+ .modern .theatre{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,12vw,166px)}
+ .modern .theatre>:not(.field,.foelist){grid-column:1/-1}
+ .modern .field{align-self:center}
+ .modern .foelist{display:flex;flex-direction:column;justify-content:space-around;gap:4px;padding:4px 8px}
+ .modern .victim{flex:0 1 auto;padding:10px 4px;gap:6px;min-height:64px}
+ .modern .victim .foeid{flex-direction:column;gap:5px;font-size:15px}
+ .modern .victim small{font-size:13px}
+ .modern .predictions{padding-top:7px}
+}
+
+/* Leave the selected berth and the confirmation visible together. */
+@media(max-height:740px),(max-width:600px){
+ dialog:has(.places){width:min(510px,96vw);max-width:96vw;max-height:97svh;padding:10px}
+ dialog:has(.places) .modalhead{margin:0;padding:0 0 4px}
+ dialog:has(.places) .modalhead button{width:44px;height:44px}
+ dialog:has(.places) p{font-size:13px;line-height:1.28;margin:7px 0}
+ .places{gap:5px}
+ .places button,.places .occupied{padding:5px;line-height:1.15}
+ .places small{font-size:13px;line-height:1.2}
+ .places strong,.places .occupied b{font:700 15px dm-sans,sans-serif}
+ .places .occupied{justify-items:center}
+ .places+.confirmStep{min-height:44px;padding:8px}
 }

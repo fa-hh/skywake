@@ -2,7 +2,7 @@
 
 The sun has gone cold. A brass beetle carries its last sparks, and your airship is the only one that can reach it. Chart a route through the islands, recruit a crew and fight for a place on the deck.
 
-**[Download Skywake 5](https://github.com/fa-hh/skywake/raw/refs/heads/skywake-5/Skywake-5.html)** · [Contributor guide](CONTRIBUTING.md) · [License](LICENSE)
+**[Download Skywake 5](Skywake-5.html?raw=1)** · [Contributor guide](CONTRIBUTING.md) · [License](LICENSE)
 
 Save the linked file as `Skywake-5.html` and open it in a browser with JavaScript enabled. If GitHub shows the [file page](Skywake-5.html), choose **Download raw file**. The game runs offline from that one file. It includes the art, fonts and sound.
 
@@ -20,7 +20,14 @@ Start a new game and choose **Compare all** to see the eight classes together. T
 
 Open the diamond for **Crew gear**. Select a hero to see their starting values, equipment boosts, class trait and research. During battle the active hero’s sheet also shows damage and odds against the selected foe. New drops compare with the recipient’s matching slot.
 
-The crew can move between eight berths in two rows of four. Select a free berth to preview incoming attacks and traps before confirming **Step**. Helm reduces incoming damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A sweep can reach both rows of a station.
+The crew deck has **two columns and four rows**. Each row is a station. Berth 1 is on the left and berth 2 on the right. Select a **+** to see which attacks and traps would reach you before confirming **Step**. Claw hits one berth. Crush and Squall sweep both berths in the row.
+
+| Row from the top | Left | Right | Bonus for either berth |
+| --- | --- | --- | --- |
+| Helm | Helm 1 | Helm 2 | Take 2 less damage per hit |
+| Rigging | Rigging 1 | Rigging 2 | Gain 10 percentage points to hit |
+| Prow | Prow 1 | Prow 2 | Deal 2 more damage |
+| Hold | Hold 1 | Hold 2 | Take 4 less trap damage |
 
 ## Your first voyage
 
