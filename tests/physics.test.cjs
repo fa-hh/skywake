@@ -14,15 +14,32 @@ const { outputFiles } = buildSync({
 const { Vector3, flight, sweep, fragment } = new Function('module','require',
   outputFiles[0].text+'\nreturn module.exports')({exports:{}},require)
 
-test('baseline and rule scripts match the archived 4.1 release',()=>{
+test('archived engine, RNG and previous action histories remain compatible',()=>{
   const base=readFileSync(path.join(__dirname,'../Skywake-4.1.html'))
   assert.equal(createHash('sha256').update(base).digest('hex'),
     '522f79e17b682c973c103d85b52377d6c8d900ddab7d5f2cf364d41ff1c3f2ed')
-  // The only change allowed in the shared script prefix is removal of the
-  // full-screen SVG noise filter and the path that referenced it.
-  const reference=base.toString().split('\n').filter(line=>
-    !line.includes('<filter id="grain"')&&!line.includes('filter="url(#grain)"'))
-  assert.ok(reference.join('\n').includes(rules()))
+  const reference=base.toString().split('<script>')[1].split('const labels=')[0]
+  assert.ok(reference.includes(readFileSync(path.join(__dirname,'../src/tactics.js'),'utf8')))
+  const load=code=>new Function('matchMedia',code+'\nreturn {expedition,action,unpack,pack,rng}')(
+    ()=>({matches:true,addEventListener(){}}))
+  const old=load(reference),current=load(rules())
+  assert.equal(old.rng.toString(),current.rng.toString())
+  const {decide}=require('./route.cjs')
+  for(const pace of [0,1])for(const local of [0,1])for(const seed of [13,41,97]){
+    const config=[0,3,local,seed,0,1,2,3]
+    const before=old.expedition(config,pace),after=current.expedition(config,pace)
+    while(before.phase!=='end'){
+      const input=before.phase==='battle'&&!before.waiting&&!before.pass&&
+        before.turn===0&&!before.battle.side&&!before.used&&!before.battle.seats.includes(3)
+        ?['step',3]:decide(before)
+      old.action(before,input)
+      current.action(after,input)
+      assert.deepEqual(after,before)
+      assert.equal(current.pack(after),old.pack(before))
+      assert.ok(before.actions.length<350)
+    }
+    assert.deepEqual(current.unpack(old.pack(before)),before)
+  }
 })
 
 test('a swept strike detects the front surface even if a frame skips the target',()=>{

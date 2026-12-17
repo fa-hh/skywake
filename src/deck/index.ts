@@ -124,7 +124,7 @@ class Display{
     const l=layout
     const seconds=(t-.5)*duration*.001
     const contact=p?.ok && seconds>=0 && (p.dmg||p.struck?.length)
-    const kick=contact?spring(seconds+.008):0
+    const kick=contact?spring(seconds+.008)*(1-ease(t,.8,1)):0
     const incoming=p?.op==='foe'||p?.op==='trap'
     const moving=p?.op==='walk'
     const homes=this.feet.map(pos=>deckPoint(pos,l))
@@ -140,7 +140,7 @@ class Display{
       const dest=active&&moving?deckPoint(l.seats[active.to!],l):nests[p?.i??0]
       stance(unit,homes[i],dest,active,t,time,hit?kick*hitWeight(hit[1]):0,!l.units[i].alive,l.w)
       show(unit.root,l.units[i].alive?1:.69)
-      unit.chest.scale.setScalar(l.w===1100?1.13:1)
+      unit.chest.scale.setScalar(l.w===1100?1.06:1)
       if(incoming&&!p.ok&&p.n===i){
         const dodge=ease(t,.28,.49)-ease(t,.57,.84)
         unit.chest.rotation.z+=.51*dodge

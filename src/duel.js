@@ -2,22 +2,22 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let raf=0,busy=false
 const tr=(x,y,a=0)=>`translate(${x} ${y}) rotate(${a})`
 
+const restGrip=[-77,-86,-70,-54,-72,-86,-61,-78]
 function pose(r,n,q={}){
- const {x=0,y=0,lean=3,knee=0,arm=53,elbow=-20,wrist=[-48,-86,-27,-14,-44,-63,-16,-52][n],off=116,head=0,flow=0,breathe=0,step=0}=q
+ const {x=0,y=0,lean=3,knee=0,arm=53,elbow=-20,wrist=restGrip[n],off=116,head=0,flow=0,breathe=0,step=0}=q
  const set=(p,t)=>r[p].setAttribute('transform',t)
  set('actor',tr(200+x,276+y))
  set('shade',tr(200+x,276)+` scale(${Math.max(.5,1+y*.005)} 1)`)
- set('spine',tr(0,-56+knee+breathe,lean))
+ set('spine',tr(0,-67+knee+breathe,lean))
  set('head',`rotate(${head} 5 -61)`)
- set('ribbon',`rotate(${flow} -10 -54)`)
- set('tail',tr(0,-56+knee,flow*.7))
+ set('ribbon',`rotate(${flow} -10 -54) scale(.8 1)`)
+ set('tail',tr(0,-67+knee,flow*.7)+' scale(.82 1)')
+ soles(r,knee,step,q.road,q.travel,q.scale)
  for(let i of [-1,1]){
-  const thigh=-i*(26+knee*1.35+step),a=i===1?arm:off,b=i===1?elbow:78,w=i===1?wrist:n===2?150+flow:n===1?-19:-6
-  set('leg'+i,tr(i*14,-57+knee,thigh))
-  set('boot'+i,tr(0,26,-thigh+i*step*.32))
+  const a=i===1?arm:off,b=i===1?elbow:78,w=i===1?wrist:n===2?150+flow:n===1?-19:-6
   set('arm'+i,tr(i*23,-43,a))
   set('elbow'+i,tr(32,0,b-a))
-  set('hand'+i,tr(34,0,w-b-lean))
+  set('hand'+i,tr(34,0,w-b-lean)+' scale(.89)')
  }
 }
 function idle(){idleCompany()}

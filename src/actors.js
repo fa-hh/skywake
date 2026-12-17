@@ -37,7 +37,7 @@ function puppet(n){
  const pack=n===3?P('M-51 -58H-19V-1H-49Z',m,d,4)+P('M-53 -62H-32V-12H-53Z',a,d,4)+P('M-55 -55H-31M-55 -22H-31','none',g,7):''
  const vest=P('M-31 -47L-8 -62L29 -47L32 -24L23 -6L35 21L3 15L-27 24L-22 -8Z',m,d,4)+P('M-17 -40L9 -21L30 -38L4 -8Z',r)+P('M-25 -14L28 -7V3L-23 -4Z',d,g,2)+P('M-4 -14H12V0H-4Z',g,d,2)+C(4,-7,4,a,d,2)
  const scarf=P('M-12 -60Q-52 -44 -117 -69L-101 -57L-129 -47Q-72 -24 -8 -44Z',r,d,3)+P('M-33 -48Q-69 -52 -114 -65L-92 -55L-111 -49Z',a)
- const helm=group(9,-86,1.08,portrait(n,true))
+ const helm=group(7,-81,.82,portrait(n,true))
  return part('actor',part('tail',tail)+leg(1)+leg(-1)+part('spine',cloak+pack+limb(-1)+vest+part('ribbon',scarf)+part('head',helm)+P('M-32 -66L9 -54L41 -63L32 -48L8 -36L-27 -49Z',r,d,3)+P('M-25 -55L8 -44L37 -56L12 -37Z',g)+C(7,-41,6,a,d,2)+limb(1)))
 }
 function airDeck(t){

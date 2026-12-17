@@ -70,6 +70,18 @@ export class Course {
     const d=sat(progress)*this.length
     let i=1
     while(i<this.points.length-1&&this.distances[i]<d)i++
+    // Round each corner with a quadratic segment tangent to both legs.
+    // The blend is local, so it leaves the exact launch and plant intact.
+    for(const j of [i-1,i]){
+      if(!j||j===this.points.length-1)continue
+      const center=this.distances[j],incoming=center-this.distances[j-1],outgoing=this.distances[j+1]-center
+      const r=Math.min(34,incoming*.42,outgoing*.42)
+      if(!r||Math.abs(d-center)>=r)continue
+      const v=this.points[j],u=(d-center+r)/(2*r)
+      const a=v.clone().lerp(this.points[j-1],r/incoming)
+      const b=v.clone().lerp(this.points[j+1],r/outgoing)
+      return a.lerp(v,u).lerp(v.clone().lerp(b,u),u)
+    }
     const u=(d-this.distances[i-1])/Math.max(.001,this.distances[i]-this.distances[i-1])
     return this.points[i-1].clone().lerp(this.points[i],u)
   }

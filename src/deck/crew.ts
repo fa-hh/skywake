@@ -11,6 +11,7 @@ const eyes=[0x92fff3,0xffbc2d,0x47ffe2,0x52eeef,0xffe869,0x67fff5,0x5fffea,0xb7f
 function face(w:Workshop, neck:Group, id:number) {
   const m=w.make.bind(w), f=fur[id], c=colors[id], owl=id===1, bard=id===7
   const head=joint(neck)
+  head.scale.setScalar(owl?.81:.76)
   m(head,'facet',f,0,0,0,30,25,24)
   m(head,'facet',ivory,0,-10,5,23,17,20)
   for(const s of sides){
@@ -25,7 +26,7 @@ function face(w:Workshop, neck:Group, id:number) {
     }
     if(owl){
       m(head,'cone',f,25*s,17,0,11,26,10).rotation.z=-s*.95
-      m(head,'globe',ivory,14*s,0,15,16,17,8)
+      m(head,'globe',ivory,14*s,0,15,14,13,8)
     }
     if(id===3){
       m(head,'facet',f,15*s,25,-4,10,23,9).rotation.z=-s*.36
@@ -49,15 +50,15 @@ function face(w:Workshop, neck:Group, id:number) {
       m(head,'stud',ivory,18*s,10,16,3,3,3)
     }
     const lens=id===3||owl
-    const eye=joint(head,13*s,0,22)
+    const eye=joint(head,12*s,0,22)
     eye.rotation.y=.35*s
-    if(lens) m(eye,'globe',gold,0,0,0,13,13,6)
-    m(eye,'globe',iron,0,0,1,lens?11:8,lens?11:9,6)
-    m(eye,'globe',eyes[id],-s,0,6,lens?7:4,lens?7:5,2,true)
-    if(id!==3) m(eye,'globe',iron,-s,0,7,2,4,1)
-    m(eye,'stud',0xffffff,-3,3,8,1.7,1.7,1,true)
+    if(lens) m(eye,'globe',gold,0,0,1,9.3,9,5.4)
+    m(eye,'globe',iron,0,0,2,lens?8:6.4,lens?7.8:5.2,5.4)
+    m(eye,'globe',eyes[id],-s,0,6.7,lens?4.7:3.8,lens?4.5:3.3,1.4)
+    if(id!==3) m(eye,'globe',iron,-s,0,7.8,1.9,2.9,1)
+    m(eye,'stud',0xffffff,-2.2,1.6,8.5,1.15,1.15,.8,true)
     if(!bard && id!==3){
-      m(eye,'box',owl?0xe19437:id===4?ivory:iron,0,8,6,21,5,5).rotation.z=s*.36
+      m(eye,'box',owl?0xe19437:id===4?ivory:iron,0,lens?8:5.5,6,17,3.8,4).rotation.z=s*.24
     }
     if(!owl && id!==5) m(head,'globe',ivory,6*s,-10,23,9,7,8)
     if(id===4){
@@ -134,8 +135,8 @@ function kit(w:Workshop,hand:Group,id:number,s:number){
 
 export function recruit(w:Workshop,id:number){
   const m=w.make.bind(w), c=colors[id], coat=coats[id]
-  const root=joint(w.root), hip=joint(root,0,42,0), chest=joint(hip)
-  const neck=joint(chest,0,62,2), head=face(w,neck,id)
+  const root=joint(w.root), hip=joint(root,0,55,0), chest=joint(hip)
+  const neck=joint(chest,0,56,2), head=face(w,neck,id)
   const cape=joint(chest,0,36,-13)
   m(cape,'cuff',coat,0,-21,-6,26,49,10).rotation.x=.33
   m(cape,'facet',c,-26,2,0,34,6,4).rotation.z=-.12
@@ -158,23 +159,23 @@ export function recruit(w:Workshop,id:number){
   }
   const arms=sides.map(s=>{
     const shoulder=joint(chest,s*21,30,2)
-    m(shoulder,'globe',gold,0,0,0,13,12,12)
-    m(shoulder,'facet',coat,0,2,4,12,12,11)
-    m(shoulder,'barrel',indigo,10*s,0,0,8,23,8).rotation.z=1.57
-    const elbow=joint(shoulder,21*s,0,0)
+    m(shoulder,'globe',gold,0,0,0,11,11,11)
+    m(shoulder,'facet',coat,0,2,4,10,10,10)
+    m(shoulder,'barrel',indigo,12*s,0,0,7,25,7).rotation.z=1.57
+    const elbow=joint(shoulder,24*s,0,0)
     m(elbow,'globe',iron,0,0,0,8,8,8)
-    m(elbow,'cuff',coat,10*s,0,0,9,20,9).rotation.z=1.57
-    m(elbow,'barrel',gold,16*s,0,0,10,5,10).rotation.z=1.57
-    const hand=joint(elbow,22*s,0,0)
-    m(hand,'facet',0x51384b,0,0,0,9,9,9)
+    m(elbow,'cuff',coat,11*s,0,0,7.8,22,7.8).rotation.z=1.57
+    m(elbow,'barrel',gold,18*s,0,0,8,4,8).rotation.z=1.57
+    const hand=joint(elbow,24*s,0,0)
+    m(hand,'facet',0x51384b,0,0,0,7.5,7.5,7.5)
     return {shoulder,elbow,hand,tool:kit(w,hand,id,s)}
   })
   const legs=sides.map(s=>{
     const boot=joint(root,s*16,6,0)
-    m(boot,'box',iron,0,0,3,19,11,27)
-    m(boot,'box',gold,0,-4,3,20,3,28)
-    m(boot,'cuff',coat,0,10,-2,11,14,11)
-    m(boot,'barrel',gold,0,16,-2,12,4,12)
+    m(boot,'box',iron,0,0,3,17,10,23)
+    m(boot,'box',gold,0,-4,3,18,3,24)
+    m(boot,'cuff',coat,0,10,-2,9,14,9)
+    m(boot,'barrel',gold,0,16,-2,10,4,10)
     return {boot,thigh:m(root,'cuff',indigo,0,0,0,1,1,1),shin:m(root,'barrel',iron,0,0,0,1,1,1),
       knee:m(root,'facet',coat,0,0,0,10,10,10)}
   })

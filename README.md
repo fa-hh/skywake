@@ -14,6 +14,8 @@ The game uses WebGL 2 for the battlefield. Choose **Game menu → Battle graphic
 
 To try a crowded encounter, save [Rocket Garden](tests/fixtures/rocket-garden.json) to disk, then use **Saved voyages → Import save file**. Export your current voyage first. See the [replay guide](docs/verification.md) for a three-target combo.
 
+The crew can move between eight berths in two rows of four. Select a free berth to preview incoming attacks and traps before confirming **Step**. Helm reduces incoming damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A sweep can reach both rows of a station.
+
 ## Your first voyage
 
 1. Pick **New voyage** and try **The Last Light** in **Voyage** mode. Light two beacons and sail east to face Cinderhorn. For a shorter series of battles, pick **Night fair** on the title screen and climb four floors.
@@ -21,6 +23,7 @@ To try a crowded encounter, save [Rocket Garden](tests/fixtures/rocket-garden.js
 3. Choose two to four of the eight heroes. In **Solo**, you control the crew. In **Pass & play**, each player takes one hero and passes the device when prompted.
 4. On the chart, select an adjacent gold hex and choose **Sail**. At a battle, read the queue and open **Intel** to see where enemies will hit.
 5. Select a foe to see your odds. Try **Step** to leave a threatened berth or **Aim** to improve your shot, then use **Strike**. A class skill costs two Focus. Strike and weapon moves cost none. Unspent Focus carries between fights.
+6. When an enemy drops gear, the comparison opens after battle. Choose a hero to compare the item with what they wear in that slot. **Equip** puts the old item in the stash. **Stash** keeps the drop for later. Escape closes the comparison without spending the drop. Choose **Compare gear** to reopen it.
 
 Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the chart and Escape to close dialogs. On a Mac, Option-Tab may be needed. On small screens, tap the shortcuts below the battlefield for common moves and **End turn**. Use **Actions ↓** and **↑ Deck** for the full list and supplies. The game respects reduced motion. Sound is optional.
 
@@ -28,7 +31,7 @@ Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the char
 
 The browser holds one autosave and one optional bookmark when local storage is available. Local files can have separate storage in different locations or browsers. Before moving the HTML, clearing site data or starting over, open **Save** or **Saved voyages** and choose **Export save file**.
 
-To pick up on another device, open the game, choose **Saved voyages → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. Version 5 reads save formats 1–5. A fight in an older save finishes under its previous rules.
+To pick up on another device, open the game, choose **Saved voyages → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–6. A fight saved under rules 1–4 finishes under those rules. Voyages keep format 5 until someone uses **Step** to enter Hold. After that, use this build or a newer compatible one to open the format 6 save.
 
 ## Build from source
 

@@ -42,6 +42,8 @@ Saves record the starting configuration, seed, ordered actions and version marke
 
 `tests/game.test.cjs` exercises the build, migrated battles, mid-turn saves, handoffs, invalid data and 60 pairs of seeded playthroughs. Add a focused case when changing a rule. The seeds exercise fixed routes and do not measure difficulty.
 
+Use `seatRows`, `station`, `paired` and `depthOf` for formation geometry. The two rows use IDs [0, 1, 2, 6] and [3, 4, 5, 7] so old commands keep their meaning. Forced moves prefer the original six IDs in numerical order. Save format 6 adds the zero-based index of the first Step into Hold to the replay data. The reader checks it against the command log. See `tests/berths.test.cjs` for hazards, skills and replay checks.
+
 ## Browser checks
 
 Install the two test browsers once with `npx playwright install chromium webkit`. Then run the following from the repository root.
@@ -50,10 +52,11 @@ Install the two test browsers once with `npx playwright install chromium webkit`
 npm run browser
 node tests/impact.cjs
 node tests/inputs.cjs
+node tests/quarterdeck.cjs
 node tests/campaign.cjs
 ```
 
-The first command measures actual animation pacing and checks graphics fallback. The next two use a controlled clock for impact order and input guarding. The last plays a four-player fair to its ending using visible controls. Add `--matrix` to that last command for all 20 real-time campaigns. The archived `Skywake-4.1.html` supplies the reference rules. Keep it unchanged.
+The first command measures actual animation pacing and checks graphics fallback. The next two use a controlled clock for impact order and input guarding. The quarterdeck test checks all eight destinations in 3D and Illustrated, imports a mid-turn Hold save and exercises the loot comparison on desktop and compact screens. The last command plays a four-player fair to its ending using visible controls. Add `--matrix` to that last command for all 20 real-time campaigns. The archived `Skywake-4.1.html` supplies the reference rules. Keep it unchanged.
 
 Run `node tests/review.cjs` to replay the two review saves through their documented checkpoints in all three graphics modes. Use `node tests/shortcuts.cjs` for compact input and `node tests/dialog-pacing.cjs` for real-time WebKit dialog timing. Keep recording and other browser loads off while measuring.
 

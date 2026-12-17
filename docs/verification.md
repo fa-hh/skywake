@@ -1,6 +1,18 @@
 # Skywake 5 · Replay and measurements
 
-The offline file `Skywake-5.html` is 899,866 bytes. SHA-256 `644493a49b532808a0fe4c21d882b55f61c856ea780ada4cfaa42c888a951242`. Both examples use the original version 5 command log. Importing replaces the autosave. Export your current voyage first.
+The offline file `Skywake-5.html` is 908,135 bytes. SHA-256 `69cd4d66d6d2950244886de78a5442d87da927e82d7b42aaf243025263aa9e41`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+
+## Try both new berths
+
+Import [Hold mid-turn](../tests/fixtures/hold-midturn.json). Brin is in Hold 1 and Orris in Hold 2. Orris has spent his secondary on Step. Try **Starfall** against A, then **End turn**. Nix goes next. Reload and resume to check that the formation, turn and rolls are preserved. Switch to **Illustrated** from **Game menu → Battle graphics** to see the same positions.
+
+Hold reduces trap damage by 4 in either row. The original six berths keep their IDs and the same priority for forced moves. This save uses format 6 because it contains a Step into Hold. Older builds cannot read it.
+
+## Compare a drop without committing
+
+Import [Storm rod](../tests/fixtures/storm-rod.json), a format 5 save with two pending drops. The comparison opens on Pip. Choose **Orris** and compare the Frost sling with the Storm rod. Base class damage goes from 8 to 12, gear hit chance goes from 90% to 86%, and Stormwire replaces Rimeglass. Choose **Nix** to see that Stormwire stays. Press Escape, reopen **Compare gear** and choose **Orris** before equipping.
+
+The Frost sling moves to the shared stash. A second comparison opens for the armor slot. Stash that drop and reload. The two stashed items should each appear once, with the Storm rod on Orris.
 
 ## Replay Lantern Pier
 
@@ -19,36 +31,20 @@ The fixture uses save format 5 and has SHA-256 `a36afeb645611af42b25f2e2daa6ffbe
 
 The final foe HP values are **11, 2 and 8**. The crew has **24, 15, 17 and 17 HP**. To see Kit’s run past Una instead, reimport Rocket Garden and select C, then Strike.
 
-## Live WebKit timing at 390 × 844 and 3× device scale
+## What was checked
 
-The same Playwright WebKit 27.2 touch sequence ran offline on an Apple M5, four fresh imports per graphics mode per build. Both 3D modes reported Apple GPU. Illustrated uses SVG. The viewport was emulated. The tests used the real browser clock with recording off.
+- `npm run check` verifies the TypeScript and compares a fresh build with the shipped HTML. The 17 tests in `npm test` cover 120 seeded endings, legacy histories, invalid saves, both rows of Hold against each floor’s trap, targeting, forced movement and allied effects. A separate local comparison matched state and re-export bytes for 74 historical saves across formats 1–5 against the archived engine.
+- `node tests/quarterdeck.cjs` uses offline Chromium at 1440 × 900 with ANGLE Metal and WebKit at 390 × 844 and 320 × 568 with Apple GPU at 3× device scale. The test sets up reachable battles from commands, selects each of the eight destinations on screen in both 3D and Illustrated, confirms Step and reloads. It also imports both examples above, changes recipients before equipping, handles Escape, keyboard input, stash and reload, and checks 27 synthetic matching-slot layouts per viewport. The position and comparison checks use reduced motion.
+- The 3D motion tests sample 601 poses per route. Brin, Nix and Kit kept at least 106 projected units of center-to-center clearance on the three measured attacks. Support foot drift between consecutive planted samples stayed below 0.001 world units. The tests cover all eight heroes stepping on both layouts and compare the final pose for strikes, class skills and weapon moves with idle. Weapons and effects can cross adjacent berths during an attack.
+- In the controlled test with 16 ms ticks, damage text, HP, bars and recoil aligned. Rimeglass hit at 528 ms after phase start. Iron wake hit at 704 ms on desktop and 624 ms at 320 × 568. Travel time depends on distance.
+- In one real-time Rimeglass sample per viewport in each engine, `npm run browser` measured 10–17 ms from the confirmation click to the first instanced draw, 555–565 ms to damage text and 1,143–1,182 ms to unlock. Frame p95 ranged from 16.7 to 18 ms. These are short local M5 browser samples and exclude touch recognition and display scanout. The test also checks A/B/C selection, odds, WebGL loss, unavailable WebGL, changing graphics, reload and handoff.
+- The input guard tests cover 37 actions per browser including mid-animation reloads and reduced motion. One development run timed out looking for Resume. Repeats passed. The keyboard test also caught a deferred focus change after restore. It passed three consecutive runs in both engines after the fix.
+- Two real-time Night fair runs won on floor four. Turn-based with four players at 320 × 568 in Chromium took 145 game actions and 34 handoffs. Solo Quick play at 390 × 844 in WebKit took 67 actions. On these routes through the original stations, each saved action, draw count, phase, turn, HP and Focus matched the 4.1 engine.
 
-Each pair compares `82483eb3ba42` → this build. Times are milliseconds. **Gap** is the median of each run’s longest interval between observed busy animation callbacks. **Worst** is the maximum across the four runs. Other columns are medians. **Frames** counts busy callbacks. **First**, **Damage** and **Unlock** start at the click confirming the dialog and end at the first observed busy callback, the first visible damage text and the first callback after input unlocks. They exclude physical touch recognition and display scanout. [Per-run results](webkit-pacing.csv) include frame p95.
-
-| Mode | Move | Gap | Worst | Frames | First | Damage | Unlock |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 3D shadows | Step | 603 → 19 | 718 → 105 | 11 → 46 | 17.5 → 17.5 | — | 801 → 823 |
-| 3D shadows | Rimeglass | 608.5 → 18.5 | 667 → 128 | 30.5 → 68 | 16.5 → 14 | 633 → 564 | 1120 → 1191 |
-| 3D Light | Step | 588.5 → 19 | 810 → 25 | 12 → 46 | 16.5 → 13 | — | 801.5 → 818.5 |
-| 3D Light | Rimeglass | 582 → 18.5 | 719 → 19 | 31.5 → 68 | 17.5 → 15 | 613 → 563 | 1122.5 → 1186.5 |
-| Illustrated | Step | 614.5 → 18.5 | 653 → 19 | 10.5 → 46 | 19 → 13 | — | 795 → 791 |
-| Illustrated | Rimeglass | 615.5 → 18 | 651 → 19 | 30 → 68 | 19 → 12.5 | 656.5 → 563.5 | 1117 → 1155.5 |
-
-Removing the full-screen SVG noise filter addressed the repeatable pause after closing a dialog. A phase now advances at most 34 ms per callback so a delayed frame preserves the motion. There is a tradeoff on slow frames. One shadows run needed 2,553 ms to finish Rimeglass and one Step needed 1,004 ms. The longest gaps on those runs were 128 and 105 ms. The remaining 22 moves had gaps of at most 25 ms. These are short local samples. Hardware phones and sustained thermal load remain untested.
-
-Reproduce from the repository root with the dependencies and WebKit installed. The old HTML is read directly from Git.
+Run both campaigns after installing the browsers as described in [Contributing](../CONTRIBUTING.md).
 
 ```sh
-git show 82483eb3ba42:Skywake-5.html > before.html
-GAME=before.html node tests/dialog-pacing.cjs
-node tests/dialog-pacing.cjs
+node tests/campaign.cjs '{"width":320,"height":568,"config":[0,3,1,13,4,5,6,7],"pace":1,"quality":"lit"}' '{"width":390,"height":844,"config":[0,3,0,13,0,2,7],"pace":0,"quality":"lit","browser":"webkit"}'
 ```
 
-## Animation and regression checks
-
-- Both fixture sequences passed on WebKit in all three modes at 390 × 844 and 3×. The shadows runs also passed for Lantern Pier on Chromium with ANGLE Metal at 1440 × 900 and Rocket Garden on WebKit at 320 × 568. The real-time WebKit shadows replay sampled 28 frames of B falling and 34 of A falling. Both incoming misses showed a dodge.
-- In the controlled test with 16 ms ticks, damage text, HP, bars and foe recoil aligned on the same frame. Claw and Squall landed at 368 ms and Arc chain and Rimeglass at 528 ms after phase start. Travel now depends on distance. Iron wake landed at 672 ms on desktop and 624 ms on the small screen. Heavy hits pause for 48 ms and lethal hits for 66 ms.
-- The motion tests sample 601 poses on each route. Brin, Nix and Kit cleared the nearest other crew position by at least 106 projected units, measured center to center. Drift during consecutive grounded samples was below 0.001 units. Step passed with all eight heroes on both layouts. The same enemy recoiled more than twice as far for 15 damage as for 5. The renderer uses procedural poses, swept projectile contacts and floor collisions for debris. Routes approximate body clearance and can overlap at the edges of a figure or weapon.
-- Intel and Rolls measure at least 44 × 44 CSS pixels on the compact layouts. At 320 × 568 the opening Rocket Garden shortcuts end at y=543. The full action desk, supplies and roll history remain available by scrolling. Guarded inputs, keyboard use, Step cancellation, a mid-animation reload, reduced motion, WebGL loss and absent WebGL passed in both browsers.
-- Twelve automated tests passed, including 120 seeded endings, legacy replay and malformed save rejection. The separate historical comparison matched 74 local saves across formats 1–5. In two live four-floor campaigns, all 212 commands matched the archived engine. Four-player Turn-based on Chromium at 320 × 568 won with 34 handoffs. Three-hero solo Quick play on WebKit at 390 × 844 also won.
-- Browser inputs were automated. Screen-reader use and human judgments of feel remain unverified. The illustrated fallback retains simpler poses than the 3D renderer.
+The mobile viewports emulate touch in Playwright. Physical phones, sustained thermal load, screen readers and human judgments of feel remain unverified. Illustrated uses simpler joint animation. See the [previous revision’s WebKit measurements](https://github.com/fa-hh/skywake/blob/b84491e77a88450b36971844adbc43ac19dd4620/docs/verification.md) for the historical data in [webkit-pacing.csv](webkit-pacing.csv).

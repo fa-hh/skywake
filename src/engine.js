@@ -216,15 +216,21 @@ function encode(data,version){
  for(let i=0;i<json.length;i++)h=Math.imul(h^json.charCodeAt(i),16777619)
  return JSON.stringify({game:'Skywake',version,check:h>>>0,data})
 }
+// Older builds can still open runs that never used the fourth station.
+const firstWideStep=actions=>actions.findIndex(a=>a?.[0]==='step'&&a[1]>=6)
 function pack(s){
- if(s.deckAt!=null)return encode([s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]],5)
+ if(s.deckAt!=null){
+  const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
+  const first=firstWideStep(s.actions)
+  return first<0?encode(data,5):encode([...data,first],6)
+ }
  if(s.format===4)return encode([s.config,s.actions,s.initial,s.legacy,s.focusAt],4)
  return s.format===3?encode([s.config,s.actions,s.initial,s.legacy],3):encode([s.config,s.actions,s.initial],2)
 }
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -234,7 +240,9 @@ function unpack(text){
  const focusAt=o.version>=4?o.data[4]:actions.length
  expect(legacy===-1||int(legacy,actions.length))
  expect((focusAt===-1||int(focusAt,actions.length))&&focusAt>=legacy)
- const marker=o.version===5?o.data[5]:[actions.length,o.version]
+ const first=firstWideStep(actions)
+ expect(o.version===6?first>=0&&o.data[6]===first:first<0)
+ const marker=o.version>=5?o.data[5]:[actions.length,o.version]
  expect(Array.isArray(marker)&&marker.length===2)
  const [at,version]=marker
  expect((at===-1&&version===5||int(at,actions.length)&&int(version,4)&&version>=1)&&at>=focusAt)

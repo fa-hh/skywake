@@ -17,11 +17,11 @@ const {outputFiles}=buildSync({
 const {Scene,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch}=
   new Function('module','require',outputFiles[0].text+'\nreturn module.exports')({exports:{}},require)
 
-const wide={w:1100,h:520,seats:[[105,180],[309,180],[513,180],[105,410],[309,410],[513,410]],
-  spots:[[742,112],[978,112],[860,364]]}
-const tall={w:660,h:642,seats:[[110,337],[330,337],[550,337],[110,543],[330,543],[550,543]],
+const wide={w:1100,h:520,seats:[[84,180],[245,180],[406,180],[84,410],[245,410],[406,410],[567,180],[567,410]],
+  spots:[[775,112],[985,112],[880,364]]}
+const tall={w:660,h:642,seats:[[82.5,337],[247.5,337],[412.5,337],[82.5,543],[247.5,543],[412.5,543],[577.5,337],[577.5,543]],
   spots:[[110,87],[330,87],[550,87]]}
-const lantern={...wide,spots:[[858,109],[858,354]]}
+const lantern={...wide,spots:[[885,109],[885,354]]}
 function checkRoute(plan,crew,id,n,i,to){
   const positions=crew.map(q=>plan.seats[q])
   const p={op:to==null?'strike':'walk',title:to==null?'Strike':'Step',n,i,to}
@@ -61,7 +61,9 @@ test('Brin passes Orris, Nix passes Pip and Kit returns past Una without planted
 })
 
 test('Step takes all eight heroes around a blocked route on both deck layouts',()=>{
-  for(const l of [wide,tall])for(let id=0;id<8;id++)checkRoute(l,[0,1,4,5],id,0,0,2)
+  for(const l of [wide,tall])for(let id=0;id<8;id++){
+    for(const to of [2,6,7])checkRoute(l,[0,1,4,5],id,0,0,to)
+  }
 })
 
 test('a heavy strike pushes the same foe farther and each attack stays within its own berth',()=>{
@@ -82,5 +84,34 @@ test('a heavy strike pushes the same foe farther and each attack stays within it
       }
     }
     assert.equal(new Set(offsets).size,3)
+  }
+})
+
+test('all eight resting rigs fit the rails and finish a strike in their idle pose',()=>{
+  for(let id=0;id<8;id++){
+    const scene=new Scene(),shop=new Workshop(scene),actor=recruit(shop,id)
+    shop.finish()
+    for(const seconds of [0,.5,1.3,2]){
+      const draw=(p,t)=>{
+        stance(actor,V(),V(300,69,100),p,t,seconds*1000,0,false,660)
+        shop.sync()
+        return shop.parts.map(part=>part.node.matrixWorld.toArray())
+      }
+      const rest=draw(undefined,0)
+      for(const {node,shape,glow} of shop.parts){
+        const position=shop.batches.get(shape+Number(glow)).geometry.attributes.position
+        for(let j=0;j<position.count;j++){
+          const x=V().fromBufferAttribute(position,j).applyMatrix4(node.matrixWorld).x
+          assert.ok(Math.abs(x)<82.5,'edge clipping, class '+id)
+        }
+      }
+      for(const op of ['strike','skill','element']){
+        const end=draw({op,element:0,title:op},1)
+        for(let j=0;j<end.length;j++)for(let k=0;k<16;k++){
+          assert.ok(Math.abs(end[j][k]-rest[j][k])<.001,'idle mismatch '+id+' '+op)
+        }
+      }
+    }
+    shop.dispose()
   }
 })

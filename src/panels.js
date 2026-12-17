@@ -76,7 +76,7 @@ function abilityLine(id,p=g.party[recipient]){
 function moveEffect(m,p){
  return m===elements[2]&&trained(p,5,1)?'Arc for 12 if both foes are linked (Overload).':m.desc
 }
-function comparison(id,actions){
+function comparison(id,actions,drop=false){
  const h=g.party[recipient],k=slot(id),old=h.gear[k],alt={...h,gear:h.gear.map((v,i)=>i===k?id:v)}
  const values=p=>{
   const d=crew[p.id],pow=g.force+bonus(p,'pow'),m=elements[affinity(p)]
@@ -87,6 +87,31 @@ function comparison(id,actions){
  const stat=['Strike','Class dmg','Hit bonus','Armor','Trap block','Riposte','Gear dmg','Gear hit']
  const change=(i)=>{const d=b[i]-a[i];return !d?'—':(d>0?'+':'')+d+(i===2||i===7?' pp':'')}
  const tone=i=>a[i]===b[i]?'':b[i]>a[i]?'safeText':'dangerText'
+ // Both the stash and a fresh drop use this same matching-slot calculation.
+ if(drop){
+  const cards=[old,id].map((v,i)=>{
+   const m=elements[elementOf(v)]
+   const description=m?moveEffect(m,h):gearText(v)
+   return `<div class="slotCard" data-item="${v??''}">
+    <small>${i?'Found':who(h)+' wears'}</small>
+    <b>${gear[v]?.name||'Empty slot'}</b>
+    ${m?`<strong>${m.name}</strong>`:''}
+    <span>${v==null?'No bonus':description}</span></div>`
+  }).join('')
+  const fields=stat.map((_,i)=>i).filter(i=>
+   [[0,1,2,6,7],[2,3,4],[0,1,2,5]][k].includes(i)||a[i]!==b[i])
+  const rows=fields.map(i=>{
+   const unit=i===2||i===7?'%':''
+   return `<tr><th scope="row">${stat[i]}</th><td>${a[i]}${unit}</td><td>${b[i]}${unit}</td><td class="${tone(i)}">${change(i)}</td></tr>`
+  }).join('')
+  const ability=k===0?move:old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
+  return `<div class="comparison match" aria-live="polite" aria-atomic="true" data-slot="${k}" data-hero="${recipient}">
+   <div class="twins">${cards}</div>
+   ${ability?`<div class="gainLine">${ability}</div>`:''}
+   <table><thead><tr><th>${who(h)} · Base</th><th>Now</th><th>New</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
+  </div>${actions}
+  <small class="finePrint">${old!=null?gear[old].name+' goes to stash. ':''}${k===0?'Gear skips one round. ':''}Odds cap at 100%.</small>`
+ }
  const diffs=stat.slice(0,6).map((text,i)=>a[i]===b[i]?'':`<b class="${tone(i)}">${text} ${change(i)}</b>`).join('')
  const pin=old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
  const effect=pin?`${pin} · +6 HP on class hit, +1 Focus on Strike kill`:k===0?move:''
@@ -111,11 +136,30 @@ function comparison(id,actions){
 function lootView(){
  const s=g,item=s.loot[0]
  if(!item)return `<section class="event panel">${seal(64)}${label('check','Battle won')}<h1>Gear secured</h1><p>${s.log[0]}</p>${btn('pack','Manage gear '+ico('gem'),'wide')}${btn('continue',fair(s)?s.floor===3?'Ring the bell':'Climb to floor '+(s.floor+2):s.pos===gate?'See ending':'Continue'+ico('arrow'),'gold wide')}</section>`
- const actions=`<div class="row lootActions">${pick('collect',s.party.length,'Stash')}${pick('collect',recipient,'Equip · '+player(g,recipient),'gold')}</div>`
- return `<section class="event panel treasure">
- <div class="prizehead">${itemArt(item.id)}<div>${label('spark',`Battle won · ${s.loot.length} drop${s.loot.length===1?'':'s'} left`)}<h2>${gear[item.id].name}</h2><small>${item.from} · ${slots[slot(item.id)]}</small></div></div>
- ${recipients('recipient')}<div class="decision">${comparison(item.id,actions)}</div>
+ return `<section class="event panel pendingLoot">${itemArt(item.id)}${label('spark','Battle won')}<h1>${gear[item.id].name}</h1>
+ <p>${s.loot.length} drop${s.loot.length===1?'':'s'} left. Compare with any crew member before choosing.</p>
+ ${btn('compareLoot','Compare gear '+ico('gem'),'gold wide')}
  ${focusReceipt(s)}${rolls(s)}</section>`
+}
+function compareLoot(){
+ const s=g,item=s.loot[0]
+ if(!item||s.phase!=='loot'||s.pass)return
+ const actions=`<div class="row lootActions">${pick('collect',s.party.length,'Stash')}${pick('collect',recipient,'Equip · '+player(g,recipient),'gold')}</div>`
+ const title=`Victory · ${s.loot.length} drop${s.loot.length===1?'':'s'} left`
+ const result=comparison(item.id,actions,true)
+ if(modal.open&&modal.querySelector('.treasure')){
+  modal.querySelectorAll('[data-do=recipient]').forEach(key=>{
+   const selected=Number(key.dataset.i)===recipient
+   key.classList.toggle('chosen',selected)
+   key.setAttribute('aria-pressed',String(selected))
+  })
+  modal.querySelector('.decision').innerHTML=result
+  return
+ }
+ pop(title,`<section class="treasure">
+ <div class="prizehead">${itemArt(item.id)}<div><h2>${gear[item.id].name}</h2><small>${slots[slot(item.id)]} · from ${item.from}</small></div></div>
+ ${recipients('recipient')}<div class="decision">${result}</div></section>`)
+ modal.querySelector('[data-do=recipient][aria-pressed=true]').focus({preventScroll:true})
 }
 function packView(){
  const h=g.party[recipient],enabled=dropAllowed(g)

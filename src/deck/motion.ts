@@ -16,17 +16,17 @@ export function reach(p:Phase,id:number) {
 }
 const style=[
   // upper arm, forearm, held angle at rest
-  [-1.22,.91,.61],[-1.28,1.08,1.38],[-.83,.56,.24],[-1.16,.85,.14],
-  [-1.46,1.33,.68],[-.97,1.1,1.14],[-1.03,1.02,0],[-1.21,.96,.53],
+  [-1.22,.91,.61],[-1.28,1.08,1.38],[-1.21,.88,.84],[-1.32,.93,.32],
+  [-1.46,1.24,.82],[-.97,1.1,1.14],[-1.03,1.02,0],[-1.21,.96,.53],
 ]
 
 type Run={road:Course, count:number, phase:number, duration:number}
 function gait(road:Course,u:number,walk:boolean,id:number):Run{
   // Stride length is independent of the distance and direction of the run.
-  const length=walk?48:[98,88,77,82,92,86,86,86][id]
+  const length=walk?68:[111,97,96,98,105,98,98,98][id]
   const count=Math.max(2,Math.ceil(road.length/length))
   const phase=u*count
-  const duration=Math.min(.5,(walk?21:23)*count/Math.max(1,road.length))
+  const duration=Math.min(.5,(walk?22:24)*count/Math.max(1,road.length))
   return {road,count,phase,duration}
 }
 
@@ -34,37 +34,41 @@ function gait(road:Course,u:number,walk:boolean,id:number):Run{
 // the previous and next landing, then solve the two-bone leg to the ankle.
 function footwork(a:Hero,run:Run|undefined,lean:number,bend:number,lift:number){
   const turn=-a.root.rotation.y
-  const bob=run?Math.abs(Math.sin(run.phase*Math.PI)):0
-  a.hip.position.set(lean*5,42-bend*11-3*bob+lift,0)
+  const bob=run?Math.sin(run.phase*Math.PI)**2:0
+  a.hip.position.set(lean*4,55-bend*11-3*bob+lift,0)
   for(const [index,s] of sides.entries()){
     const {boot,thigh,shin,knee}=a.legs[index]
     let up=0
-    boot.position.set(s*17,6+lift,s*5)
+    // Feet hold their world heading as the chest winds up and recovers.
+    const rest=V(s*15,0,s*4).applyAxisAngle(V(0,1,0),.34)
+    boot.position.copy(rest).applyAxisAngle(V(0,1,0),turn)
+    boot.position.y=6+lift
     if(run){
       const {road,count,phase,duration}=run
       const k=Math.floor((phase-index)/2)*2+index
       const start=Math.max(0,k),end=Math.min(count,k+2)
       const u=span(phase,k<0?0:start+duration,k+2>count?count:end-duration)
-      const anchor=road.at(start/count).lerp(road.at(end/count),u)
+      const swing=ease(u,0,1)
+      const anchor=road.at(start/count).lerp(road.at(end/count),swing)
       // During the airborne swing pull the heel under the hip. The support
       // foot stays pinned through both travel and direction changes.
       const offset=anchor.sub(a.root.position)
-      up=18*Math.sin(Math.PI*u)
-      offset.multiplyScalar(1-.7*up/18)
-      offset.add(V(s*17,0,s*5).applyAxisAngle(V(0,1,0),.34))
+      up=16*Math.sin(Math.PI*swing)
+      offset.multiplyScalar(1-.95*ease(up,0,10))
+      offset.add(rest)
       offset.applyAxisAngle(V(0,1,0),turn)
       boot.position.set(offset.x,6+up+lift,offset.z)
     }
-    boot.rotation.set(-up*.017,s*.15,0)
+    boot.rotation.set(-up*.017,s*.13+.34+turn,0)
     const hip=V(s*12,0,0).add(a.hip.position)
     const ankle=boot.position.clone().add(V(0,6,-2))
     const line=ankle.clone().sub(hip)
-    const height=Math.sqrt(Math.max(0,19*19-line.lengthSq()/4))
+    const height=Math.sqrt(Math.max(0,25*25-line.lengthSq()/4))
     const pole=V(s*.28,0,1)
     if(line.lengthSq()>0)pole.addScaledVector(line,-pole.dot(line)/line.lengthSq()).normalize()
     knee.position.lerpVectors(hip,ankle,.5).addScaledVector(pole,height)
-    link(thigh,hip,knee.position,9)
-    link(shin,knee.position,ankle,8)
+    link(thigh,hip,knee.position,8)
+    link(shin,knee.position,ankle,7)
   }
 }
 
@@ -90,8 +94,10 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
     const direction=road.at(travel+.06).sub(road.at(travel-.06))
     const weight=ease(t,0,.14)-ease(t,.86,1)
     const swing=Math.sin(run.phase*Math.PI)*weight
-    twist+=(Math.atan2(direction.x,direction.z)-.34)*weight
-    lean=(push?-.44:.26)*weight
+    // A backward step keeps the face toward the opponent. A bounded
+    // yaw also avoids wrapping through 360° on a change of heading.
+    twist+=(Math.atan2(direction.x,Math.abs(direction.z)+1)*.71-.34)*weight
+    lean+=(push?-.36:.21)*weight
     bend=.4*hump(t,.71,.99)
     upper+=swing*.61
     off+=swing*.67
@@ -103,17 +109,19 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
     const u=retreat?1-span(t,.59,.97):span(t,.06,end)
     // Keep speed almost constant along the path. Ease just the launch and
     // braking portions instead of concentrating travel into the middle.
-    const charge=u-Math.sin(2*Math.PI*u)*.086
+    const ramp=.16
+    const edgeSpeed=(x:number)=>x*x/(2*ramp)
+    const charge=u<ramp?edgeSpeed(u)/(1-ramp):u>1-ramp?1-edgeSpeed(1-u)/(1-ramp):(u-ramp/2)/(1-ramp)
     run=gait(road,charge,false,id)
     root.position.copy(road.at(charge))
     const pump=Math.sin(run.phase*Math.PI)
     const attack=ease(t,.32,.5)-ease(t,.57,.79)
-    const prep=hump(t,.14,.475)
-    const moving=hump(t,.055,end)+hump(t,.59,.98)
-    lean=(retreat?-.19:.26)*moving+.44*attack-.27*prep
+    const prep=ease(t,.13,.33)-ease(t,.33,.495)
+    const moving=hump(t,.055,end)**2+hump(t,.59,.98)**2
+    lean+=(retreat?-.16:.22)*moving+.37*attack-.21*prep
     twist-=.18*attack
-    upper+=.52*pump+.96*attack
-    off-=.49*pump
+    upper+=.38*pump+.90*attack
+    off-=.38*pump
     lower-=.54*attack
     bend=.3*moving+.44*hump(t,.41,.61)
     angle+=edge?.8*attack:.18*attack
@@ -133,15 +141,15 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
         bend+=.48*attack
       }else{
         const cleave=ease(t,.39,.514)-ease(t,.57,.74)
-        upper+=2.6*prep+.25*attack
-        angle+=1.8*prep-.78*cleave-.53*recovery
+        upper+=2.05*prep+.25*attack
+        angle+=1.56*prep-.57*cleave-.24*recovery
         twist+=.68*prep-.36*cleave
       }
     }else if(id===2){
       const cross=skill?hump(t,.47,.68):0
       bend+=.43*prep
       upper+=.62*prep+.5*attack
-      angle-=.58*prep+.32*attack+.95*cross
+      angle-=.58*prep+.92*attack+.95*cross
       twist+=.72*prep-1.6*cross
       off+=2.84*cross
       other-=2.7*cross
@@ -150,7 +158,7 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
       const hook=ease(t,.38,.5)-ease(t,.55,.69)
       const vault=hump(t,.25,.465)
       rise=(skill?29:9)*vault
-      if(skill)twist+=Math.PI*2*ease(t,.21,.485)
+      if(skill)twist+=1.82*(ease(t,.21,.445)-ease(t,.445,.69))
       else twist-=.51*prep
       upper+=1.2*hook-1.43*prep
       angle-=1.52*prep+.56*hook
@@ -224,6 +232,19 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
       bend=.45*drive
     }
   }
+  // Follow through after contact, then settle the wrist and shoulders
+  // together. The final pose matches idle even on the last rendered frame.
+  if(p&&!walk&&!parry){
+    const settle=spring((t-.515)*1.12,18,8)*(1-ease(t,.78,1))
+    angle-=.16*settle
+    lower+=.12*settle
+    lean+=.065*settle
+  }
+  // Carry long weapons upright between actions. The release blends into
+  // the strike pose before contact, including when a hero stands at the rail.
+  const carry=p&&!walk?1-ease(t,0,.24)+ease(t,.68,1):1
+  angle+=carry*[.78,.09,.43,.65,.26,.45,.82,.79][id]
+  upper-=carry*[.11,.1,.09,.12,.08,.23,.39,.19][id]
   root.rotation.y=twist
   if(down){bend=1.6;lean=.74}
   root.position.x-=hit*15
@@ -232,14 +253,14 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   footwork(a,run,lean,bend,rise)
   a.chest.rotation.set(breath,-.13*load,-lean)
   a.head.rotation.set(-.14+breath-hit*.28,.14+load*.25,lean*.41-hit*.18)
-  const lag=p?spring((t-.52)*.85,17,5):0
+  const lag=p?spring((t-.52)*.85,17,5)*(1-ease(t,.78,1)):0
   a.cape.rotation.set(.24+(run?.28*Math.abs(Math.sin(run.phase*Math.PI)):0)+.48*load+hit*.33+lag*.3,-.32+breath*2,.15*recovery+lag*.22)
   a.tail.rotation.set(0,.35+breath*3+drive*.48,-.1+breath*4+load*.71)
   for(const [i,s] of sides.entries()){
     const arm=arms[i], u=i?upper:off, l=i?lower:second
     arm.shoulder.rotation.set(0,-s*.15,s*(u+breath+hit*.63))
     arm.elbow.rotation.set(0,-s*.29,s*l)
-    arm.tool.rotation.y=(!i&&id===0&&skill)?-drive*1.41:0
+    arm.tool.rotation.y=i?(id===6?.84:0)*carry:id===0&&skill?-drive*1.41:0
     arm.tool.rotation.z=(i?angle:other)-s*(u+l)
   }
 }

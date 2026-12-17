@@ -34,6 +34,7 @@ export function ship(w:Workshop,l:Layout){
   const rings=l.seats.map(pos=>{
     const v=deckPoint(pos,l)
     const base=joint(deck,v.x,0,v.z)
+    base.scale.x=.84
     m(base,'barrel',0x855536,0,-2,0,84,5,65)
     m(base,'barrel',0x162638,0,.1,0,81,3,62)
     m(base,'ring',0x69808a,0,2,0,75,56,40).rotation.x=-Math.PI/2
@@ -44,7 +45,7 @@ export function ship(w:Workshop,l:Layout){
   })
   if(l.seats.length){
     const span=l.seats[1][0]-l.seats[0][0]
-    for(let i=0;i<=3;i++){
+    for(let i=0;i<=l.seats.length/2;i++){
       const x=l.seats[0][0]+(i-.5)*span-l.w/2
       m(deck,'box',0x10162a,x,-2,far+depth/2,10,6,depth)
       m(deck,'box',trim,x,1,far+depth/2,3,2,depth)

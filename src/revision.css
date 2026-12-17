@@ -210,3 +210,52 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
  .deckKeys button{font-size:13px}
  .deckKeys small{letter-spacing:-.3px;font-size:11px}
 }
+
+/* A pending drop is never spent by opening, switching heroes or dismissing. */
+.pendingLoot .relic{width:88px}
+dialog:has(.treasure){width:min(602px,96vw);max-height:96svh;padding:16px;border-color:#deb56e}
+dialog:has(.treasure) .modalhead{margin-bottom:10px;padding-bottom:7px}
+dialog:has(.treasure) .modalhead h2{color:var(--gold);font-size:20px}
+dialog .treasure{display:grid;grid-template-columns:minmax(0,1fr);margin:0;padding:0;gap:12px}
+.treasure .prizehead{padding:9px 14px}
+.treasure .prizehead .relic{width:48px}
+.treasure .prizehead h2{margin:0;font-size:23px}
+.treasure .recipients button{min-height:46px}
+.treasure .match .slotCard{display:flex;flex-direction:column;align-items:start;gap:3px}
+.slotCard strong{font-size:14px;color:#c3e3ed}
+.slotCard span{font-size:14px;line-height:1.28;color:#cfdee6}
+.match .gainLine{margin:0;padding:5px 8px;border-radius:5px;background:#1a3b4a}
+.match table{width:100%;font-size:15px}
+.match th,.match td{padding:4px 7px}
+.treasure .finePrint{font-size:13px;line-height:1.3}
+.treasure .lootActions{position:sticky;bottom:-1px;padding:5px 0;background:#0d2435;margin:6px 0}
+@media(max-width:600px),(max-height:660px){
+ dialog:has(.treasure){padding:9px;max-height:98svh}
+ dialog:has(.treasure) .modalhead{padding:0 0 3px;margin:0 0 6px}
+ dialog:has(.treasure) .modalhead h2{font-size:16px}
+ dialog:has(.treasure) .modalhead button{height:44px;width:44px}
+ dialog .treasure{gap:6px}
+ .treasure .prizehead{padding:4px 8px}
+ .treasure .prizehead .relic{width:36px}
+ .treasure .prizehead h2{font-size:18px}
+ .treasure .prizehead small{font-size:12px}
+ .treasure .recipients button{font-size:13px;padding:3px;min-height:44px}
+ .treasure .recipients .portrait{width:24px}
+ .treasure .match{gap:5px}
+ .treasure .match .slotCard{padding:6px;gap:2px;line-height:1.16}
+ .slotCard span,.slotCard strong,.treasure .finePrint{font-size:12px}
+ .match table,.match .gainLine{font-size:13px}
+ .match th,.match td{padding:2px 3px}
+ .treasure .lootActions{margin:0;gap:6px}
+}
+
+dialog:has(.treasure){max-width:96vw}
+@media(max-height:650px){
+ .treasure .recipients button{flex-direction:row;padding-inline:0}
+ .treasure .recipients .portrait{display:none}
+ .treasure .match .slotCard{gap:1px;padding:4px 6px}
+ .treasure .match .slotCard span{line-height:1.2}
+ .treasure .finePrint{font-size:12px}
+ .match th,.match td{padding:1px 3px}
+ .treasure .match .gainLine{padding:4px 6px}
+}

@@ -1,14 +1,14 @@
-// Each stage has its own projection. The six playable seats and actor indices
+// Each stage has its own projection. The eight playable seats and actor indices
 // are the same in both. The rig holds its projection through a complete swing.
 const pocket=matchMedia('(max-width: 600px)')
 const deckPlans={
- wide:{w:1100,h:520,k:.666,scale:1,span:204,left:105,top:180,pitch:230,
-  foes:[[],[[858,221]],[[858,109],[858,354]],[[742,112],[978,112],[860,364]]]},
- tall:{w:660,h:642,k:.678,scale:.88,span:220,left:110,top:337,pitch:206,
+ wide:{w:1100,h:520,k:.666,scale:1,span:161,left:84,top:180,pitch:230,
+  foes:[[],[[885,221]],[[885,109],[885,354]],[[775,112],[985,112],[880,364]]]},
+ tall:{w:660,h:642,k:.678,scale:.88,span:165,left:82.5,top:337,pitch:206,
   foes:[[],[[330,87]],[[165,87],[495,87]],[[110,87],[330,87],[550,87]]]}
 }
 for(const plan of Object.values(deckPlans)){
- plan.seats=Array.from({length:6},(_,q)=>[plan.left+q%3*plan.span,plan.top+(q>2?plan.pitch:0)])
+ plan.seats=Array.from({length:berths.length},(_,q)=>[plan.left+station(q)*plan.span,plan.top+depthOf(q)*plan.pitch])
 }
 const unitInset=[10,0,6,6,10,5,18,8]
 const unitTransform=(x,y,k)=>`translate(${x-200*k} ${y-276*k}) scale(${k})`
@@ -17,13 +17,13 @@ const threatGlyph=v=>v.kind==='trap'?'!':letters[v.i]
 const rectPlate=(x,y,w,h,fill,edge='none',radius=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${edge}" stroke-width="2" rx="${radius}"/>`
 function gangway(s,plan){
  const f=s.battle,tall=plan===deckPlans.tall,half=plan.span/2-5,base=plan.h-42
- const rails=seq(3,i=>{
+ const rails=seq(stations.length,i=>{
   const c=stations[i].shade,top=tall?172:78
-  return group(plan.seats[i][0],0,1,
+  return group(plan.seats[seatRows[0][i]][0],0,1,
    rectPlate(-half,top,2*half,base-top,'#0e2031ba','#a07f55',11)+
    seq(10,j=>P(`M${-half+3} ${top+8+(base-top-12)*j/10}h${2*half-6}`,'none','#edc38e2e',2))+
    rectPlate(-half,base,2*half,40,'#112235','#a77c49')+
-   sign(0,base+29,stations[i].name.toUpperCase(),c,tall?27:23)+seq(2,j=>C((j?1:-1)*(half-12),base+20,3,'#ecb45c')))
+   sign(0,base+29,stations[i].name.toUpperCase(),c,tall?26:21)+seq(2,j=>C((j?1:-1)*(half-12),base+20,3,'#ecb45c')))
  })
  const seats=plan.seats.map(([x,y],q)=>{
   const j=f.seats.indexOf(q),on=j===s.turn,c=on?'#74ffef':'#8faeb8'
@@ -40,14 +40,14 @@ function nameplates(s,plan){
   const j=f.seats.indexOf(q),h=s.party[j],on=j===s.turn
   const danger=risksAt(f,q).map(threatGlyph).join(''),half=plan.span/2-6
   const badge=danger?Math.max(33,danger.length*(tall?17:14)+12):0
-  const c=on?'#91fff3':'#fff0cc',name=h?who(h):'Open',fs=tall?26:21
-  const num=q<3?'1':'2'
+  const c=on?'#91fff3':'#fff0cc',name=h?who(h):'Open',fs=tall?25:21
+  const num=depthOf(q)+1
   const label=tall&&h?`<tspan>${name} </tspan><tspan fill="#ffb38d" font-size="21">♥</tspan><tspan fill="#92f3dc" data-hp="hero${j}">${h.hp}</tspan>`:name+(f.rip[j]?' ↩':'')
   return group(x,y+17,1,
    rectPlate(-half,0,half*2,38,on?'#104440':'#081c2c',on?c:'#526b78')+
    sign(-half+16,27,num,'#ffc678',fs-2)+
-   sign(12-badge/2,27,label,c,fs,`data-caption="${q}"`)+
-   (danger?group(half-badge/2-3,19,1,rectPlate(-badge/2,-16,badge,32,'#923021','#ffb177')+
+   sign(11,27,label,c,fs,`data-caption="${q}"`)+
+   (danger?group(half-badge/2,-30,1,rectPlate(-badge/2,-16,badge,32,'#923021','#ffb177')+
     sign(0,9,danger,'#fff5d5',fs,`data-warning="${q}"`)):''),`data-plate="${q}"`)
  }).join('')
 }
@@ -59,17 +59,41 @@ function berthControls(s,plan){
   return pick('planStep',q,'','emptySeat',`style="left:${100*x/plan.w}%;top:${100*(y-62)/plan.h}%;width:${100*(plan.span-20)/plan.w}%;height:${100*131/plan.h}%" aria-label="Preview Step to ${seatName(q)}"`)
  }).join('')
 }
+function smoothStep(t,a,b){
+ const u=between(t,a,b)
+ return u*u*(3-2*u)
+}
+// Keep each illustrated boot at its last landing until its swing starts.
+// Solve the thigh transform from the foot rather than rotating a fixed foot
+// through the boards. The inverse scale preserves the shape of the boot.
+function soles(parts,knee,step,road,travel=0,scale=1){
+ const count=road?Math.max(2,Math.ceil(road.projected/65)):0
+ const phase=travel*count
+ for(const i of [-1,1]){
+  const hipX=i*12,hipY=-68+knee
+  let dx=i*12,dy=-30-hipY
+  if(road){
+   const side=i===1?1:0
+   const j=Math.floor((phase-side)/2)*2+side
+   const a=Math.max(0,j),b=Math.min(count,j+2)
+   const u=smoothStep(phase,j<0?0:a+.22,j+2>count?count:b-.22)
+   const foot=road.delta((a+(b-a)*u)/count),root=road.delta(travel)
+   const lift=Math.sin(u*Math.PI),pull=1-lift*.82
+   dx+=(foot[0]-root[0])*pull/scale
+   dy+=(foot[1]-root[1])*pull/scale-14*lift
+  }else dx+=i*step*.25
+  const angle=-Math.atan2(dx,dy)*180/Math.PI
+  const stretch=Math.max(.4,Math.hypot(dx,dy)/26)
+  parts['leg'+i].setAttribute('transform',tr(hipX,hipY,angle)+' scale(1 '+stretch+')')
+  parts['boot'+i].setAttribute('transform','translate(0 26) scale(1 '+1/stretch+') rotate('+(-angle)+')')
+ }
+}
 function walkFrame(r,o,t){
  const [x,y]=r.plan.seats[o.from],[u,b]=r.plan.seats[o.to],a=r.actors[o.n],k=r.scale
- const p=between(t,.1,.91),v=p*p*(3-2*p),h=wave(t,.08,.91),sway=Math.sin(p*Math.PI*4)
- const [dx,dy]=o.road.delta(v),left=u<x?-1:1,ax=x+dx,ay=y+dy-Math.abs(sway)*8
+ const v=smoothStep(t,.05,.95),h=wave(t,.05,.95)**2,sway=Math.sin(v*Math.ceil(o.road.projected/65)*Math.PI)
+ const [dx,dy]=o.road.delta(v),left=u<x?-1:1,ax=x+dx,ay=y+dy
  a.node.setAttribute('transform',unitTransform(ax-unitInset[a.id],ay,k))
- pose(a.parts,a.id,{lean:4+14*left*h,head:-9*left*h,knee:9*wave(t,0,.24)+9*wave(t,.76,1),step:sway*27,arm:46+sway*34,off:115-sway*46,flow:24*h})
- for(let i of [-1,1]){
-  const knee=i*sway,part=a.parts['leg'+i]
-  part.setAttribute('transform',tr(i*14,-57-15*Math.max(knee,0),-i*25-knee*40))
-  a.parts['boot'+i].setAttribute('transform',tr(0,26,i*25+knee*46))
- }
+ pose(a.parts,a.id,{lean:3+12*left*h,head:-9*left*h,knee:4*sway*sway,arm:53+sway*25,off:116-sway*24,flow:24*h,road:o.road,travel:v,scale:k})
  const c=jewels[a.id]
  r.fx.innerHTML=seq(9,i=>{
   const [dx,dy]=o.road.delta(i/8)
@@ -158,7 +182,7 @@ function showIntel(){
 function stepInfo(s,q){
  const f=s.battle,h=hero(s),d=stations[station(q)]
  const threats=risksAt(f,q)
- return `<strong>${seatName(q)}</strong><small>${d.perk} · ${station(q)===0?'Cover 2':'No cover'}</small><small class="${threats.length?'dangerText':'safeText'}">${threats.map(v=>`${threatGlyph(v)} ${v.name} ${v.chance}% · ${projectedHarm(s,v,s.turn,q,v===f.line.find(a=>a.kind==='foe'&&!inactive(f,a))?f.cover:0)} dmg`).join(' · ')||'Outside all announced attacks'}</small>`
+ return `<strong>${seatName(q)}</strong><small>${d.perk} · ${station(q)===0?'All hits':station(q)===3?'Traps only':'No cover'}</small><small class="${threats.length?'dangerText':'safeText'}">${threats.map(v=>`${threatGlyph(v)} ${v.name} ${v.chance}% · ${projectedHarm(s,v,s.turn,q,v===f.line.find(a=>a.kind==='foe'&&!inactive(f,a))?f.cover:0)} dmg`).join(' · ')||'Outside all announced attacks'}</small>`
 }
 function planStep(q){
  const h=hero(g),f=g.battle,here=f.seats[g.turn],to=openSeats(f)

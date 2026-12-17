@@ -2,9 +2,17 @@
 const stations=[
  {name:'Helm',perk:'−2 incoming',shade:'#80ebe0'},
  {name:'Rigging',perk:'+10 pp hit',shade:'#b8c5ff'},
- {name:'Prow',perk:'+2 damage',shade:'#ffbd7f'}
+ {name:'Prow',perk:'+2 damage',shade:'#ffbd7f'},
+ {name:'Hold',perk:'−4 trap damage',shade:'#b8ee93'}
 ]
-const station=q=>q%3,seatName=q=>`${stations[station(q)].name} ${q<3?1:2}`
+// Append the new IDs instead of renumbering historical Step commands.
+// Pushes prefer the original six in their original order. With at most
+// four crew, a push always has an old vacancy outside its source station.
+const seatRows=[[0,1,2,6],[3,4,5,7]]
+const berths=seatRows.flat()
+const station=q=>berths.indexOf(q)%stations.length
+const depthOf=q=>seatRows[0].includes(q)?0:1
+const seatName=q=>`${stations[station(q)].name} ${depthOf(q)+1}`
 const drills=[
  [['Watchkeeper','Step beside an ally to intercept their next Claw this round.'],['Bulwark','Add 3 protection to a Block while the crew still has guard.']],
  [['Warm lantern','After a Step, heal yourself and any standing ally at your station by up to 4 HP.'],['Clear sight','A successful Aim adds another 4 damage against its target.']],
@@ -87,8 +95,8 @@ function schedule(s){
 const threatens=(v,q)=>v.all||(v.area?station(v.seat)===station(q):v.seat===q)
 const inactive=(f,v)=>v.kind==='trap'?f.cut:!!v.cancel||!alive(f.foes[v.i])
 const risksAt=(f,q)=>f.line.filter(v=>v.kind!=='hero'&&!inactive(f,v)&&threatens(v,q))
-const openSeats=f=>[0,1,2,3,4,5].filter(n=>!f.seats.includes(n))
-const paired=q=>(q+3)%6
+const openSeats=f=>berths.filter(n=>!f.seats.includes(n))
+const paired=q=>seatRows[1-depthOf(q)][station(q)]
 const trapLive=f=>!f.cut&&f.line.some(x=>x.kind==='trap')
 const linked=(f,e)=>e.link>=f.round
 function cancelFoe(s){
@@ -240,7 +248,7 @@ function deckPrimary(s,op,n){
 }
 function projectedHarm(s,v,j,q=s.battle.seats[j],shield=s.battle.cover){
  const f=s.battle,p=s.party[j]
- return Math.max(0,v.raw-bonus(p,'def')-(station(q)===0?2:0)-(v.kind==='trap'?bonus(p,'trap'):shield)-(f.anchor[j]?3:0))
+ return Math.max(0,v.raw-bonus(p,'def')-(station(q)===0?2:0)-(v.kind==='trap'?bonus(p,'trap')+(station(q)===3?4:0):shield)-(f.anchor[j]?3:0))
 }
 function intentTargets(s,v,escort=s.battle.escort){
  const f=s.battle
@@ -282,7 +290,7 @@ const {list:hitList,intercepted}=intentTargets(s,v)
    tell(s,`Reaction · ${who(p)} returned ${power} to ${letters[v.i]}.`)
   }
   if(v.move===1&&d&&!f.anchor[j]){
-   const open=openSeats(f).find(q=>station(q)!==station(v.seat))
+   const open=openSeats(f).sort((a,b)=>a-b).find(q=>station(q)!==station(v.seat))
    if(open!=null)stepTo(s,j,open,'Squall')
   }
  }
@@ -369,7 +377,7 @@ function deckAction(s,op,n,len){
  if(['step','aim','riposte','snip'].includes(op)){
   expect(!f.side&&!s.used)
   if(op==='step'){
-   expect(len===2&&int(n,5)&&openSeats(f).includes(n))
+   expect(len===2&&openSeats(f).includes(n))
    onStep(s,n)
   }else{
    expect(len===1)

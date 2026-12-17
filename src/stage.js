@@ -47,16 +47,16 @@ function battlefield(s){
   svg(`0 0 ${w} ${h}`,badges+(deck(s)?nameplates(s,plan)+deckLabels(s,plan):'')+'<g data-impact></g>','plates')
  return `<div class="field" data-stage="${view}">${art}${deck(s)?berthControls(s,plan):''}${f.foes.map((e,i)=>{
   const [x,y]=spots[i]
-  return pick('target',i,'','aimpoint',`style="left:${100*x/w}%;top:${100*y/h}%;width:${22000*scale/w}%;height:${17600*scale/h}%" aria-label="Target ${letters[i]} ${e.name}, ${e.hp} HP" aria-pressed="${i===f.target}" ${s.waiting||!alive(e)?'disabled':''}`)
+  return pick('target',i,'','aimpoint',`style="left:${100*x/w}%;top:${100*y/h}%;width:${21000*scale/w}%;height:${17600*scale/h}%" aria-label="Target ${letters[i]} ${e.name}, ${e.hp} HP" aria-pressed="${i===f.target}" ${s.waiting||!alive(e)?'disabled':''}`)
  }).join('')}</div>`
 }
 function deckLabels(s,plan){
  const f=s.battle,half=plan.span/2-5,tall=plan===deckPlans.tall
  return '<g class="brassLabels">'+plan.seats.map(([x,y],q)=>{
   const j=f.seats.indexOf(q)
-  const mark=j<0?group(0,-54,1,C(0,0,34,'#0a2836cc','#8fd6cb',2)+P('M-16 0H16M0 -16V16','none','#adfff4',5)):f.anchor[j]?ward(-67,-36,.37,'#92f3ff'):''
-  return group(x,y-5,1,mark,j<0?'class="vacantPin"':'')+(q>2?'':group(x,plan.h-42,1,rectPlate(-half,0,half*2,40,'#102133','#a77c49')+
-    sign(0,29,stations[q].name.toUpperCase(),stations[q].shade,tall?27:23)))
+  const mark=j<0?group(0,-54,1,C(0,0,34,'#0a2836cc','#8fd6cb',2)+P('M-16 0H16M0 -16V16','none','#adfff4',5)):f.anchor[j]?ward(-53,-36,.33,'#92f3ff'):''
+  return group(x,y-5,1,mark,j<0?'class="vacantPin"':'')+(depthOf(q)?'':group(x,plan.h-42,1,rectPlate(-half,0,half*2,40,'#102133','#a77c49')+
+    sign(0,29,stations[station(q)].name.toUpperCase(),stations[station(q)].shade,tall?26:21)))
  }).join('')+'</g>'
 }
 function stageRig(){
@@ -125,10 +125,9 @@ function paintPhase(r,o,t){
   const melee=id===0||id===2||id===4||o.op==='return',cut=skill&&id===2?wave(t,.47,.77):0
   let q={lean:4-19*load+16*strike,head:8*load-9*strike,knee:load*12,flow:leap*20-load*10,arm:54-123*load-66*strike,elbow:-20-64*load,wrist:-48-77*load+64*wave(t,.32,.72),off:112+strike*51,step:leap*13}
   if(melee){
-   const travel=between(t,.06,.421)-between(t,.59,.97)
+   const travel=smoothStep(t,.055,.44)-smoothStep(t,.585,.99)
    const [dx,dy]=o.road.delta(travel)
-   q.step=27*Math.sin(travel*8*Math.PI)
-   q.x=dx/r.scale;q.y=dy/r.scale-Math.abs(q.step)*.25
+   Object.assign(q,{road:o.road,travel,scale:r.scale,x:dx/r.scale,y:dy/r.scale})
    if(skill&&id===0){
     Object.assign(q,{arm:53-40*strike,elbow:-20-33*strike,knee:load*14+strike*8})
     art=ward(x+q.x*r.scale+91,a+q.y*r.scale,1.21*leap,c)
@@ -162,6 +161,9 @@ function paintPhase(r,o,t){
     if(id===6&&skill)art+=runes(X,Y,leap,c,180*t)
    }
   }
+  const relax=smoothStep(t,.77,1)
+  const rest={lean:3,head:0,knee:0,flow:0,arm:53,elbow:-20,wrist:restGrip[id],off:116,step:0}
+  for(const key in rest)q[key]+=(rest[key]-q[key])*relax
   pose(parts,id,q)
   if(o.ok)art+=show(o.i,o.dmg,c)
  }
