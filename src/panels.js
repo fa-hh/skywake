@@ -76,62 +76,93 @@ function abilityLine(id,p=g.party[recipient]){
 function moveEffect(m,p){
  return m===elements[2]&&trained(p,5,1)?'Arc for 12 if both foes are linked (Overload).':m.desc
 }
+function compareCrew(){
+ const rows=crew.map((d,i)=>{
+  const p=profiles[i],chosen=setup.crew.indexOf(i)
+  return `<tr class="${chosen>=0?'picked':''}"><th scope="row">${d.name} ${chosen<0?'':'✓'}<small>${d.job}</small></th>
+   <td>${d.hp}</td><td>${d.atk} · ${p.strike}%</td><td>${d.power} · ${p.skill}%</td><td>${p.armor} / ${p.trap}</td></tr>`
+ }).join('')
+ pop('Class comparison',`<div class="comparison rosterTable">
+ <small>Strike and Class show base damage · hit chance. Guard shows damage stopped per foe hit / trap hit.</small>
+ <table><thead><tr><th>Hero</th><th>HP</th><th>Strike</th><th>Class</th><th>Guard</th></tr></thead><tbody>${rows}</tbody></table>
+ <small>✓ Recruited · Close to change the party.</small></div>`)
+}
+// Class sheets and matching-slot comparisons read the same ratings as a roll.
+const ratingNames={
+ strike:'Strike dmg',strikeHit:'Strike hit',skill:'Class dmg',skillHit:'Class hit',
+ element:'Gear dmg',elementHit:'Gear hit',armor:'Foe guard',trap:'Trap guard',riposte:'Riposte'
+}
+const points=k=>k.endsWith('Hit')
+const showStat=(r,k)=>k.startsWith('element')&&!r.element?'—':r[k]+(points(k)?'%':'')
+const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'—'
+function classNote(s,h){
+ const p=profile(s,h)
+ return s.classRules?`<b>${p.name}</b> · ${p.text}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
+}
+function studyNote(h,weapon=affinity(h)){
+ if(h.path==null)return 'Choose research after your first beacon or floor.'
+ const [name,desc]=learned(h)
+ if(trained(h,5,1)){
+  const changed=weapon!==affinity(h)
+  return `<b>${name}</b> · ${weapon===2?changed?'Equipping activates +6 arc damage.':'Active · +6 arc damage.':changed?'Equipping disables the +6 arc.':'Needs Stormwire for +6 arc damage.'}`
+ }
+ return `<b>${name}</b> · ${desc}`
+}
+function statRow(k,cells){
+ return `<tr data-stat="${k}"><th scope="row">${ratingNames[k]}</th>${cells.join('')}</tr>`
+}
+function statDiff(k,a,b){
+ const n=b[k]-a[k]
+ return `<td class="${!n?'':n>0?'safeText':'dangerText'}">${signed(n)}${n&&points(k)?' pp':''}</td>`
+}
+const oddsNote='Before target effects · 100% cap · pp = percentage points.'
+function crewSheet(h){
+ const d=crew[h.id],r=ratings(g,h),m=elements[affinity(h)]
+ // Retain the weapon type, but subtract its individual item bonuses.
+ const bare=ratings({force:0,classRules:g.classRules},{...h,gear:[m?9+affinity(h):null,null,null]})
+ const rows=Object.keys(ratingNames).filter(k=>!k.startsWith('element')||m).map(k=>
+  statRow(k,[`<td>${showStat(bare,k)}</td>`,statDiff(k,bare,r),`<td>${showStat(r,k)}</td>`])).join('')
+ const paths=deck(g)&&!g.waiting&&h===hero(g)?`<div class="liveRatings"><b>Target ${letters[g.battle.target]} · ${current(g).name}</b>
+  ${['strike','skill',...(m?['element']:[])].map((op,i)=>{
+   const a=deckPreview(g,op)
+   return `<span>${['Strike',d.skill,m?.name][i]} <strong>${a.dmg} dmg · ${a.chance}%</strong></span>`
+  }).join('')}</div>`:''
+ return `<details class="crewSheet" ${g.bag.length&&!g.battle?'':'open'}>
+ <summary>${who(h)} · ${d.job} <span>${h.hp}/${cap(g,h)} HP</span></summary>
+ <div class="comparison dossier">
+ <div class="classNotes"><small>${classNote(g,h)}</small><small><b>${d.skill}</b> · ${skillText(h.id)}. Costs 2 Focus.</small>
+ <small>${studyNote(h)}</small></div>
+ ${paths}
+ <table><thead><tr><th>Rating</th><th>Base</th><th>Boost</th><th>Now</th></tr></thead><tbody>${rows}</tbody></table>
+ <small>Base includes the equipped move${m?' ('+m.name+')':''}. Boost includes equipment and crew upgrades. Guard reduces damage per hit.</small>
+ <div class="sources">${h.gear.filter(v=>v!=null&&v<9).map(v=>`<small><b>${gear[v].name}</b> · ${gearText(v)}</small>`).join('')}
+ ${g.force||g.armor?`<small>Voyage · +${g.force} damage · +${g.armor*4} max HP</small>`:''}</div>
+ <small>${oddsNote} Research applies when its condition is met.</small>
+ </div></details>`
+}
 function comparison(id,actions,drop=false){
  const h=g.party[recipient],k=slot(id),old=h.gear[k],alt={...h,gear:h.gear.map((v,i)=>i===k?id:v)}
- const values=p=>{
-  const d=crew[p.id],pow=g.force+bonus(p,'pow'),m=elements[affinity(p)]
-  return [d.atk+pow,d.power+pow+bonus(p,'skill'),bonus(p,'acc'),bonus(p,'def'),bonus(p,'trap'),5+bonus(p,'rip'),m?m.base+pow:0,m?m.chance+bonus(p,'acc'):0]
- }
- const a=values(h),b=values(alt),before=elements[affinity(h)],after=elements[affinity(alt)]
+ const a=ratings(g,h),b=ratings(g,alt),before=elements[affinity(h)],after=elements[affinity(alt)]
  const move=before===after?after?'Keep '+after.name:'No weapon move':`${before?'Lose '+before.name+' · ':''}Gain ${after.name}`
- const stat=['Strike','Class dmg','Hit bonus','Armor','Trap block','Riposte','Gear dmg','Gear hit']
- const change=(i)=>{const d=b[i]-a[i];return !d?'—':(d>0?'+':'')+d+(i===2||i===7?' pp':'')}
- const tone=i=>a[i]===b[i]?'':b[i]>a[i]?'safeText':'dangerText'
- // Both the stash and a fresh drop use this same matching-slot calculation.
- if(drop){
-  const cards=[old,id].map((v,i)=>{
-   const m=elements[elementOf(v)]
-   const description=m?moveEffect(m,h):gearText(v)
-   return `<div class="slotCard" data-item="${v??''}">
-    <small>${i?'Found':who(h)+' wears'}</small>
-    <b>${gear[v]?.name||'Empty slot'}</b>
-    ${m?`<strong>${m.name}</strong>`:''}
-    <span>${v==null?'No bonus':description}</span></div>`
-  }).join('')
-  const fields=stat.map((_,i)=>i).filter(i=>
-   [[0,1,2,6,7],[2,3,4],[0,1,2,5]][k].includes(i)||a[i]!==b[i])
-  const rows=fields.map(i=>{
-   const unit=i===2||i===7?'%':''
-   return `<tr><th scope="row">${stat[i]}</th><td>${a[i]}${unit}</td><td>${b[i]}${unit}</td><td class="${tone(i)}">${change(i)}</td></tr>`
-  }).join('')
-  const ability=k===0?move:old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
-  return `<div class="comparison match" aria-live="polite" aria-atomic="true" data-slot="${k}" data-hero="${recipient}">
-   <div class="twins">${cards}</div>
-   ${ability?`<div class="gainLine">${ability}</div>`:''}
-   <table><thead><tr><th>${who(h)} · Base</th><th>Now</th><th>New</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
-  </div>${actions}
-  <small class="finePrint">${old!=null?gear[old].name+' goes to stash. ':''}${k===0?'Gear skips one round. ':''}Odds cap at 100%.</small>`
- }
- const diffs=stat.slice(0,6).map((text,i)=>a[i]===b[i]?'':`<b class="${tone(i)}">${text} ${change(i)}</b>`).join('')
- const pin=old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
- const effect=pin?`${pin} · +6 HP on class hit, +1 Focus on Strike kill`:k===0?move:''
- const line=effect?`<div class="gainLine">${effect}</div>`:''
- const info=[old,id].map((v,i)=>`<div>${v==null?ico('gem',28):itemArt(v)}<span><small>${i?'Found':'Equipped'}</small><b>${gear[v]?.name||'Empty slot'}</b></span></div>`).join('')
- return `<div class="comparison" aria-live="polite">
- <div class="twins">${info}</div>
- <div class="deltas">${diffs||(!pin?'No base stat change':'')}</div>${line}
+ const cards=[old,id].map((v,i)=>{
+  const m=elements[elementOf(v)],description=m?moveEffect(m,h):gearText(v)
+  return `<div class="slotCard" data-item="${v??''}">
+   <small>${i?drop?'Found':'Stash':who(h)+' wears'}</small>
+   <b>${gear[v]?.name||'Empty slot'}</b>
+   ${m?`<strong>${m.name}</strong>`:''}
+   <span>${v==null?'No bonus':description}</span></div>`
+ }).join('')
+ const relevant=[['strike','strikeHit','skill','skillHit','element','elementHit'],['armor','trap'],['strike','skill','riposte']][k]
+ const fields=Object.keys(ratingNames).filter(key=>relevant.includes(key)||a[key]!==b[key])
+ const rows=fields.map(key=>statRow(key,[`<td>${showStat(a,key)}</td><td>${showStat(b,key)}</td>`,statDiff(key,a,b)])).join('')
+ const ability=k===0?move:old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
+ return `<div class="comparison match" aria-live="polite" aria-atomic="true" data-slot="${k}" data-hero="${recipient}">
+  <div class="twins">${cards}</div>
+  ${ability?`<div class="gainLine">${ability}</div>`:''}
+  <table><thead><tr><th>${who(h)}</th><th>Now</th><th>New</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="classNotes"><small>${classNote(g,h)}</small><small>${studyNote(h,affinity(alt))}</small></div>
  </div>${actions}
- <details class="inspectStats"><summary>Full stats &amp; abilities</summary>
- <div class="comparison report">
- <table><thead><tr><th>${who(h)} · Base</th><th>Equipped</th><th>Found</th><th>Change</th></tr></thead><tbody>${stat.map((lbl,i)=>{
-  if(i>=4&&i<6&&a[i]===b[i]&&(i===4?!a[i]:a[i]===5)||i>=6&&!after)return ''
-  const pp=i===2||i===7
-  return `<tr><th>${lbl}</th><td>${a[i]}${pp?'%':''}</td><td>${b[i]}${pp?'%':''}</td><td class="${tone(i)}">${change(i)}</td></tr>`
- }).join('')}</tbody></table>
- <small>Strike 88% and Class 83% before bonuses. Final odds cap at 100%. Class costs 2 Focus. Hit changes use percentage points (pp).</small>
- <div class="change"><b>Gear · ${move}</b>${after?`<small>1 primary · 0 Focus · Skips next round<br>On hit · ${moveEffect(after,h)}</small>`:''}
- <small>Found · ${gear[id].name} · ${gearText(id)}</small>
- ${old!=null?`<small>To stash · ${gear[old].name} · ${gearText(old)}${k===0&&before!==after?' · '+abilityLine(old):''}</small>`:''}</div></div></details>`
+ <small class="finePrint">${old!=null?gear[old].name+' to stash. ':''}${k===0?'Gear skips a round. ':''}${oddsNote}</small>`
 }
 function lootView(){
  const s=g,item=s.loot[0]
@@ -145,7 +176,7 @@ function compareLoot(){
  const s=g,item=s.loot[0]
  if(!item||s.phase!=='loot'||s.pass)return
  const actions=`<div class="row lootActions">${pick('collect',s.party.length,'Stash')}${pick('collect',recipient,'Equip · '+player(g,recipient),'gold')}</div>`
- const title=`Victory · ${s.loot.length} drop${s.loot.length===1?'':'s'} left`
+ const title=`<span class="dropCount">Victory · ${s.loot.length} drop${s.loot.length===1?'':'s'} left</span><span class="shortPrize">${gear[item.id].name}<small>${slots[slot(item.id)]} · ${item.from} · ${s.loot.length} left</small></span>`
  const result=comparison(item.id,actions,true)
  if(modal.open&&modal.querySelector('.treasure')){
   modal.querySelectorAll('[data-do=recipient]').forEach(key=>{
@@ -168,11 +199,12 @@ function packView(){
  const found=g.bag[inspectIndex],slotIndex=found!=null?slot(found):null
  const actions=enabled&&found!=null?`<div class="row lootActions">${h.gear[slotIndex]!=null?pick('remove',slotIndex*4+recipient,'Stash worn','',`aria-label="Stash worn ${gear[h.gear[slotIndex]].name}"`):''}${pick('swap',inspectIndex*4+recipient,'Equip · '+player(g,recipient),'gold')}</div>`:''
  pop('Crew gear',`<div class="locker">${recipients('owner')}
+ ${crewSheet(h)}
  ${enabled?'':'<small>Change gear between encounters, after ending your turn.</small>'}
  <div class="baghead"><b>Shared stash · ${g.bag.length}</b>${g.bag.length>1?'<small>Choose an item</small>':''}</div>
  ${g.bag.length?`<div class="baglist">${g.bag.map((id,i)=>pick('inspect',i,itemArt(id)+gear[id].name,i===inspectIndex?'chosen':'',`aria-pressed="${i===inspectIndex}"`)).join('')}</div>${comparison(found,actions)}`:'<p>Defeat enemies or stash an item to compare gear.</p>'}
  <details class="worn" ${enabled&&g.bag.length&&matchMedia('(max-height:650px)').matches?'':'open'}><summary>Worn by ${who(h)} · ${h.gear.filter(v=>v!=null).length}/3</summary>${h.gear.map(row).join('')}</details>
- ${h.path!=null?`<small>Research · ${learned(h).join(' · ')}</small>`:''}</div>`)
+ </div>`)
  const chosen=modal.querySelector('.baglist .chosen')
  if(chosen)chosen.parentNode.scrollLeft=Math.max(0,chosen.offsetLeft-chosen.parentNode.offsetLeft-10)
 }

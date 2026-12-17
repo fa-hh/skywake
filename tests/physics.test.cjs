@@ -27,7 +27,7 @@ test('archived engine, RNG and previous action histories remain compatible',()=>
   const {decide}=require('./route.cjs')
   for(const pace of [0,1])for(const local of [0,1])for(const seed of [13,41,97]){
     const config=[0,3,local,seed,0,1,2,3]
-    const before=old.expedition(config,pace),after=current.expedition(config,pace)
+    const before=old.expedition(config,pace),after=current.unpack(old.pack(before))
     while(before.phase!=='end'){
       const input=before.phase==='battle'&&!before.waiting&&!before.pass&&
         before.turn===0&&!before.battle.side&&!before.used&&!before.battle.seats.includes(3)

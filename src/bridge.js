@@ -176,7 +176,7 @@ function showIntel(){
  pop('Round '+(f.round+1)+' · Intent',`<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  <div class="detailRisk">${intentRows(s,true)}</div>
  <p>Damage above assumes the crew stays put. Claw hits a berth, Crush and Squall sweep a station. Squall pushes wounded heroes to a vacant spot. Traps resolve last on odd rounds.</p>
- ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':''}${f.rip[i]?' · Riposte armed':''}<br>${h.path!=null?`Research · ${learned(h).join(' · ')}`:'Research available after the first beacon or floor.'}</p>`).join('')}
+ ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
  ${btn('guide','Field guide','wide')}`)
 }
 function stepInfo(s,q){
@@ -231,6 +231,7 @@ function actionOrders(s){
  ${m?order('element','Gear · '+m.name+' · 0 Focus','storm',limit?'Cooling · Ready next round':rules,limit,'element'+aff):''}
  </div></div>`}
  <div class="notes">
+ <small>${classNote(s,h)}</small>
  ${f.escort?`<small>Research · ${who(s.party[f.escort.guard])} guards ${who(s.party[f.escort.ally])} against the next Claw.</small>`:""}
  ${v.boss?`<small class="bossnote">${traits[v.type].replace("turns","rounds").replace("to all","at its station")}</small>`:''}
  ${branch?`<small class="researchNote">Research · <b>${branch[0]}</b> · ${branch[1]}</small>`:''}

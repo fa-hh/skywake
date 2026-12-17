@@ -1491,6 +1491,93 @@ dialog:has(.treasure){max-width:96vw}
  .treasure .match .gainLine{padding:4px 6px}
 }
 
+/* Recruitment cards double as a compact reference for the starting loadout. */
+.ratingKey{font-size:14px;text-align:center;color:#c5d6e0;line-height:1.35;margin:0 auto 12px}
+.ratingKey b,.classNotes small:first-child b,.liveRatings b{color:var(--sea)}
+.p-crew .roster .member{padding:10px 12px;gap:8px;align-items:stretch;text-align:left;min-width:0}
+.calling,.defenses,.attacks>span,.liveRatings span{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.calling .portrait{width:62px;margin:0}
+.calling .ticket{font-size:11px;gap:3px;margin-left:auto;letter-spacing:.6px}
+.calling strong{font-family:var(--serif);font-size:20px}
+.calling .job{font-size:11px;letter-spacing:.9px}
+.defenses{padding:7px 6px;border-radius:6px;color:#c2d6e3;background:#061b29;font-size:13px;font-weight:500}
+.defenses>b{color:var(--sea)}
+.defenses span b{color:var(--text)}
+.attacks{display:grid;gap:3px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.attacks>span>span{margin-left:auto;color:#d4e4ed}
+.attacks>span>strong{font-size:14px;text-align:right;width:44px;color:var(--gold)}
+.attacks>span:nth-child(2)>b{color:#f9c5e1}
+.attacks>span:last-child>b{color:#a5d6ef}
+.classNotes,.liveRatings{display:grid;gap:5px;padding:7px 0 2px;border-top:1px solid #ffffff25;text-align:left}
+.classNotes small,.liveRatings,.sources small{font-size:14px;line-height:1.32;font-weight:500;color:#d4e4ed;margin:0}
+.classNotes b,.sources b,.liveRatings strong,.crewSheet summary{color:var(--gold)}
+.crewSheet{border-bottom:1px solid #ffffff25;margin:5px 0 10px}
+.crewSheet summary{font-size:16px}
+.crewSheet summary span{float:right;color:var(--sea);font-size:14px}
+.crewSheet .dossier{padding-bottom:10px}
+.dossier td:last-child{font-weight:bold;color:var(--sea)}
+.dossier th,.dossier td{padding:4px 2px}
+.liveRatings{padding:8px 10px;background:#08202e;border-radius:7px;border:1px solid #337071}
+.sources:empty{display:none}
+.match .classNotes{border:0;padding:0 1px}
+.slotCard{flex-direction:column;align-items:start!important}
+.locker .match .slotCard{gap:3px}
+.locker .lootActions{position:sticky;bottom:-2px;background:#0d2435;padding:6px 0;z-index:2}
+.locker .finePrint{font-size:13px}
+@media(min-width:1100px){
+ .p-crew .setup{max-width:1370px}
+}
+@media(max-width:1099px){
+ .p-crew .roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .p-crew .roster .member{scroll-margin-bottom:110px}
+}
+@media(max-width:600px){
+ .p-crew .roster{grid-template-columns:1fr}
+ .p-crew .roster .member{padding:8px 12px 10px;gap:6px}
+ .ratingKey{font-size:13px}
+ .classNotes small,.comparison .classNotes small,.dossier small,.sources small{font-size:13px}
+ .crewSheet summary{font-size:14px}
+ .crewSheet summary span{font-size:12px}
+ .calling .portrait{width:58px}
+ .calling .ticket{font-size:12px}
+ .p-crew .advance{flex-direction:row;bottom:0;gap:5px}
+ .p-crew .advance p{font-size:12px;line-height:1.2}
+ .p-crew .advance button{width:auto;min-width:46%}
+ .match .classNotes{gap:3px}
+ .locker .match .slotCard{padding:6px;gap:3px}
+}
+@media(max-height:650px){
+ .match .classNotes small{font-size:12px;line-height:1.18}
+ .match .classNotes{gap:2px}
+}
+.liveRatings strong{font:700 14px/1.26 dm-sans,system-ui,sans-serif}
+.shortPrize,.advance [data-do=compareCrew] span{display:none}
+.rosterTable th,.rosterTable td{font-variant-numeric:tabular-nums;padding:6px 2px}
+.rosterTable .picked{color:var(--sea);background:#143641}
+.rosterTable small{font-size:13px;font-weight:500}
+.rosterTable th small{font-size:12px}
+dialog:has(.rosterTable){padding:12px;width:min(560px,96vw);max-width:96vw;max-height:97svh}
+@media(max-width:600px){
+ .p-crew .advance p{display:none}
+ .p-crew .advance button{flex:1;gap:4px;padding-inline:3px;font-size:14px}
+ .p-crew .advance [data-do=compareCrew] span{display:inline;color:var(--sea)}
+ .rosterTable table{font-size:13px}
+ dialog:has(.rosterTable) h2{font-size:17px}
+ dialog:has(.rosterTable) .modalhead{margin-bottom:6px;padding-bottom:5px}
+ .rosterTable td,.rosterTable th{padding:4px 1px}
+ .p-crew .crewinfo{margin-bottom:6px;gap:5px}
+ .p-crew .title{margin-bottom:5px}
+ .p-crew .ratingKey{margin-bottom:6px}
+}
+@media(max-height:650px){
+ .shortPrize{display:block}
+ .shortPrize small{font:500 12px/1.35 dm-sans,system-ui,sans-serif}
+ .dropCount,.treasure .prizehead{display:none}
+ .p-crew .roster .member{padding-block:5px;gap:4px}
+ .p-crew .advance button{min-height:44px}
+ .p-crew .advance{padding-block:4px}
+}
+
 </style></head>
 <body><div id="world" aria-hidden="true"></div><main id="app"><p>Unfurling the sky chart…</p><noscript>Enable JavaScript to play Skywake offline.</noscript></main>
 <dialog id="dialog" aria-labelledby="modalTitle"></dialog>
@@ -1877,6 +1964,7 @@ function pack(s){
  if(s.deckAt!=null){
   const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
   const first=firstWideStep(s.actions)
+  if(s.classRules)return encode([...data,first,s.classRules],7)
   return first<0?encode(data,5):encode([...data,first],6)
  }
  if(s.format===4)return encode([s.config,s.actions,s.initial,s.legacy,s.focusAt],4)
@@ -1885,7 +1973,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -1896,7 +1984,8 @@ function unpack(text){
  expect(legacy===-1||int(legacy,actions.length))
  expect((focusAt===-1||int(focusAt,actions.length))&&focusAt>=legacy)
  const first=firstWideStep(actions)
- expect(o.version===6?first>=0&&o.data[6]===first:first<0)
+ if(o.version===7)expect(o.data[6]===first&&o.data[7]===1)
+ else expect(o.version===6?first>=0&&o.data[6]===first:first<0)
  const marker=o.version>=5?o.data[5]:[actions.length,o.version]
  expect(Array.isArray(marker)&&marker.length===2)
  const [at,version]=marker
@@ -1905,6 +1994,10 @@ function unpack(text){
  expect(version>=3||at===legacy)
  let s=legacy===-1?launch(conf,initial,focusAt===-1):fresh(conf,initial)
  if(at===-1)deckRules(s,at,version)
+ if(o.version===7){
+  expect(at===-1)
+  s.classRules=1
+ }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)
   if(i===focusAt)focusRules(s,focusAt)
@@ -2305,12 +2398,16 @@ function deckRules(s,at,version){
  s.deckAt=at;s.imported=version
  for(const h of s.party){
   h.path=null
-  if(at===-1)h.gear[0]=9+[0,1,2,0,0,2,1,1][h.id]
+  if(at===-1)h.gear[0]=starter(h.id)
  }
  if(s.battle)s.battle.legacyVersion=version
  return s
 }
-function expedition(conf,pace){return deckRules(launch(conf,pace),-1,5)}
+function expedition(conf,pace){
+ const s=deckRules(launch(conf,pace),-1,5)
+ s.classRules=1
+ return s
+}
 const qualifies=s=>s.party.some(h=>h.path===null)&&(fair(s)?s.floor<3:sites.includes(s.pos))
 function camp(s){
  s.phase='research'
@@ -2420,14 +2517,16 @@ function deckPreview(s,op){
   if(d.ward&&trained(h,0,1))d.ward+=3
   return {chance:100,dmg:0,...d}
  }
- const move=op==='element'?elements[affinity(h)]:null,aim=f.side?.aim===f.target
- const raw=preview(s,op)
+ const aim=f.side?.aim===f.target
+ const raw=ratings(s,h),edge=classEdge(s,op)
  const plus=aim&&trained(h,1,1)?4:op!=='strike'?0:
   trained(h,2,0)&&f.side?.op==='step'?5:trained(h,2,1)&&e.hp*2<e.max?6:trained(h,4,1)&&trapLive(f)?4:0
- const base=move?move.base-crew[h.id].atk:0
- const dmg=raw.dmg+base+(pos===2?2:0)+plus
- const chance=Math.min(100,(move?move.chance:op==='skill'?83:88)-[0,6,3][e.type]-(e.boss?4:0)+bonus(h,'acc')+(aim?20:0)+(pos===1?10:0))
- return {dmg,chance,plus}
+ const shell=e.boss&&e.type===0&&f.round%3===0?2:0
+ const pierce=op==='skill'&&h.id===2&&e.hp*2<e.max?4:0
+ const dmg=raw[op]+pierce+(aim?2:0)+(e.mark?3:0)+(e.quarry?4:0)-shell+(pos===2?2:0)+plus+edge.power
+ const evasion=[0,6,3][e.type]+(e.boss?4:0)
+ const chance=Math.min(100,raw[op+'Hit']-evasion+(aim?20:0)+(pos===1?10:0)+edge.hit)
+ return {dmg,chance,plus,edge}
 }
 function linkedOther(f){
  return linked(f,f.foes[f.target])?f.foes.findIndex((v,i)=>i!==f.target&&alive(v)&&linked(f,v)):-1
@@ -2475,13 +2574,17 @@ function deckPrimary(s,op,n){
   tell(s,`Block · ${f.cover} protection against the next foe.${a.strain?' Fatigue −'+a.strain+' HP.':''}`)
  }else{
   if(f.side?.rip)f.rip[s.turn]=true
+  if(a.edge.hit)tell(s,'Footwork · +12 points to hit.')
   if(ok){
    f.blocks=0;takeHit(e,a.dmg)
+   if(a.edge.power)tell(s,`${profiles[id].name} · +${a.edge.power} damage.`)
+   if(s.classRules&&id===3&&element)tell(s,'Tinker · +2 gear damage.')
    if(a.plus)forewarned(s,h,`+${a.plus} damage`)
    if(e.mark)e.mark--
    if(e.quarry)e.quarry--
    if(element)castElement(s,fx,n)
    if(op==='strike'){
+    if(s.classRules)strikeGift(s,h,fx)
     if(!alive(e)&&bonus(h,'finisher'))changeFocus(s,h,bonus(h,'finisher'),'Echo pin · Finishing Strike')
     if(trained(h,3,1)&&alive(e)){e.mark=Math.max(e.mark||0,1);forewarned(s,h,'Flux primed')}
    }
@@ -2514,7 +2617,8 @@ function deckPrimary(s,op,n){
 }
 function projectedHarm(s,v,j,q=s.battle.seats[j],shield=s.battle.cover){
  const f=s.battle,p=s.party[j]
- return Math.max(0,v.raw-bonus(p,'def')-(station(q)===0?2:0)-(v.kind==='trap'?bonus(p,'trap')+(station(q)===3?4:0):shield)-(f.anchor[j]?3:0))
+ const stats=ratings(s,p),trap=v.kind==='trap'
+ return Math.max(0,v.raw-(trap?stats.trap:stats.armor)-(station(q)===0?2:0)-(trap?(station(q)===3?4:0):shield)-(f.anchor[j]?3:0))
 }
 function intentTargets(s,v,escort=s.battle.escort){
  const f=s.battle
@@ -2654,6 +2758,60 @@ function deckAction(s,op,n,len){
   deckPrimary(s,op,n)
  }
  return true
+}
+
+// These values apply to new voyages. A pre-class command log keeps its
+// old ratings for the whole voyage, including actions added after import.
+const profiles=[
+ {strike:82,skill:79,armor:2,trap:0,name:'Breakwater',text:'Strike deals +2 damage from Helm.'},
+ {strike:90,skill:94,armor:0,trap:0,name:'Daybreak',text:'Strike heals another wounded ally by up to 3 HP on hit. Lowest HP first.'},
+ {strike:86,skill:76,armor:0,trap:0,name:'Footwork',text:'Step adds 12 points to attack odds this turn.'},
+ {strike:84,skill:85,armor:1,trap:2,name:'Tinker',text:'Weapon moves deal +2 direct damage.'},
+ {strike:88,skill:81,armor:0,trap:4,name:'Trip switch',text:'Snip always works and adds 3 to Strike this turn.'},
+ {strike:80,skill:87,armor:0,trap:0,name:'Static',text:'Deal +3 direct damage to linked foes.'},
+ {strike:96,skill:89,armor:0,trap:1,name:'First blood',text:'Strike deals +2 damage against a full HP foe.'},
+ {strike:89,skill:86,armor:1,trap:0,name:'Chorus',text:'A Strike hit blocks 2 from the next foe this round. Stronger wards stay.'}
+]
+const uniform={strike:88,skill:83,armor:0,trap:0}
+const profile=(s,h)=>s.classRules?profiles[h.id]:uniform
+const starter=id=>9+[0,1,2,0,0,2,1,1][id]
+// Ratings retain excess accuracy until evasion is subtracted. Only the
+// final roll threshold is capped. Armor from items also absorbs trap damage.
+function ratings(s,h){
+ const d=crew[h.id],p=profile(s,h),m=elements[affinity(h)]
+ const power=s.force+bonus(h,'pow'),accuracy=bonus(h,'acc'),armor=bonus(h,'def')
+ return {
+  strike:d.atk+power,skill:d.power+power+bonus(h,'skill'),
+  element:m?m.base+power+(s.classRules&&h.id===3?2:0):0,
+  strikeHit:p.strike+accuracy,skillHit:p.skill+accuracy,
+  elementHit:m?m.chance+p.strike-88+accuracy:0,
+  armor:p.armor+armor,trap:p.trap+armor+bonus(h,'trap'),riposte:5+bonus(h,'rip')
+ }
+}
+function classEdge(s,op){
+ const f=s.battle,h=hero(s),e=current(s)
+ if(!s.classRules)return {hit:0,power:0}
+ const strike=op==='strike'
+ const hit=h.id===2&&f.side?.op==='step'?12:0
+ const power=h.id===5&&linked(f,e)?3:
+  !strike?0:
+  h.id===0&&station(f.seats[s.turn])===0?2:
+  h.id===4&&f.side?.cut?3:
+  h.id===6&&e.hp===e.max?2:0
+ return {hit,power}
+}
+function strikeGift(s,h,fx){
+ if(h.id===1){
+  const ally=s.party.filter(p=>p!==h&&alive(p)&&p.hp<cap(s,p)).sort((a,b)=>a.hp-b.hp)[0]
+  if(!ally)return
+  const before=ally.hp
+  recover(s,ally,3)
+  fx.restored={index:s.party.indexOf(ally),hp:ally.hp}
+  tell(s,`Daybreak · ${who(ally)} +${ally.hp-before} HP.`)
+ }else if(h.id===7&&s.battle.cover<2){
+  s.battle.cover=2
+  tell(s,'Chorus · Crew ward 2 against the next foe this round.')
+ }
 }
 
 "use strict";var Fleet=(()=>{var co=Object.defineProperty;var eu=Object.getOwnPropertyDescriptor;var nu=Object.getOwnPropertyNames;var iu=Object.prototype.hasOwnProperty;var su=(i,t)=>{for(var e in t)co(i,e,{get:t[e],enumerable:!0})},ru=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of nu(t))!iu.call(i,s)&&s!==e&&co(i,s,{get:()=>t[s],enumerable:!(n=eu(t,s))||n.enumerable});return i};var au=i=>ru(co({},"__esModule",{value:!0}),i);var Xg={};su(Xg,{available:()=>ao,frame:()=>Dl,mode:()=>Jh,mount:()=>Gg,plan:()=>Hg,quality:()=>Vg,stats:()=>Wg});/**
@@ -7284,6 +7442,7 @@ function syncHit(o,following){
   for(const [j,d] of o.struck)reduce('hero'+j,d)
  }else if(['strike','skill','element','return','burn'].includes(o.op)){
   reduce('foe'+o.i,o.dmg)
+  if(o.restored)paintHealth('hero'+o.restored.index,o.restored.hp)
   for(const j of o.chain||[])reduce('foe'+j,o.arcDamage??5)
   // Revives and class healing precede any incoming blows in Quick play.
   if(o.op==='skill')g.party.forEach((p,j)=>{
@@ -7444,62 +7603,93 @@ function abilityLine(id,p=g.party[recipient]){
 function moveEffect(m,p){
  return m===elements[2]&&trained(p,5,1)?'Arc for 12 if both foes are linked (Overload).':m.desc
 }
+function compareCrew(){
+ const rows=crew.map((d,i)=>{
+  const p=profiles[i],chosen=setup.crew.indexOf(i)
+  return `<tr class="${chosen>=0?'picked':''}"><th scope="row">${d.name} ${chosen<0?'':'✓'}<small>${d.job}</small></th>
+   <td>${d.hp}</td><td>${d.atk} · ${p.strike}%</td><td>${d.power} · ${p.skill}%</td><td>${p.armor} / ${p.trap}</td></tr>`
+ }).join('')
+ pop('Class comparison',`<div class="comparison rosterTable">
+ <small>Strike and Class show base damage · hit chance. Guard shows damage stopped per foe hit / trap hit.</small>
+ <table><thead><tr><th>Hero</th><th>HP</th><th>Strike</th><th>Class</th><th>Guard</th></tr></thead><tbody>${rows}</tbody></table>
+ <small>✓ Recruited · Close to change the party.</small></div>`)
+}
+// Class sheets and matching-slot comparisons read the same ratings as a roll.
+const ratingNames={
+ strike:'Strike dmg',strikeHit:'Strike hit',skill:'Class dmg',skillHit:'Class hit',
+ element:'Gear dmg',elementHit:'Gear hit',armor:'Foe guard',trap:'Trap guard',riposte:'Riposte'
+}
+const points=k=>k.endsWith('Hit')
+const showStat=(r,k)=>k.startsWith('element')&&!r.element?'—':r[k]+(points(k)?'%':'')
+const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'—'
+function classNote(s,h){
+ const p=profile(s,h)
+ return s.classRules?`<b>${p.name}</b> · ${p.text}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
+}
+function studyNote(h,weapon=affinity(h)){
+ if(h.path==null)return 'Choose research after your first beacon or floor.'
+ const [name,desc]=learned(h)
+ if(trained(h,5,1)){
+  const changed=weapon!==affinity(h)
+  return `<b>${name}</b> · ${weapon===2?changed?'Equipping activates +6 arc damage.':'Active · +6 arc damage.':changed?'Equipping disables the +6 arc.':'Needs Stormwire for +6 arc damage.'}`
+ }
+ return `<b>${name}</b> · ${desc}`
+}
+function statRow(k,cells){
+ return `<tr data-stat="${k}"><th scope="row">${ratingNames[k]}</th>${cells.join('')}</tr>`
+}
+function statDiff(k,a,b){
+ const n=b[k]-a[k]
+ return `<td class="${!n?'':n>0?'safeText':'dangerText'}">${signed(n)}${n&&points(k)?' pp':''}</td>`
+}
+const oddsNote='Before target effects · 100% cap · pp = percentage points.'
+function crewSheet(h){
+ const d=crew[h.id],r=ratings(g,h),m=elements[affinity(h)]
+ // Retain the weapon type, but subtract its individual item bonuses.
+ const bare=ratings({force:0,classRules:g.classRules},{...h,gear:[m?9+affinity(h):null,null,null]})
+ const rows=Object.keys(ratingNames).filter(k=>!k.startsWith('element')||m).map(k=>
+  statRow(k,[`<td>${showStat(bare,k)}</td>`,statDiff(k,bare,r),`<td>${showStat(r,k)}</td>`])).join('')
+ const paths=deck(g)&&!g.waiting&&h===hero(g)?`<div class="liveRatings"><b>Target ${letters[g.battle.target]} · ${current(g).name}</b>
+  ${['strike','skill',...(m?['element']:[])].map((op,i)=>{
+   const a=deckPreview(g,op)
+   return `<span>${['Strike',d.skill,m?.name][i]} <strong>${a.dmg} dmg · ${a.chance}%</strong></span>`
+  }).join('')}</div>`:''
+ return `<details class="crewSheet" ${g.bag.length&&!g.battle?'':'open'}>
+ <summary>${who(h)} · ${d.job} <span>${h.hp}/${cap(g,h)} HP</span></summary>
+ <div class="comparison dossier">
+ <div class="classNotes"><small>${classNote(g,h)}</small><small><b>${d.skill}</b> · ${skillText(h.id)}. Costs 2 Focus.</small>
+ <small>${studyNote(h)}</small></div>
+ ${paths}
+ <table><thead><tr><th>Rating</th><th>Base</th><th>Boost</th><th>Now</th></tr></thead><tbody>${rows}</tbody></table>
+ <small>Base includes the equipped move${m?' ('+m.name+')':''}. Boost includes equipment and crew upgrades. Guard reduces damage per hit.</small>
+ <div class="sources">${h.gear.filter(v=>v!=null&&v<9).map(v=>`<small><b>${gear[v].name}</b> · ${gearText(v)}</small>`).join('')}
+ ${g.force||g.armor?`<small>Voyage · +${g.force} damage · +${g.armor*4} max HP</small>`:''}</div>
+ <small>${oddsNote} Research applies when its condition is met.</small>
+ </div></details>`
+}
 function comparison(id,actions,drop=false){
  const h=g.party[recipient],k=slot(id),old=h.gear[k],alt={...h,gear:h.gear.map((v,i)=>i===k?id:v)}
- const values=p=>{
-  const d=crew[p.id],pow=g.force+bonus(p,'pow'),m=elements[affinity(p)]
-  return [d.atk+pow,d.power+pow+bonus(p,'skill'),bonus(p,'acc'),bonus(p,'def'),bonus(p,'trap'),5+bonus(p,'rip'),m?m.base+pow:0,m?m.chance+bonus(p,'acc'):0]
- }
- const a=values(h),b=values(alt),before=elements[affinity(h)],after=elements[affinity(alt)]
+ const a=ratings(g,h),b=ratings(g,alt),before=elements[affinity(h)],after=elements[affinity(alt)]
  const move=before===after?after?'Keep '+after.name:'No weapon move':`${before?'Lose '+before.name+' · ':''}Gain ${after.name}`
- const stat=['Strike','Class dmg','Hit bonus','Armor','Trap block','Riposte','Gear dmg','Gear hit']
- const change=(i)=>{const d=b[i]-a[i];return !d?'—':(d>0?'+':'')+d+(i===2||i===7?' pp':'')}
- const tone=i=>a[i]===b[i]?'':b[i]>a[i]?'safeText':'dangerText'
- // Both the stash and a fresh drop use this same matching-slot calculation.
- if(drop){
-  const cards=[old,id].map((v,i)=>{
-   const m=elements[elementOf(v)]
-   const description=m?moveEffect(m,h):gearText(v)
-   return `<div class="slotCard" data-item="${v??''}">
-    <small>${i?'Found':who(h)+' wears'}</small>
-    <b>${gear[v]?.name||'Empty slot'}</b>
-    ${m?`<strong>${m.name}</strong>`:''}
-    <span>${v==null?'No bonus':description}</span></div>`
-  }).join('')
-  const fields=stat.map((_,i)=>i).filter(i=>
-   [[0,1,2,6,7],[2,3,4],[0,1,2,5]][k].includes(i)||a[i]!==b[i])
-  const rows=fields.map(i=>{
-   const unit=i===2||i===7?'%':''
-   return `<tr><th scope="row">${stat[i]}</th><td>${a[i]}${unit}</td><td>${b[i]}${unit}</td><td class="${tone(i)}">${change(i)}</td></tr>`
-  }).join('')
-  const ability=k===0?move:old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
-  return `<div class="comparison match" aria-live="polite" aria-atomic="true" data-slot="${k}" data-hero="${recipient}">
-   <div class="twins">${cards}</div>
-   ${ability?`<div class="gainLine">${ability}</div>`:''}
-   <table><thead><tr><th>${who(h)} · Base</th><th>Now</th><th>New</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
-  </div>${actions}
-  <small class="finePrint">${old!=null?gear[old].name+' goes to stash. ':''}${k===0?'Gear skips one round. ':''}Odds cap at 100%.</small>`
- }
- const diffs=stat.slice(0,6).map((text,i)=>a[i]===b[i]?'':`<b class="${tone(i)}">${text} ${change(i)}</b>`).join('')
- const pin=old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
- const effect=pin?`${pin} · +6 HP on class hit, +1 Focus on Strike kill`:k===0?move:''
- const line=effect?`<div class="gainLine">${effect}</div>`:''
- const info=[old,id].map((v,i)=>`<div>${v==null?ico('gem',28):itemArt(v)}<span><small>${i?'Found':'Equipped'}</small><b>${gear[v]?.name||'Empty slot'}</b></span></div>`).join('')
- return `<div class="comparison" aria-live="polite">
- <div class="twins">${info}</div>
- <div class="deltas">${diffs||(!pin?'No base stat change':'')}</div>${line}
+ const cards=[old,id].map((v,i)=>{
+  const m=elements[elementOf(v)],description=m?moveEffect(m,h):gearText(v)
+  return `<div class="slotCard" data-item="${v??''}">
+   <small>${i?drop?'Found':'Stash':who(h)+' wears'}</small>
+   <b>${gear[v]?.name||'Empty slot'}</b>
+   ${m?`<strong>${m.name}</strong>`:''}
+   <span>${v==null?'No bonus':description}</span></div>`
+ }).join('')
+ const relevant=[['strike','strikeHit','skill','skillHit','element','elementHit'],['armor','trap'],['strike','skill','riposte']][k]
+ const fields=Object.keys(ratingNames).filter(key=>relevant.includes(key)||a[key]!==b[key])
+ const rows=fields.map(key=>statRow(key,[`<td>${showStat(a,key)}</td><td>${showStat(b,key)}</td>`,statDiff(key,a,b)])).join('')
+ const ability=k===0?move:old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
+ return `<div class="comparison match" aria-live="polite" aria-atomic="true" data-slot="${k}" data-hero="${recipient}">
+  <div class="twins">${cards}</div>
+  ${ability?`<div class="gainLine">${ability}</div>`:''}
+  <table><thead><tr><th>${who(h)}</th><th>Now</th><th>New</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="classNotes"><small>${classNote(g,h)}</small><small>${studyNote(h,affinity(alt))}</small></div>
  </div>${actions}
- <details class="inspectStats"><summary>Full stats &amp; abilities</summary>
- <div class="comparison report">
- <table><thead><tr><th>${who(h)} · Base</th><th>Equipped</th><th>Found</th><th>Change</th></tr></thead><tbody>${stat.map((lbl,i)=>{
-  if(i>=4&&i<6&&a[i]===b[i]&&(i===4?!a[i]:a[i]===5)||i>=6&&!after)return ''
-  const pp=i===2||i===7
-  return `<tr><th>${lbl}</th><td>${a[i]}${pp?'%':''}</td><td>${b[i]}${pp?'%':''}</td><td class="${tone(i)}">${change(i)}</td></tr>`
- }).join('')}</tbody></table>
- <small>Strike 88% and Class 83% before bonuses. Final odds cap at 100%. Class costs 2 Focus. Hit changes use percentage points (pp).</small>
- <div class="change"><b>Gear · ${move}</b>${after?`<small>1 primary · 0 Focus · Skips next round<br>On hit · ${moveEffect(after,h)}</small>`:''}
- <small>Found · ${gear[id].name} · ${gearText(id)}</small>
- ${old!=null?`<small>To stash · ${gear[old].name} · ${gearText(old)}${k===0&&before!==after?' · '+abilityLine(old):''}</small>`:''}</div></div></details>`
+ <small class="finePrint">${old!=null?gear[old].name+' to stash. ':''}${k===0?'Gear skips a round. ':''}${oddsNote}</small>`
 }
 function lootView(){
  const s=g,item=s.loot[0]
@@ -7513,7 +7703,7 @@ function compareLoot(){
  const s=g,item=s.loot[0]
  if(!item||s.phase!=='loot'||s.pass)return
  const actions=`<div class="row lootActions">${pick('collect',s.party.length,'Stash')}${pick('collect',recipient,'Equip · '+player(g,recipient),'gold')}</div>`
- const title=`Victory · ${s.loot.length} drop${s.loot.length===1?'':'s'} left`
+ const title=`<span class="dropCount">Victory · ${s.loot.length} drop${s.loot.length===1?'':'s'} left</span><span class="shortPrize">${gear[item.id].name}<small>${slots[slot(item.id)]} · ${item.from} · ${s.loot.length} left</small></span>`
  const result=comparison(item.id,actions,true)
  if(modal.open&&modal.querySelector('.treasure')){
   modal.querySelectorAll('[data-do=recipient]').forEach(key=>{
@@ -7536,11 +7726,12 @@ function packView(){
  const found=g.bag[inspectIndex],slotIndex=found!=null?slot(found):null
  const actions=enabled&&found!=null?`<div class="row lootActions">${h.gear[slotIndex]!=null?pick('remove',slotIndex*4+recipient,'Stash worn','',`aria-label="Stash worn ${gear[h.gear[slotIndex]].name}"`):''}${pick('swap',inspectIndex*4+recipient,'Equip · '+player(g,recipient),'gold')}</div>`:''
  pop('Crew gear',`<div class="locker">${recipients('owner')}
+ ${crewSheet(h)}
  ${enabled?'':'<small>Change gear between encounters, after ending your turn.</small>'}
  <div class="baghead"><b>Shared stash · ${g.bag.length}</b>${g.bag.length>1?'<small>Choose an item</small>':''}</div>
  ${g.bag.length?`<div class="baglist">${g.bag.map((id,i)=>pick('inspect',i,itemArt(id)+gear[id].name,i===inspectIndex?'chosen':'',`aria-pressed="${i===inspectIndex}"`)).join('')}</div>${comparison(found,actions)}`:'<p>Defeat enemies or stash an item to compare gear.</p>'}
  <details class="worn" ${enabled&&g.bag.length&&matchMedia('(max-height:650px)').matches?'':'open'}><summary>Worn by ${who(h)} · ${h.gear.filter(v=>v!=null).length}/3</summary>${h.gear.map(row).join('')}</details>
- ${h.path!=null?`<small>Research · ${learned(h).join(' · ')}</small>`:''}</div>`)
+ </div>`)
  const chosen=modal.querySelector('.baglist .chosen')
  if(chosen)chosen.parentNode.scrollLeft=Math.max(0,chosen.offsetLeft-chosen.parentNode.offsetLeft-10)
 }
@@ -7767,7 +7958,7 @@ function showIntel(){
  pop('Round '+(f.round+1)+' · Intent',`<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  <div class="detailRisk">${intentRows(s,true)}</div>
  <p>Damage above assumes the crew stays put. Claw hits a berth, Crush and Squall sweep a station. Squall pushes wounded heroes to a vacant spot. Traps resolve last on odd rounds.</p>
- ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':''}${f.rip[i]?' · Riposte armed':''}<br>${h.path!=null?`Research · ${learned(h).join(' · ')}`:'Research available after the first beacon or floor.'}</p>`).join('')}
+ ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
  ${btn('guide','Field guide','wide')}`)
 }
 function stepInfo(s,q){
@@ -7822,6 +8013,7 @@ function actionOrders(s){
  ${m?order('element','Gear · '+m.name+' · 0 Focus','storm',limit?'Cooling · Ready next round':rules,limit,'element'+aff):''}
  </div></div>`}
  <div class="notes">
+ <small>${classNote(s,h)}</small>
  ${f.escort?`<small>Research · ${who(s.party[f.escort.guard])} guards ${who(s.party[f.escort.ally])} against the next Claw.</small>`:""}
  ${v.boss?`<small class="bossnote">${traits[v.type].replace("turns","rounds").replace("to all","at its station")}</small>`:''}
  ${branch?`<small class="researchNote">Research · <b>${branch[0]}</b> · ${branch[1]}</small>`:''}
@@ -7941,15 +8133,22 @@ function recruit(){
  const s=setup
  return `<div class="setup">${setupHeader('backSetup','Assemble your crew')}
  <div class="crewinfo">${options('local',['Solo','Pass & play'],s.local)}
- <p>${s.local?'2–4 players share one device. Each player takes one hero, in selection order.':'Control 2–4 heroes yourself. Your crew takes turns at the helm.'}</p></div>
- <div class="grid4">${crew.map((h,i)=>{
-  let idx=s.crew.indexOf(i)
-  return pick('crew',i,`<span class="ticket">${idx<0?'Recruit':(s.local?'Player ':'Slot ')+(idx+1)+' '+ico('check',15)}</span>${portrait(i)}
- <span><strong>${h.name}</strong><small class="job">${h.job}</small></span>
- <span class="row">${mini(h.hp,'heart','HP')}${mini(h.atk,'sword','attack')}</span>
- <span class="skill"><b>${h.skill}</b><small>${h.power} damage. ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
+ <p>${s.local?'2–4 players share one device in selection order.':'Choose 2–4 heroes. You control the crew.'}</p></div>
+ <div class="ratingKey"><b>Base stats</b> · Guard reduces each hit. Attack odds change with target and position.</div>
+ <div class="grid4 roster">${crew.map((h,i)=>{
+  const idx=s.crew.indexOf(i),p=profiles[i],w=starter(i)
+  const r=ratings({classRules:1,force:0},{id:i,gear:[w,null,null]})
+  const line=(name,op)=>`<span><b>${name}</b><span>${r[op]} dmg</span><strong>${r[op+'Hit']}%</strong></span>`
+  return pick('crew',i,`<span class="calling">${portrait(i)}
+   <span><strong>${h.name}</strong><small class="job">${h.job}</small></span>
+   <span class="ticket">${idx<0?'+ Recruit':(s.local?'P':'Slot ')+(idx+1)+' '+ico('check',15)}</span></span>
+   <span class="defenses"><b>${h.hp} HP</b><span>Foe guard <b>${r.armor}</b></span><span>Trap guard <b>${r.trap}</b></span></span>
+   <span class="attacks">${line('Strike','strike')}${line(h.skill,'skill')}${line(elements[elementOf(w)].name,'element')}</span>
+   <span class="classNotes"><small><b>${p.name}</b> · ${p.text}</small>
+   <small><b>${h.skill}</b> · ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
  }).join('')}</div>
  <div class="advance"><p>${s.crew.length} selected · ${s.crew.length<2?'Choose at least two heroes.':'Select again to remove.'}</p>
+ ${btn('compareCrew','Compare all <span>'+s.crew.length+'/4</span>')}
  ${btn('sail',(fair(s)?'Visit the fair':'Set sail')+ico('arrow'),'gold',s.crew.length<2?'disabled':'')}</div></div>`
 }
 function HUD(){
@@ -8067,13 +8266,15 @@ function help(){
  <h3>Turn order</h3><p>Follow the round strip from left to right. The first two standing heroes act together, then heroes and foes share the queue. Downed actors skip their slot. In Turn-based, choose End turn after a stop or primary to advance to the next hero. Quick play advances the same queue automatically. Imported fights keep their original response rules until the next battle. First edition saves load in Quick play. Switch styles in the game menu between actions.</p>
  <h3>Sailing</h3><p>Select a neighbouring gold hex, then Sail. Each move passes the helm after the stop. Visit two beacons (all three in Hunt) and defeat the foe in the east. In Tempest you must enter the final hex by move 12. Battles cost no moves.</p>
  ${btn('key','Map key'+ico('chart'),'wide')}
+ <h3>Classes and equipment</h3><p>New crews have individual hit ratings, protection and traits. Crew gear shows base stats, equipment boosts and research for each hero. Foe guard and trap guard reduce each hit of that kind. Worn armor protects against both. Block fatigue bypasses guard.</p>
+ <p>Weapon accuracy starts at the hero’s Strike rating, with +2 points for Frost or −2 for Storm. Gear bonuses apply to all three attacks. Coalback, Cloud rook and Reef phantom subtract 0, 6 and 3 points respectively. Bosses subtract another 4. Aim, Rigging and Footwork apply before the 100% cap. Secondary rolls have their own odds.</p>
  <h3>Battle and rolls</h3><p>Tap an enemy or its letter below the stage. A roll of 1–100 succeeds at or below the shown percentage. Rolls show result / threshold, newest first. Each attack reaches any standing foe. Defeat one to cancel its slot. Intel shows upcoming attacks and expected damage.</p>
  <p>Use at most one secondary before your primary. Aim links its target through the following round and adds 20 percentage points and 2 damage to your next attack on it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
  <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Each of four stations has two berths. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A letter or ! marks an incoming attack or trap. Claw tracks a berth, Squall and Crush hit both berths at a station. Squall pushes on damage.</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next foe slot this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
  ${focusGuide()}
  <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. After a Step to Hold, use this edition or later to load the save. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 7. Earlier saves keep classic class ratings for the whole voyage. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -8209,6 +8410,7 @@ function handle(el,key){
   case 'guide':return help()
   case 'key':return mapKey()
   case 'recruit':return go('crew')
+  case 'compareCrew':return compareCrew()
   case 'crew':
    if(setup.crew.includes(n))setup.crew=setup.crew.filter(v=>v!==n)
    else if(setup.crew.length>=4)return toast('Crew full. Select a recruited hero to free a slot.')

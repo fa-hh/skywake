@@ -14,6 +14,12 @@ The game uses WebGL 2 for the battlefield. Choose **Game menu → Battle graphic
 
 To try a crowded encounter, save [Rocket Garden](tests/fixtures/rocket-garden.json) to disk, then use **Saved voyages → Import save file**. Export your current voyage first. See the [replay guide](docs/verification.md) for a three-target combo.
 
+## Choose a crew
+
+Start a new game and choose **Compare all** to see the eight classes together. Tao can open reliably against a fresh target. Nix trades accuracy for damage and gains 12 points to hit after Step. Yva can turn a link from Aim into extra damage. The [class guide](docs/classes.md) covers every hero, including two short replays for gear and research.
+
+Open the diamond for **Crew gear**. Select a hero to see their starting values, equipment boosts, class trait and research. During battle the active hero’s sheet also shows damage and odds against the selected foe. New drops compare with the recipient’s matching slot.
+
 The crew can move between eight berths in two rows of four. Select a free berth to preview incoming attacks and traps before confirming **Step**. Helm reduces incoming damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A sweep can reach both rows of a station.
 
 ## Your first voyage
@@ -31,7 +37,7 @@ Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the char
 
 The browser holds one autosave and one optional bookmark when local storage is available. Local files can have separate storage in different locations or browsers. Before moving the HTML, clearing site data or starting over, open **Save** or **Saved voyages** and choose **Export save file**.
 
-To pick up on another device, open the game, choose **Saved voyages → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–6. A fight saved under rules 1–4 finishes under those rules. Voyages keep format 5 until someone uses **Step** to enter Hold. After that, use this build or a newer compatible one to open the format 6 save.
+To pick up on another device, open the game, choose **Saved voyages → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7. A fight saved under rules 1–4 finishes under those rules. Imported formats 1–6 keep classic class ratings for the whole voyage. New voyages use format 7 with the individual class rules and require this build or a newer compatible one.
 
 ## Build from source
 

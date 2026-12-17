@@ -1,0 +1,31 @@
+# Skywake 5 · Choosing a crew
+
+Start a **New voyage** or **Night fair** and choose **Compare all** at recruitment. Each cell under Strike or Class shows direct damage and base hit chance. The two Guard numbers are damage stopped per enemy hit and per trap hit. They apply before any equipment, position or temporary ward.
+
+| Hero · class | HP | Strike | Class | Guard | Trait and trade-off |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Brin · Vanguard | 36 | 5 · 82% | 9 · 79% | 2 / 0 | **Breakwater** adds 2 to Strike from Helm. Staying there protects Brin but gives up Rigging’s accuracy boost. |
+| Orris · Seer | 27 | 5 · 90% | 8 · 94% | 0 / 0 | **Daybreak** heals another wounded, standing hero by up to 3 HP on a Strike hit. It picks the lowest HP first. Orris needs protection in return. |
+| Nix · Duelist | 26 | 6 · 86% | 15 · 76% | 0 / 0 | **Footwork** adds 12 percentage points to the next attack this turn after Step. Twin fangs hits hard but has the lowest starting accuracy. |
+| Pip · Artificer | 30 | 5 · 84% | 10 · 85% | 1 / 2 | **Tinker** adds 2 to a weapon move’s direct hit. Scorch and arc damage stay fixed. Weapon moves skip the following round. |
+| Kit · Saboteur | 30 | 5 · 88% | 8 · 81% | 0 / 4 | **Trip switch** guarantees Snip and adds 3 to Strike that turn. Snip removes the armed trap that Hot fuse would otherwise exploit. |
+| Yva · Stormcaller | 26 | 5 · 80% | 8 · 87% | 0 / 0 | **Static** adds 3 direct damage against linked foes. Aim or an earlier link sets up the bonus. Unassisted Strike has the lowest starting accuracy. |
+| Tao · Tracker | 28 | 6 · 96% | 11 · 89% | 0 / 1 | **First blood** adds 2 to Strike against a full-health foe. Tao makes a reliable opener but loses the bonus after the first wound. |
+| Una · Bard | 32 | 5 · 89% | 8 · 86% | 1 / 0 | **Chorus** gives the crew 2 protection against the next foe this round on a Strike hit. It keeps stronger wards and expires at round end. |
+
+## From a rating to a roll
+
+A weapon move uses the hero’s Strike accuracy plus 2 points for Frost, minus 2 for Storm or unchanged for Ember. Equipment adds its hit bonus to each primary attack. Gear ratings can exceed 100 before combat adjustments.
+
+Coalback subtracts 0 points, Cloud rook 6 and Reef phantom 3. Bosses subtract another 4. A successful Aim adds 20 against the selected foe, Rigging adds 10 and Nix can earn 12 from Footwork. The game caps the result at 100 after those adjustments. The roll succeeds at or below the percentage on the action. Aim, Riposte and Snip have independent odds.
+
+Open **Crew gear** with the diamond. Base includes the selected weapon type and unconditional class effects. Boost includes items and crew upgrades. The live target panel includes position, target, setup and research conditions. Worn armor reduces both enemy and trap damage. Block fatigue bypasses protection.
+
+## Two short replays
+
+Export your own voyage before importing a fixture from **Saved voyages**.
+
+- [Static](../tests/fixtures/static.json) puts Yva against B with a Wind bow. Strike starts at 80%, increases to 88% from equipment and falls to 85% against Reef phantom. Aim rolls 25/92. Reload and resume if desired. Strike now shows 13 damage at 100% and rolls 14/100. The 13 includes 8 equipped damage, 2 from Aim and 3 from Static.
+- [Overload](../tests/fixtures/overload.json) opens the Storm rod comparison. Choose Yva. Arc chain goes from 11 to 14 damage. Gear accuracy falls from 90% to 78% and Rimeglass becomes Stormwire. Overload raises the arc against a second linked foe from 6 to 12. Equip, reload and inspect the Wind bow in the stash to see the reverse changes.
+
+These replays use format 7. A voyage started in an earlier build keeps classic class ratings and effects throughout its remaining encounters. Open a fresh voyage to use the new traits.

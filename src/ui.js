@@ -67,15 +67,22 @@ function recruit(){
  const s=setup
  return `<div class="setup">${setupHeader('backSetup','Assemble your crew')}
  <div class="crewinfo">${options('local',['Solo','Pass & play'],s.local)}
- <p>${s.local?'2–4 players share one device. Each player takes one hero, in selection order.':'Control 2–4 heroes yourself. Your crew takes turns at the helm.'}</p></div>
- <div class="grid4">${crew.map((h,i)=>{
-  let idx=s.crew.indexOf(i)
-  return pick('crew',i,`<span class="ticket">${idx<0?'Recruit':(s.local?'Player ':'Slot ')+(idx+1)+' '+ico('check',15)}</span>${portrait(i)}
- <span><strong>${h.name}</strong><small class="job">${h.job}</small></span>
- <span class="row">${mini(h.hp,'heart','HP')}${mini(h.atk,'sword','attack')}</span>
- <span class="skill"><b>${h.skill}</b><small>${h.power} damage. ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
+ <p>${s.local?'2–4 players share one device in selection order.':'Choose 2–4 heroes. You control the crew.'}</p></div>
+ <div class="ratingKey"><b>Base stats</b> · Guard reduces each hit. Attack odds change with target and position.</div>
+ <div class="grid4 roster">${crew.map((h,i)=>{
+  const idx=s.crew.indexOf(i),p=profiles[i],w=starter(i)
+  const r=ratings({classRules:1,force:0},{id:i,gear:[w,null,null]})
+  const line=(name,op)=>`<span><b>${name}</b><span>${r[op]} dmg</span><strong>${r[op+'Hit']}%</strong></span>`
+  return pick('crew',i,`<span class="calling">${portrait(i)}
+   <span><strong>${h.name}</strong><small class="job">${h.job}</small></span>
+   <span class="ticket">${idx<0?'+ Recruit':(s.local?'P':'Slot ')+(idx+1)+' '+ico('check',15)}</span></span>
+   <span class="defenses"><b>${h.hp} HP</b><span>Foe guard <b>${r.armor}</b></span><span>Trap guard <b>${r.trap}</b></span></span>
+   <span class="attacks">${line('Strike','strike')}${line(h.skill,'skill')}${line(elements[elementOf(w)].name,'element')}</span>
+   <span class="classNotes"><small><b>${p.name}</b> · ${p.text}</small>
+   <small><b>${h.skill}</b> · ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
  }).join('')}</div>
  <div class="advance"><p>${s.crew.length} selected · ${s.crew.length<2?'Choose at least two heroes.':'Select again to remove.'}</p>
+ ${btn('compareCrew','Compare all <span>'+s.crew.length+'/4</span>')}
  ${btn('sail',(fair(s)?'Visit the fair':'Set sail')+ico('arrow'),'gold',s.crew.length<2?'disabled':'')}</div></div>`
 }
 function HUD(){
@@ -193,13 +200,15 @@ function help(){
  <h3>Turn order</h3><p>Follow the round strip from left to right. The first two standing heroes act together, then heroes and foes share the queue. Downed actors skip their slot. In Turn-based, choose End turn after a stop or primary to advance to the next hero. Quick play advances the same queue automatically. Imported fights keep their original response rules until the next battle. First edition saves load in Quick play. Switch styles in the game menu between actions.</p>
  <h3>Sailing</h3><p>Select a neighbouring gold hex, then Sail. Each move passes the helm after the stop. Visit two beacons (all three in Hunt) and defeat the foe in the east. In Tempest you must enter the final hex by move 12. Battles cost no moves.</p>
  ${btn('key','Map key'+ico('chart'),'wide')}
+ <h3>Classes and equipment</h3><p>New crews have individual hit ratings, protection and traits. Crew gear shows base stats, equipment boosts and research for each hero. Foe guard and trap guard reduce each hit of that kind. Worn armor protects against both. Block fatigue bypasses guard.</p>
+ <p>Weapon accuracy starts at the hero’s Strike rating, with +2 points for Frost or −2 for Storm. Gear bonuses apply to all three attacks. Coalback, Cloud rook and Reef phantom subtract 0, 6 and 3 points respectively. Bosses subtract another 4. Aim, Rigging and Footwork apply before the 100% cap. Secondary rolls have their own odds.</p>
  <h3>Battle and rolls</h3><p>Tap an enemy or its letter below the stage. A roll of 1–100 succeeds at or below the shown percentage. Rolls show result / threshold, newest first. Each attack reaches any standing foe. Defeat one to cancel its slot. Intel shows upcoming attacks and expected damage.</p>
  <p>Use at most one secondary before your primary. Aim links its target through the following round and adds 20 percentage points and 2 damage to your next attack on it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
  <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Each of four stations has two berths. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A letter or ! marks an incoming attack or trap. Claw tracks a berth, Squall and Crush hit both berths at a station. Squall pushes on damage.</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next foe slot this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
  ${focusGuide()}
  <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. After a Step to Hold, use this edition or later to load the save. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 7. Earlier saves keep classic class ratings for the whole voyage. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -335,6 +344,7 @@ function handle(el,key){
   case 'guide':return help()
   case 'key':return mapKey()
   case 'recruit':return go('crew')
+  case 'compareCrew':return compareCrew()
   case 'crew':
    if(setup.crew.includes(n))setup.crew=setup.crew.filter(v=>v!==n)
    else if(setup.crew.length>=4)return toast('Crew full. Select a recruited hero to free a slot.')

@@ -39,12 +39,16 @@ function deckRules(s,at,version){
  s.deckAt=at;s.imported=version
  for(const h of s.party){
   h.path=null
-  if(at===-1)h.gear[0]=9+[0,1,2,0,0,2,1,1][h.id]
+  if(at===-1)h.gear[0]=starter(h.id)
  }
  if(s.battle)s.battle.legacyVersion=version
  return s
 }
-function expedition(conf,pace){return deckRules(launch(conf,pace),-1,5)}
+function expedition(conf,pace){
+ const s=deckRules(launch(conf,pace),-1,5)
+ s.classRules=1
+ return s
+}
 const qualifies=s=>s.party.some(h=>h.path===null)&&(fair(s)?s.floor<3:sites.includes(s.pos))
 function camp(s){
  s.phase='research'
@@ -154,14 +158,16 @@ function deckPreview(s,op){
   if(d.ward&&trained(h,0,1))d.ward+=3
   return {chance:100,dmg:0,...d}
  }
- const move=op==='element'?elements[affinity(h)]:null,aim=f.side?.aim===f.target
- const raw=preview(s,op)
+ const aim=f.side?.aim===f.target
+ const raw=ratings(s,h),edge=classEdge(s,op)
  const plus=aim&&trained(h,1,1)?4:op!=='strike'?0:
   trained(h,2,0)&&f.side?.op==='step'?5:trained(h,2,1)&&e.hp*2<e.max?6:trained(h,4,1)&&trapLive(f)?4:0
- const base=move?move.base-crew[h.id].atk:0
- const dmg=raw.dmg+base+(pos===2?2:0)+plus
- const chance=Math.min(100,(move?move.chance:op==='skill'?83:88)-[0,6,3][e.type]-(e.boss?4:0)+bonus(h,'acc')+(aim?20:0)+(pos===1?10:0))
- return {dmg,chance,plus}
+ const shell=e.boss&&e.type===0&&f.round%3===0?2:0
+ const pierce=op==='skill'&&h.id===2&&e.hp*2<e.max?4:0
+ const dmg=raw[op]+pierce+(aim?2:0)+(e.mark?3:0)+(e.quarry?4:0)-shell+(pos===2?2:0)+plus+edge.power
+ const evasion=[0,6,3][e.type]+(e.boss?4:0)
+ const chance=Math.min(100,raw[op+'Hit']-evasion+(aim?20:0)+(pos===1?10:0)+edge.hit)
+ return {dmg,chance,plus,edge}
 }
 function linkedOther(f){
  return linked(f,f.foes[f.target])?f.foes.findIndex((v,i)=>i!==f.target&&alive(v)&&linked(f,v)):-1
@@ -209,13 +215,17 @@ function deckPrimary(s,op,n){
   tell(s,`Block · ${f.cover} protection against the next foe.${a.strain?' Fatigue −'+a.strain+' HP.':''}`)
  }else{
   if(f.side?.rip)f.rip[s.turn]=true
+  if(a.edge.hit)tell(s,'Footwork · +12 points to hit.')
   if(ok){
    f.blocks=0;takeHit(e,a.dmg)
+   if(a.edge.power)tell(s,`${profiles[id].name} · +${a.edge.power} damage.`)
+   if(s.classRules&&id===3&&element)tell(s,'Tinker · +2 gear damage.')
    if(a.plus)forewarned(s,h,`+${a.plus} damage`)
    if(e.mark)e.mark--
    if(e.quarry)e.quarry--
    if(element)castElement(s,fx,n)
    if(op==='strike'){
+    if(s.classRules)strikeGift(s,h,fx)
     if(!alive(e)&&bonus(h,'finisher'))changeFocus(s,h,bonus(h,'finisher'),'Echo pin · Finishing Strike')
     if(trained(h,3,1)&&alive(e)){e.mark=Math.max(e.mark||0,1);forewarned(s,h,'Flux primed')}
    }
@@ -248,7 +258,8 @@ function deckPrimary(s,op,n){
 }
 function projectedHarm(s,v,j,q=s.battle.seats[j],shield=s.battle.cover){
  const f=s.battle,p=s.party[j]
- return Math.max(0,v.raw-bonus(p,'def')-(station(q)===0?2:0)-(v.kind==='trap'?bonus(p,'trap')+(station(q)===3?4:0):shield)-(f.anchor[j]?3:0))
+ const stats=ratings(s,p),trap=v.kind==='trap'
+ return Math.max(0,v.raw-(trap?stats.trap:stats.armor)-(station(q)===0?2:0)-(trap?(station(q)===3?4:0):shield)-(f.anchor[j]?3:0))
 }
 function intentTargets(s,v,escort=s.battle.escort){
  const f=s.battle

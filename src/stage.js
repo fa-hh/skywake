@@ -191,6 +191,7 @@ function syncHit(o,following){
   for(const [j,d] of o.struck)reduce('hero'+j,d)
  }else if(['strike','skill','element','return','burn'].includes(o.op)){
   reduce('foe'+o.i,o.dmg)
+  if(o.restored)paintHealth('hero'+o.restored.index,o.restored.hp)
   for(const j of o.chain||[])reduce('foe'+j,o.arcDamage??5)
   // Revives and class healing precede any incoming blows in Quick play.
   if(o.op==='skill')g.party.forEach((p,j)=>{

@@ -259,3 +259,90 @@ dialog:has(.treasure){max-width:96vw}
  .match th,.match td{padding:1px 3px}
  .treasure .match .gainLine{padding:4px 6px}
 }
+
+/* Recruitment cards double as a compact reference for the starting loadout. */
+.ratingKey{font-size:14px;text-align:center;color:#c5d6e0;line-height:1.35;margin:0 auto 12px}
+.ratingKey b,.classNotes small:first-child b,.liveRatings b{color:var(--sea)}
+.p-crew .roster .member{padding:10px 12px;gap:8px;align-items:stretch;text-align:left;min-width:0}
+.calling,.defenses,.attacks>span,.liveRatings span{display:flex;align-items:center;justify-content:space-between;gap:5px}
+.calling .portrait{width:62px;margin:0}
+.calling .ticket{font-size:11px;gap:3px;margin-left:auto;letter-spacing:.6px}
+.calling strong{font-family:var(--serif);font-size:20px}
+.calling .job{font-size:11px;letter-spacing:.9px}
+.defenses{padding:7px 6px;border-radius:6px;color:#c2d6e3;background:#061b29;font-size:13px;font-weight:500}
+.defenses>b{color:var(--sea)}
+.defenses span b{color:var(--text)}
+.attacks{display:grid;gap:3px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
+.attacks>span>span{margin-left:auto;color:#d4e4ed}
+.attacks>span>strong{font-size:14px;text-align:right;width:44px;color:var(--gold)}
+.attacks>span:nth-child(2)>b{color:#f9c5e1}
+.attacks>span:last-child>b{color:#a5d6ef}
+.classNotes,.liveRatings{display:grid;gap:5px;padding:7px 0 2px;border-top:1px solid #ffffff25;text-align:left}
+.classNotes small,.liveRatings,.sources small{font-size:14px;line-height:1.32;font-weight:500;color:#d4e4ed;margin:0}
+.classNotes b,.sources b,.liveRatings strong,.crewSheet summary{color:var(--gold)}
+.crewSheet{border-bottom:1px solid #ffffff25;margin:5px 0 10px}
+.crewSheet summary{font-size:16px}
+.crewSheet summary span{float:right;color:var(--sea);font-size:14px}
+.crewSheet .dossier{padding-bottom:10px}
+.dossier td:last-child{font-weight:bold;color:var(--sea)}
+.dossier th,.dossier td{padding:4px 2px}
+.liveRatings{padding:8px 10px;background:#08202e;border-radius:7px;border:1px solid #337071}
+.sources:empty{display:none}
+.match .classNotes{border:0;padding:0 1px}
+.slotCard{flex-direction:column;align-items:start!important}
+.locker .match .slotCard{gap:3px}
+.locker .lootActions{position:sticky;bottom:-2px;background:#0d2435;padding:6px 0;z-index:2}
+.locker .finePrint{font-size:13px}
+@media(min-width:1100px){
+ .p-crew .setup{max-width:1370px}
+}
+@media(max-width:1099px){
+ .p-crew .roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .p-crew .roster .member{scroll-margin-bottom:110px}
+}
+@media(max-width:600px){
+ .p-crew .roster{grid-template-columns:1fr}
+ .p-crew .roster .member{padding:8px 12px 10px;gap:6px}
+ .ratingKey{font-size:13px}
+ .classNotes small,.comparison .classNotes small,.dossier small,.sources small{font-size:13px}
+ .crewSheet summary{font-size:14px}
+ .crewSheet summary span{font-size:12px}
+ .calling .portrait{width:58px}
+ .calling .ticket{font-size:12px}
+ .p-crew .advance{flex-direction:row;bottom:0;gap:5px}
+ .p-crew .advance p{font-size:12px;line-height:1.2}
+ .p-crew .advance button{width:auto;min-width:46%}
+ .match .classNotes{gap:3px}
+ .locker .match .slotCard{padding:6px;gap:3px}
+}
+@media(max-height:650px){
+ .match .classNotes small{font-size:12px;line-height:1.18}
+ .match .classNotes{gap:2px}
+}
+.liveRatings strong{font:700 14px/1.26 dm-sans,system-ui,sans-serif}
+.shortPrize,.advance [data-do=compareCrew] span{display:none}
+.rosterTable th,.rosterTable td{font-variant-numeric:tabular-nums;padding:6px 2px}
+.rosterTable .picked{color:var(--sea);background:#143641}
+.rosterTable small{font-size:13px;font-weight:500}
+.rosterTable th small{font-size:12px}
+dialog:has(.rosterTable){padding:12px;width:min(560px,96vw);max-width:96vw;max-height:97svh}
+@media(max-width:600px){
+ .p-crew .advance p{display:none}
+ .p-crew .advance button{flex:1;gap:4px;padding-inline:3px;font-size:14px}
+ .p-crew .advance [data-do=compareCrew] span{display:inline;color:var(--sea)}
+ .rosterTable table{font-size:13px}
+ dialog:has(.rosterTable) h2{font-size:17px}
+ dialog:has(.rosterTable) .modalhead{margin-bottom:6px;padding-bottom:5px}
+ .rosterTable td,.rosterTable th{padding:4px 1px}
+ .p-crew .crewinfo{margin-bottom:6px;gap:5px}
+ .p-crew .title{margin-bottom:5px}
+ .p-crew .ratingKey{margin-bottom:6px}
+}
+@media(max-height:650px){
+ .shortPrize{display:block}
+ .shortPrize small{font:500 12px/1.35 dm-sans,system-ui,sans-serif}
+ .dropCount,.treasure .prizehead{display:none}
+ .p-crew .roster .member{padding-block:5px;gap:4px}
+ .p-crew .advance button{min-height:44px}
+ .p-crew .advance{padding-block:4px}
+}

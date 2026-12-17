@@ -1,8 +1,12 @@
 # Skywake 5 · Replay and measurements
 
-The offline file `Skywake-5.html` is 908,135 bytes. SHA-256 `69cd4d66d6d2950244886de78a5442d87da927e82d7b42aaf243025263aa9e41`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+The offline file `Skywake-5.html` is 919,003 bytes. SHA-256 `ef3ea05e06b6909ab500841c7a2af66e74ff32cd9da7fbd96887bc85dacbe695`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
 
-## Try both new berths
+## Try the class rules
+
+Use the [class comparison and replay guide](classes.md) for two format 7 saves. [Static](../tests/fixtures/static.json) demonstrates Yva’s live accuracy and linked-target damage. [Overload](../tests/fixtures/overload.json) shows what the Storm rod changes for each recipient. New games use these rules immediately. The following four earlier saves intentionally keep classic ratings.
+
+## Try both Hold berths
 
 Import [Hold mid-turn](../tests/fixtures/hold-midturn.json). Brin is in Hold 1 and Orris in Hold 2. Orris has spent his secondary on Step. Try **Starfall** against A, then **End turn**. Nix goes next. Reload and resume to check that the formation, turn and rolls are preserved. Switch to **Illustrated** from **Game menu → Battle graphics** to see the same positions.
 
@@ -33,18 +37,19 @@ The final foe HP values are **11, 2 and 8**. The crew has **24, 15, 17 and 17 HP
 
 ## What was checked
 
-- `npm run check` verifies the TypeScript and compares a fresh build with the shipped HTML. The 17 tests in `npm test` cover 120 seeded endings, legacy histories, invalid saves, both rows of Hold against each floor’s trap, targeting, forced movement and allied effects. A separate local comparison matched state and re-export bytes for 74 historical saves across formats 1–5 against the archived engine.
-- `node tests/quarterdeck.cjs` uses offline Chromium at 1440 × 900 with ANGLE Metal and WebKit at 390 × 844 and 320 × 568 with Apple GPU at 3× device scale. The test sets up reachable battles from commands, selects each of the eight destinations on screen in both 3D and Illustrated, confirms Step and reloads. It also imports both examples above, changes recipients before equipping, handles Escape, keyboard input, stash and reload, and checks 27 synthetic matching-slot layouts per viewport. The position and comparison checks use reduced motion.
-- The 3D motion tests sample 601 poses per route. Brin, Nix and Kit kept at least 106 projected units of center-to-center clearance on the three measured attacks. Support foot drift between consecutive planted samples stayed below 0.001 world units. The tests cover all eight heroes stepping on both layouts and compare the final pose for strikes, class skills and weapon moves with idle. Weapons and effects can cross adjacent berths during an attack.
-- In the controlled test with 16 ms ticks, damage text, HP, bars and recoil aligned. Rimeglass hit at 528 ms after phase start. Iron wake hit at 704 ms on desktop and 624 ms at 320 × 568. Travel time depends on distance.
-- In one real-time Rimeglass sample per viewport in each engine, `npm run browser` measured 10–17 ms from the confirmation click to the first instanced draw, 555–565 ms to damage text and 1,143–1,182 ms to unlock. Frame p95 ranged from 16.7 to 18 ms. These are short local M5 browser samples and exclude touch recognition and display scanout. The test also checks A/B/C selection, odds, WebGL loss, unavailable WebGL, changing graphics, reload and handoff.
-- The input guard tests cover 37 actions per browser including mid-animation reloads and reduced motion. One development run timed out looking for Resume. Repeats passed. The keyboard test also caught a deferred focus change after restore. It passed three consecutive runs in both engines after the fix.
-- Two real-time Night fair runs won on floor four. Turn-based with four players at 320 × 568 in Chromium took 145 game actions and 34 handoffs. Solo Quick play at 390 × 844 in WebKit took 67 actions. On these routes through the original stations, each saved action, draw count, phase, turn, HP and Focus matched the 4.1 engine.
+- `npm run check` verifies types and compares a fresh build with the shipped HTML. All 22 tests in `npm test` passed. These include the 120 seeded story and fair endings, 5,449 rolls at the threshold or just above it, protection, class conditions, legacy saves and invalid markers.
+- Every 2–4 hero subset played the Night fair in both turn styles on seeds 13, 41 and 97 with different hero orders. All 462 pairs matched on rolls, handoffs, party, loot and outcome. The fixed strategy won all 924 runs. This checks consistency and provides little evidence about difficulty for human players.
+- `node tests/previous.cjs` reads the pre-class game from commit `9c39ac69398e`. All 370 subsequent actions across the four legacy fixtures matched state and save bytes through victory. A separate local comparison matched 78 historical imports across formats 1–6, including those four fixtures.
+- `node tests/classes.cjs` ran offline on Chromium at 1440 × 900 using ANGLE Metal and WebKit at 390 × 844 and 320 × 568 using Apple GPU at 3× device scale. The test starts encounters from seeded commands and uses the rendered controls. It checked the displayed thresholds, roll receipts and outcomes for 144 attacks across all eight classes, three primaries, two outcomes and three viewports. It also checked recruitment, switching heroes before equipping, gear bonuses, Overload, reload after Aim and a reverse swap from the stash.
+- `node tests/quarterdeck.cjs` passed 48 destination, hazard preview and reload checks in 3D and Illustrated and 27 synthetic matching-slot combinations per size. The class and position checks use reduced motion. The compact keyboard, rapid input, mid-animation reload, 3D fallback, WebGL loss and graphics switch tests also passed.
+- With a controlled 16 ms clock, damage, HP and recoil aligned. Rimeglass landed at 528 ms after phase start and Iron wake at 704 ms on desktop and 624 ms on the small screen. In six live Rimeglass samples from `npm run browser`, click to first instanced draw took 12–17 ms, damage text appeared after 561–588 ms and unlock took 1,144–1,201 ms. The frame interval p95 was 16.7–18 ms. Three intervals exceeded 33 ms in the 390-wide WebKit sample.
 
-Run both campaigns after installing the browsers as described in [Contributing](../CONTRIBUTING.md).
+## Real-time campaigns
+
+These two Night fair routes cover all eight heroes. The four-player Turn-based run at 320 × 568 won with 157 game actions and 37 handoffs. The solo Quick play run at 390 × 844 won with 80 actions. Both matched a separate simulation after each command. Run from the repository root with the browsers installed as described in [Contributing](../CONTRIBUTING.md).
 
 ```sh
-node tests/campaign.cjs '{"width":320,"height":568,"config":[0,3,1,13,4,5,6,7],"pace":1,"quality":"lit"}' '{"width":390,"height":844,"config":[0,3,0,13,0,2,7],"pace":0,"quality":"lit","browser":"webkit"}'
+node tests/campaign.cjs '{"width":320,"height":568,"config":[0,3,1,13,5,4,0,2],"pace":1,"quality":"lit"}' '{"width":390,"height":844,"config":[0,3,0,13,1,3,6,7],"pace":0,"quality":"lit","browser":"webkit"}'
 ```
 
-The mobile viewports emulate touch in Playwright. Physical phones, sustained thermal load, screen readers and human judgments of feel remain unverified. Illustrated uses simpler joint animation. See the [previous revision’s WebKit measurements](https://github.com/fa-hh/skywake/blob/b84491e77a88450b36971844adbc43ac19dd4620/docs/verification.md) for the historical data in [webkit-pacing.csv](webkit-pacing.csv).
+All browser interactions were automated on an Apple M5. Phone viewports emulate touch. Physical devices, thermal load and screen readers remain untested. The historical [WebKit data](webkit-pacing.csv) belongs to the [earlier renderer comparison](https://github.com/fa-hh/skywake/blob/b84491e77a88450b36971844adbc43ac19dd4620/docs/verification.md).

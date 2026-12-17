@@ -5,19 +5,20 @@ const {rules}=require('../scripts/build.cjs')
 const {action,expedition,pack,encode,unpack,berths,station,depthOf,seatName,
   paired,openSeats,risksAt,schedule,runIntent,projectedHarm,intentTargets}=new Function(
   rules()+'\nreturn {action,expedition,pack,encode,unpack,berths,station,depthOf,seatName,paired,openSeats,risksAt,schedule,runIntent,projectedHarm,intentTargets}')()
-function begin(id=0){
-  const s=expedition([0,3,0,13,id,(id+1)%8,(id+2)%8,(id+3)%8],1)
+function begin(id=0,classic=false){
+  const config=[0,3,0,13,id,(id+1)%8,(id+2)%8,(id+3)%8]
+  const s=classic?unpack(encode([config,[],1,-1,-1,[-1,5]],5)):expedition(config,1)
   action(s,['enter',0])
   return s
 }
 
 test('two rows of four seats, all destinations playable with deterministic replay',()=>{
   assert.equal(new Set(berths.map(seatName)).size,8)
-  for(const q of berths){
+  for(const classic of [true,false])for(const q of berths){
     assert.equal(station(q),station(paired(q)))
     assert.equal(depthOf(q)+depthOf(paired(q)),1)
     assert.equal(paired(paired(q)),q)
-    const s=begin()
+    const s=begin(0,classic)
     for(const dest of [1,0,2,4]){
       if(openSeats(s.battle).includes(q))break
       action(s,['step',dest])
@@ -30,12 +31,12 @@ test('two rows of four seats, all destinations playable with deterministic repla
     assert.equal(s.battle.seats[s.turn],q)
     assert.equal(s.draws,before)
     const saved=pack(s),o=JSON.parse(saved)
-    assert.equal(o.version,q>=6?6:5)
+    assert.equal(o.version,!classic?7:q>=6?6:5)
     assert.deepEqual(unpack(saved),s)
     if(q>=6){
       assert.throws(()=>unpack(encode(o.data.slice(0,6),5)))
       o.data[6]++
-      assert.throws(()=>unpack(encode(o.data,6)))
+      assert.throws(()=>unpack(encode(o.data,o.version)))
     }
     action(s,['strike'])
     assert.deepEqual(unpack(pack(s)),s)
@@ -43,8 +44,8 @@ test('two rows of four seats, all destinations playable with deterministic repla
 })
 
 test('forecasts and damage agree on the fourth station for every trap, in either row',()=>{
-  for(const seat of [6,7])for(let floor=0;floor<4;floor++){
-    const s=begin(),f=s.battle
+  for(const classic of [true,false])for(const seat of [6,7])for(let floor=0;floor<4;floor++){
+    const s=begin(0,classic),f=s.battle
     s.floor=floor
     f.seats=[paired(seat),1,2,seat]
     schedule(s)
@@ -56,7 +57,7 @@ test('forecasts and damage agree on the fourth station for every trap, in either
     assert.deepEqual(list,trap.all?[0,1,2,3]:[3])
     const health=s.party.map(h=>h.hp)
     const delta=health.map((_,j)=>list.includes(j)?projectedHarm(s,trap,j):0)
-    assert.equal(delta[3],Math.max(0,trap.raw-4))
+    assert.equal(delta[3],Math.max(0,trap.raw-4-(classic?0:2)))
     runIntent(s,{...trap,chance:100})
     assert.deepEqual(s.party.map((h,j)=>health[j]-h.hp),delta)
   }

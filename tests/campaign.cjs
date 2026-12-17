@@ -1,7 +1,8 @@
 'use strict'
 
 // Real-time browser campaign. Drive visible controls and compare the serialized
-// result of every command to the published 4.1 engine on the same initial seed.
+// result of every command to a separate headless run on the same seed. Use
+// legacy:true for the published 4.1 engine and a format 5 import.
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const path=require('node:path')
@@ -10,19 +11,20 @@ const { open, gpu, url, metal }=require('./browser.cjs')
 const { decide }=require('./route.cjs')
 const source=fs.readFileSync(path.join(__dirname,'../Skywake-4.1.html'),'utf8')
 const legacy=source.split('<script>')[1].split('const labels=')[0]
-const {expedition,action,pack}=new Function('matchMedia',legacy+
-  '\nreturn {expedition,action,pack}')(()=>({matches:true,addEventListener(){}}))
+const {rules}=require('../scripts/build.cjs')
 
 async function campaign(browser,scenario){
   const {width,height,config,pace,quality}=scenario
+  const {expedition,action,pack}=new Function('matchMedia',(scenario.legacy?legacy:rules())+
+    '\nreturn {expedition,action,pack}')(()=>({matches:true,addEventListener(){}}))
   const {p,press,close}=await open(browser,width,height)
   const expected=expedition(config,pace)
   const began=Date.now()
   await p.goto(url)
-  await p.evaluate(({config,pace,quality})=>{
+  await p.evaluate(({config,pace,quality,save})=>{
     Fleet.quality(quality)
-    start(expedition(config,pace))
-  },scenario)
+    start(save?unpack(save):expedition(config,pace))
+  },{...scenario,save:scenario.legacy?pack(expected):null})
   let handoffs=0,battles=0,steps=0,renderer,commands=0
   const reach=async(op,i)=>{commands++;await press(op,i)}
   while(expected.phase!=='end'){
