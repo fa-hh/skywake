@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.woff2 binary
+*.png binary
+Skywake-*.html linguist-generated=true

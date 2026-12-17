@@ -1,0 +1,238 @@
+// Each stage has its own projection. The six playable seats and actor indices
+// are the same in both. The rig holds its projection through a complete swing.
+const pocket=matchMedia('(max-width: 600px)')
+const deckPlans={
+ wide:{w:1100,h:520,k:.666,scale:1,span:204,left:105,top:180,pitch:230,
+  foes:[[],[[858,221]],[[858,109],[858,354]],[[742,112],[978,112],[860,364]]]},
+ tall:{w:660,h:642,k:.678,scale:.88,span:220,left:110,top:337,pitch:206,
+  foes:[[],[[330,87]],[[165,87],[495,87]],[[110,87],[330,87],[550,87]]]}
+}
+for(const plan of Object.values(deckPlans)){
+ plan.seats=Array.from({length:6},(_,q)=>[plan.left+q%3*plan.span,plan.top+(q>2?plan.pitch:0)])
+}
+const unitInset=[10,0,6,6,10,5,18,8]
+const unitTransform=(x,y,k)=>`translate(${x-200*k} ${y-276*k}) scale(${k})`
+const sign=(x,y,t,c='#fff1c8',size=20,attrs='')=>`<text x="${x}" y="${y}" fill="${c}" text-anchor="middle" font-size="${size}" font-weight="700" ${attrs}>${t}</text>`
+const threatGlyph=v=>v.kind==='trap'?'!':letters[v.i]
+const rectPlate=(x,y,w,h,fill,edge='none',radius=6)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${edge}" stroke-width="2" rx="${radius}"/>`
+function gangway(s,plan){
+ const f=s.battle,tall=plan===deckPlans.tall,half=plan.span/2-5,base=plan.h-42
+ const rails=seq(3,i=>{
+  const c=stations[i].shade,top=tall?172:78
+  return group(plan.seats[i][0],0,1,
+   rectPlate(-half,top,2*half,base-top,'#0e2031ba','#a07f55',11)+
+   seq(10,j=>P(`M${-half+3} ${top+8+(base-top-12)*j/10}h${2*half-6}`,'none','#edc38e2e',2))+
+   rectPlate(-half,base,2*half,40,'#112235','#a77c49')+
+   sign(0,base+29,stations[i].name.toUpperCase(),c,tall?27:23)+seq(2,j=>C((j?1:-1)*(half-12),base+20,3,'#ecb45c')))
+ })
+ const seats=plan.seats.map(([x,y],q)=>{
+  const j=f.seats.indexOf(q),on=j===s.turn,c=on?'#74ffef':'#8faeb8'
+  return group(x,y-5,1,E(0,0,half-8,16,on?'#2d8d85a8':'#1a2a3c')+
+   `<ellipse rx="${half-9}" ry="14" fill="none" stroke="${c}" stroke-width="${on?4:2}"/>`+
+   (j===-1?group(0,-54,1,C(0,0,34,'#0a2836cc','#8fd6cb',2)+P('M-16 0H16M0 -16V16','none','#adfff4',5)):'')+
+   (f.anchor[j]?ward(0,-65,.8,'#92f3ff'):''))
+ }).join('')
+ return `<g>${rails}${seats}</g>`
+}
+function nameplates(s,plan){
+ const f=s.battle,tall=plan===deckPlans.tall
+ return plan.seats.map(([x,y],q)=>{
+  const j=f.seats.indexOf(q),h=s.party[j],on=j===s.turn
+  const danger=risksAt(f,q).map(threatGlyph).join(''),half=plan.span/2-6
+  const badge=danger?Math.max(33,danger.length*(tall?17:14)+12):0
+  const c=on?'#91fff3':'#fff0cc',name=h?who(h):'Open',fs=tall?26:21
+  const num=q<3?'1':'2'
+  const label=tall&&h?`<tspan>${name} </tspan><tspan fill="#ffb38d" font-size="21">♥</tspan><tspan fill="#92f3dc" data-hp="hero${j}">${h.hp}</tspan>`:name+(f.rip[j]?' ↩':'')
+  return group(x,y+17,1,
+   rectPlate(-half,0,half*2,38,on?'#104440':'#081c2c',on?c:'#526b78')+
+   sign(-half+16,27,num,'#ffc678',fs-2)+
+   sign(12-badge/2,27,label,c,fs,`data-caption="${q}"`)+
+   (danger?group(half-badge/2-3,19,1,rectPlate(-badge/2,-16,badge,32,'#923021','#ffb177')+
+    sign(0,9,danger,'#fff5d5',fs,`data-warning="${q}"`)):''),`data-plate="${q}"`)
+ }).join('')
+}
+function berthControls(s,plan){
+ const f=s.battle
+ if(s.waiting||s.used||f.side)return ''
+ return openSeats(f).map(q=>{
+  const [x,y]=plan.seats[q]
+  return pick('planStep',q,'','emptySeat',`style="left:${100*x/plan.w}%;top:${100*(y-62)/plan.h}%;width:${100*(plan.span-20)/plan.w}%;height:${100*131/plan.h}%" aria-label="Preview Step to ${seatName(q)}"`)
+ }).join('')
+}
+function walkFrame(r,o,t){
+ const [x,y]=r.plan.seats[o.from],[u,b]=r.plan.seats[o.to],a=r.actors[o.n],k=r.scale
+ const p=between(t,.1,.91),v=p*p*(3-2*p),h=wave(t,.08,.91),sway=Math.sin(p*Math.PI*4)
+ const left=u<x?-1:1,ax=x+(u-x)*v+left*h*8,ay=y+(b-y)*v-h*29-Math.abs(sway)*8
+ a.node.setAttribute('transform',unitTransform(ax-unitInset[a.id],ay,k))
+ pose(a.parts,a.id,{lean:4+14*left*h,head:-9*left*h,knee:9*wave(t,0,.24)+9*wave(t,.76,1),step:sway*27,arm:46+sway*34,off:115-sway*46,flow:24*h})
+ for(let i of [-1,1]){
+  const knee=i*sway,part=a.parts['leg'+i]
+  part.setAttribute('transform',tr(i*14,-57-15*Math.max(knee,0),-i*25-knee*40))
+  a.parts['boot'+i].setAttribute('transform',tr(0,26,i*25+knee*46))
+ }
+ const c=jewels[a.id]
+ r.fx.innerHTML=P(`M${x} ${y}Q${(x+u)/2} ${(y+b)/2-56} ${u} ${b}`,'none',c,4,`stroke-dasharray="7 9" opacity="${h}"`)+
+  seq(5,i=>group(x+(u-x)*i/4,y+(b-y)*i/4,13*wave(t,.18*i,.18*i+.28),E(0,0,1.3,.44,c)))+
+  group(u,b,wave(t,.64,1),`<ellipse rx="68" ry="25" fill="none" stroke="${c}" stroke-width="5"/>`)
+ if(t===1){r.positions[o.n]=r.plan.seats[o.to];a.node.setAttribute('transform',unitTransform(u-unitInset[a.id],b,k))}
+}
+function elementFrame(r,o,t){
+ const {id,parts}=r.actors[o.n],[x,y]=r.positions[o.n],[X,Y]=r.spots[o.i]
+ const z=o.element??0,c=['#ff9442','#98faff','#ddb0ff'][z],warm=wave(t,0,.42),pulse=wave(t,.27,.68),hit=recoil(t),strike=wave(t,.18,.88),u=between(t,.26,contact)
+ const impact=(i,d)=>{
+  const [a,b]=r.spots[i]
+  r.monsters[i].setAttribute('transform',tr(24*hit,-11*hit,Math.sin(t*90)*hit*9))
+  return flash(a,b+11,c,impactProgress(t),d)
+ }
+ const bolt=(x1,y1,x2,y2)=>P(`M${x1} ${y1}L${(x1+x2)/2+17} ${(y1+y2)/2-24}l-27 50L${x2} ${y2}`,'none',c,7,`opacity="${pulse}"`)
+ let art=''
+ if(o.op==='element'){
+  pose(parts,id,{y:-18*strike,lean:-22*warm+17*strike,knee:14*warm,arm:54-108*warm-68*strike,elbow:-18-64*warm,wrist:-48-35*warm+40*strike,off:113+62*strike,flow:21*strike})
+  art=runes(x+72,y-88,.54*strike,c,t*360)
+  const xx=x+72+(X-x-72)*u,yy=y-88+(Y-y+88)*u-28*Math.sin(Math.PI*u)
+  art+=group(xx,yy,pulse,seq(9,i=>C(-i*8,i%2?7:-7,15-i*1.35,c+'9a'))+compass(31,c)+C(0,0,10,iceD))
+  if(z===2)art+=bolt(x+65,y-75,xx,yy)
+ }
+ if(o.ok){
+  if(z===0)art+=seq(9,i=>group(X-82+i*20,Y+48,hit,P(`M-18 17Q-24 -19 0 ${-70-i%3*32}L9 -21L21 -38Q38 -8 16 17Z`,'#ff5534ac')+P('M-11 13L0 -47L9 12Z','#ffd16a')))
+  if(z===1){
+   const [a,b]=r.positions[o.protect]
+   art+=ward(a,b-58,hit,c)+seq(8,i=>group(X,Y,hit,P('M0 -109L-8 -56L0 -26L8 -56Z',c,iceD,2,`transform="rotate(${45*i})"`)))
+  }
+  if(z===2&&t>=contact)for(const j of o.chain)art+=bolt(X,Y,...r.spots[j])+impact(j,o.arcDamage)
+  art+=impact(o.i,o.dmg)
+ }
+ r.fx.innerHTML=art
+}
+function animateSail(from,to,id,done){
+ const el=app.querySelector('.chart'),ship=el.querySelector('[data-ship]'),a=cells[from],b=cells[to]
+ const frameEl=document.createElement('div')
+ frameEl.className='crossing'
+ frameEl.innerHTML=svg('0 0 640 178',P('M0 148H640V178H0Z','#713f33','#e5b55c',4)+group(106,94,1,compass(64))+sign(96,171,'HELM')+sign(546,171,'GANGWAY')+P('M443 95H587L566 76M587 95L566 114','none','#fae0aa',5)+group(0,0,.64,part('shade',E(0,0,70,10,inkD))+puppet(id)))
+ el.append(frameEl)
+ const parts=Object.fromEntries([...frameEl.querySelectorAll('[data-part]')].map(e=>[e.dataset.part,e]))
+ busy=true;app.setAttribute('aria-busy','true');app.querySelector('.play').inert=true
+ const t0=performance.now()
+ function sailFrame(now){
+  const u=clamp((now-t0)/920),v=u*u*(3-2*u),w=Math.sin(v*6*Math.PI)
+  ship.setAttribute('transform',`translate(${-59+(b.x-a.x)*110*v} ${-58+(b.r-a.r)*95*v-17*Math.sin(Math.PI*v)}) scale(.18)`)
+  pose(parts,id,{x:-35+671*v,y:-43-9*Math.abs(w),lean:13,step:w*27,flow:16,arm:51+32*w,off:119-23*w})
+  if(u>=1||motion.matches){busy=false;app.removeAttribute('aria-busy');done();return}
+  raf=requestAnimationFrame(sailFrame)
+ }
+ raf=requestAnimationFrame(sailFrame)
+}
+const intentArea=v=>v.all?'All heroes':v.area?stations[station(v.seat)].name:seatName(v.seat)
+const actorText=(s,v)=>v.kind==='hero'?player(s,v.i):v.kind==='trap'?v.name:`${letters[v.i]} · ${s.battle.foes[v.i].name}`
+const inLine=s=>s.battle.line.filter((v,j)=>!j||v.kind==='hero'&&alive(s.party[v.i])||v.kind!=='hero'&&!inactive(s.battle,v))
+function timeline(s){
+ const f=s.battle
+ return `<div class="timeline" aria-label="Initiative order"><b data-round="R${f.round+1}">Round ${f.round+1}</b><ol>${inLine(s).map((v,j)=>{
+  const ally=v.kind==='hero',haz=v.kind==='trap',text=ally?who(s.party[v.i]):haz?'Trap':letters[v.i]
+  return `<li class="token ${v.kind}" aria-label="${actorText(s,v)}" ${!j?'aria-current="step"':''}>${ally?portrait(s.party[v.i].id):haz?ico('storm',17):ico('sword',15)}<span>${text}</span></li>`
+ }).join('')}</ol>${btn('intent','Intel '+ico('help',16),'subtle')}</div>`
+}
+function intentRows(s,detail=false){
+ const f=s.battle
+ let escort=f.escort
+ return f.line.filter(v=>v.kind!=='hero').map(v=>{
+  const off=inactive(f,v),dst=intentArea(v)
+  const {list:targets,intercepted}=intentTargets(s,v,escort)
+  if(!off&&intercepted)escort=null
+  const first=v===f.line.find(a=>a.kind==='foe'&&!inactive(f,a))
+  const safety=first?f.cover:0
+  return `<div class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards':dst}${v.move===1?'<span class="pushCue"> ↝</span>':''}</em>`}
+  ${detail&&!off?`<small>${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}`).join(' · ')||'Clear · Attack will miss unless occupied'}${v.move===1?' · Push on damage':''}</small>`:''}</div>`
+ }).join('')
+}
+function showIntel(){
+ const s=g,f=s.battle
+ pop('Round '+(f.round+1)+' · Intent',`<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
+ <div class="detailRisk">${intentRows(s,true)}</div>
+ <p>Damage above assumes the crew stays put. Claw hits a berth, Crush and Squall sweep a station. Squall pushes wounded heroes to a vacant spot. Traps resolve last on odd rounds.</p>
+ ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':''}${f.rip[i]?' · Riposte armed':''}<br>${h.path!=null?`Research · ${learned(h).join(' · ')}`:'Research available after the first beacon or floor.'}</p>`).join('')}
+ ${btn('guide','Field guide','wide')}`)
+}
+function stepInfo(s,q){
+ const f=s.battle,h=hero(s),d=stations[station(q)]
+ const threats=risksAt(f,q)
+ return `<strong>${seatName(q)}</strong><small>${d.perk} · ${station(q)===0?'Cover 2':'No cover'}</small><small class="${threats.length?'dangerText':'safeText'}">${threats.map(v=>`${threatGlyph(v)} ${v.name} ${v.chance}% · ${projectedHarm(s,v,s.turn,q,v===f.line.find(a=>a.kind==='foe'&&!inactive(f,a))?f.cover:0)} dmg`).join(' · ')||'Outside all announced attacks'}</small>`
+}
+function planStep(q){
+ const h=hero(g),f=g.battle,here=f.seats[g.turn],to=openSeats(f)
+ pop('Step · '+who(h),`<p>From ${seatName(here)} · ${stations[station(here)].perk}. A Step uses your secondary. Pick a vacant berth to preview it.</p>
+ <div class="places">${to.map(v=>pick('planStep',v,stepInfo(g,v),q===v?'chosen':'',`aria-pressed="${q===v}"`)).join('')}</div>
+ ${h.path===0?`<p>Research · ${learned(h).join(' · ')}</p>`:''}
+ ${to.includes(q)?`<p class="routeResult">${seatName(here)} → ${seatName(q)} · ${stations[station(q)].perk}</p>${pick('step',q,'Step to '+seatName(q)+ico('arrow'),'gold wide')}`:''}`)
+ if(to.includes(q))modal.querySelector('[data-do=step]').focus()
+}
+function elementPicker(){
+ const s=g,f=s.battle,d=deckPreview(s,'element')
+ pop('Gear · Rimeglass',`<p>Hit ${current(s).name} for ${d.dmg} at ${d.chance}%. On hit, the chosen hero resists pushes and blocks 3 per hit until round end. Costs one primary, 0 Focus. Skips next round.</p>
+ <div class="dialoglist">${s.party.map((p,j)=>pick('element',j,portrait(p.id)+`<span>${player(s,j)} · ${seatName(f.seats[j])}<small>${risksAt(f,f.seats[j]).map(v=>v.name).join(' · ')||'No forecast hit'}</small></span>`,'heal',alive(p)?'':'disabled')).join('')}</div>`)
+}
+function skillText(id){
+ return ({0:'Shield the crew from the next enemy slot',4:'Cancel the next foe and the round trap',5:'Link all foes and deal 5 to the others'})[id]||crew[id].effect
+}
+function actionOrders(s){
+ const f=s.battle,h=hero(s),id=h.id,d=crew[id],i=f.target,v=current(s),q=f.seats[s.turn],aff=affinity(h),m=elements[aff]
+ const a=deckPreview(s,'guard')
+ const armed=f.side,spent=armed||s.used
+ const order=(op,title,icon,copy,lock=false,extra='')=>{
+  const view=deckPreview(s,op)
+  return btn(op==='element'&&aff===1?'anchor':op,`${ico(icon,22)}<span>${title}<small>${op==='guard'?'':`${view.dmg} dmg · `}${copy}</small></span><b>${view.chance}%</b>`,'order '+op+' '+extra,lock?'disabled':'')
+ }
+ const limit=f.cooled[s.turn]>=f.round
+ const arc=linkedOther(f)
+ const rules=aff===2?arc>=0?`Arc +${trained(h,5,1)?12:6} to ${letters[arc]}`:'Link two via Aim to arc':m?.desc
+ const next=inLine(s)[1]
+ const w=s.waiting
+ const currentSeat=`${seatName(q)} · ${stations[station(q)].perk}`
+ const branch=learned(h)
+ const note=armed?armed.op==='step'?'Stepped to '+seatName(q):!armed.ok?'Miss':armed.op==='aim'?`+20 pp and +2 dmg on ${letters[armed.aim]} · Linked`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used'
+ return `<section class="desk panel" id="orders">
+ <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
+ <div class="stationline">${ico('compass',16)} ${currentSeat}${f.anchor[s.turn]?' · Anchor':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
+ ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${w.op==='guard'?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
+ ${focusReceipt(s)}${endControl()}<small>${next?`Next · ${actorText(s,next)}`:'Start the next round'}</small></div>`:`
+ <div><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
+ ${spent?`<div class="spent" role="status">${note}</div>`:`<div class="tactics">
+ ${btn('chooseStep','Step<small>Move</small>','walkChoice')}
+ ${sideOptions(s).filter(o=>o.op!=='snip'||trapLive(f)).map(o=>btn(o.op,`${o.name} ${o.chance}%<small>${o.op==='aim'?'+20 pp · +2 · Link':o.op==='riposte'?`Return ${5+bonus(h,'rip')} once`:'Cut trap'}</small>`)).join('')}</div>`}</div>
+ <div><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
+ <div class="primaries">${order('strike','Strike','sword',bonus(h,'finisher')?'+1 Focus on kill':'0 Focus')}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}
+ ${order('skill','Class · '+d.skill+' · 2 Focus','spark',skillText(id),h.focus<2)}
+ ${m?order('element','Gear · '+m.name+' · 0 Focus','storm',limit?'Cooling · Ready next round':rules,limit,'element'+aff):''}
+ </div></div>`}
+ <div class="notes">
+ ${f.escort?`<small>Research · ${who(s.party[f.escort.guard])} guards ${who(s.party[f.escort.ally])} against the next Claw.</small>`:""}
+ ${v.boss?`<small class="bossnote">${traits[v.type].replace("turns","rounds").replace("to all","at its station")}</small>`:''}
+ ${branch?`<small class="researchNote">Research · <b>${branch[0]}</b> · ${branch[1]}</small>`:''}
+ ${f.rip.some(Boolean)||f.cover?`<small>Ward ${f.cover===100?'all':f.cover} · Riposte ${f.rip.map((r,j)=>r?who(s.party[j]):'').filter(Boolean).join(', ')||'—'}</small>`:''}
+ <small>Gear skips the next round. Riposte returns one damaging foe hit this round. Block cancels it. Repeated blocks weaken 9 → 4 → 0, then cost HP. Hit to reset.</small>
+ </div></section>`
+}
+function bridgePanel(s){
+ const f=s.battle
+ const titles=fair(s)?`Floor ${s.floor+1} · ${floorOf(s).title}`:s.pos===gate?'Final battle':sites.includes(s.pos)?'Beacon guardians':'Deck ambush'
+ const targets=f.foes.map((v,i)=>pick('target',i,`<span class="foeid"><b>${v.name}</b><span><i>${letters[i]}</i><span data-hp="foe${i}">${alive(v)?v.hp+' HP':'Down'}</span></span></span>${bar(v.hp,v.max)}
+ ${alive(v)&&(v.mark||v.quarry||linked(f,v)||v.burn)?`<small>${[v.mark?'Flux ×'+v.mark:'',v.quarry?'Quarry ×'+v.quarry:'',linked(f,v)?'Linked':'',v.burn?'Scorch':''].filter(Boolean).join(' · ')}</small>`:''}`,'victim'+(i===f.target?' chosen':''),`data-live="foe${i}" data-value="${v.hp}" data-max="${v.max}" aria-pressed="${i===f.target}" ${s.waiting||!alive(v)?'disabled':''}`)).join('')
+ return `<div class="modern">${timeline(s)}
+ <div class="play skirmish"><section class="panel theatre">
+ <div class="capline">${label('flag',titles)}<span data-style="${paceName(s)}">Turn ${s.number} · ${paceName(s)}</span></div>
+ ${battlefield(s)}<div class="foelist">${targets}</div>
+ ${s.waiting?'':`<div class="odds" aria-live="polite"><b>${letters[f.target]} · ${current(s).name}</b><span>Strike ${deckPreview(s,'strike').chance}% · Class ${deckPreview(s,'skill').chance}%${affinity(hero(s))!=null?' · Gear '+deckPreview(s,'element').chance+'%':''}</span></div>`}
+ <div class="predictions">${intentRows(s)}</div>
+ ${rolls(s)}</section>${actionOrders(s)}</div></div>`
+}
+function researchPanel(s){
+ const p=hero(s)
+ return `<section class="event panel studies">${label('spark',`Camp research · ${s.party.filter(h=>h.path!==null).length+1} of ${s.party.length}`)}
+ ${portrait(p.id)}<h1>${player(s,s.turn)} · ${crew[p.id].job}</h1>
+ <p>Choose one upgrade for this voyage. Everyone in the crew earns a choice, whoever landed the final hit.</p>
+ <div class="items">${drills[p.id].map(([title,desc],i)=>pick('study',i,`${ico(i?'spark':'wing',28)}<span><strong>${title}</strong><small>${desc}</small></span>`)).join('')}</div></section>`
+}
+function confirmStudy(n){
+ const h=hero(g),[name,desc]=drills[h.id][n]
+ pop('Learn '+name+'?',`<p>${who(h)} · ${desc} This choice lasts the rest of the voyage.</p><div class="row">${btn('close','Back')}${pick('research',n,'Learn upgrade','gold')}</div>`)
+}

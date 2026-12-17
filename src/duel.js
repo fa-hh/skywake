@@ -1,0 +1,46 @@
+const motion=matchMedia('(prefers-reduced-motion: reduce)')
+let raf=0,busy=false
+const tr=(x,y,a=0)=>`translate(${x} ${y}) rotate(${a})`
+
+function pose(r,n,q={}){
+ const {x=0,y=0,lean=3,knee=0,arm=53,elbow=-20,wrist=[-48,-86,-27,-14,-44,-63,-16,-52][n],off=116,head=0,flow=0,breathe=0,step=0}=q
+ const set=(p,t)=>r[p].setAttribute('transform',t)
+ set('actor',tr(200+x,276+y))
+ set('shade',tr(200+x,276)+` scale(${Math.max(.5,1+y*.005)} 1)`)
+ set('spine',tr(0,-56+knee+breathe,lean))
+ set('head',`rotate(${head} 5 -61)`)
+ set('ribbon',`rotate(${flow} -10 -54)`)
+ set('tail',tr(0,-56+knee,flow*.7))
+ for(let i of [-1,1]){
+  const thigh=-i*(26+knee*1.35+step),a=i===1?arm:off,b=i===1?elbow:78,w=i===1?wrist:n===2?150+flow:n===1?-19:-6
+  set('leg'+i,tr(i*14,-57+knee,thigh))
+  set('boot'+i,tr(0,26,-thigh+i*step*.32))
+  set('arm'+i,tr(i*23,-43,a))
+  set('elbow'+i,tr(32,0,b-a))
+  set('hand'+i,tr(34,0,w-b-lean))
+ }
+}
+function idle(){idleCompany()}
+motion.addEventListener('change',()=>{if(!busy)idle()})
+function ward(x,y,k,color){
+ return group(x,y,k,P('M0 -79L45 -57V10Q41 52 0 80Q-42 52 -45 10V-57Z',color+'55',iceD,4)+P('M0 -68L36 -49V8Q32 47 0 67Q-33 47 -36 8V-49Z','none',color,5)+compass(41,color))
+}
+function runes(x,y,r,c,t){
+ return group(x,y,r,C(0,0,85,c+'2a',c,4)+compass(99,iceD,false)+seq(8,i=>P('M0 -104L6 -89L0 -72L-6 -89Z',c,'none',1,`transform="rotate(${i*45})"`)),`transform-origin="0 0"`).replace('scale('+r+')','scale('+r+') rotate('+t+')')
+}
+const clamp=v=>Math.max(0,Math.min(v,1)),between=(t,a,b)=>clamp((t-a)/(b-a)),wave=(t,a,b)=>Math.sin(Math.PI*between(t,a,b))
+// The first contact frame also owns the first readable damage frame.
+const contact=.5
+const recoil=t=>t<contact?0:wave(t,contact-.012,.89)
+const impactProgress=t=>t<contact?0:.012+.988*between(t,contact,1)
+function flash(x,y,c,p,damage){
+ if(p<=0||p>=1)return ''
+ const burst=seq(14,i=>{
+  let u=(i+1)*Math.PI*2/14,d=(20+90*p)*(i%2?.77:1.32)
+  return group(x+Math.cos(u)*d,y+Math.sin(u)*d,1-p,P('M-28 0L0 -5L18 0L0 5Z',i%3?c:iceD,'none',1,`transform="rotate(${u*180/Math.PI})"`))
+ })
+ return burst+`<g opacity="${1-between(p,.6,1)}">${C(x,y,17+p*74,'none',c,10*(1-p))}<text data-damage="${damage}" x="${x}" y="${Math.max(52,y-34-46*p)}" fill="${iceD}" stroke="${inkD}" stroke-width="8" paint-order="stroke" font-size="${damage?56:37}" font-weight="700" text-anchor="middle">${damage?'−'+damage:'BLOCK'}</text></g>`
+}
+function arc(x,y,a,s,c,flip=1){
+ return `<g transform="${tr(x,y,a)} scale(${s} ${s*flip})">${P('M-43 -108Q163 -56 62 111Q103 -31 -43 -108Z',c+'b9')}${P('M-43 -108Q163 -56 62 111Q138 -41 -43 -108Z',iceD)}</g>`
+}

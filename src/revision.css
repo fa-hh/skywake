@@ -1,0 +1,183 @@
+
+.phoneTurn,.phoneAct{display:none}
+.modern .foeid>span{display:flex;align-items:center;gap:6px}
+.foeid i{display:inline-grid;place-items:center;min-width:21px;height:21px;font-style:normal;border-radius:5px;background:#071e2e;border:1px solid #799198;color:var(--text);font-size:14px}
+.chosen .foeid i{background:var(--gold);color:var(--dark);border-color:#ffda8b}
+.modern .foeid>span{order:-1}
+.modern .victim .foeid{flex-direction:row-reverse}
+.modern .foeid>span i{margin-right:2px}
+.modern .field[data-stage=wide] .aimpoint{border-radius:34%}
+.modern .victim.chosen,.modern .aimpoint:focus-visible{outline-offset:1px}
+.modern .theatre .field{background:linear-gradient(#111a39,#242648 57%,#0a1c2a)}
+.modern .predictions:empty{display:none}
+.modern .forecast em{font-style:normal}
+.modern .timeline{position:relative}
+.modern .timeline .callout{inset:0;transform:none;width:100%;display:flex;gap:10px;justify-content:center;align-items:center;border:0;background:#0c2437;color:var(--gold);padding:0;font:700 16px dm-sans}
+.modern .timeline .callout:before,.modern .timeline .callout:after{content:'';width:14%;height:1px;background:#d7b87b}
+@media(min-width:761px) and (max-width:1020px){
+ .modern .play{grid-template-columns:100%}
+ .modern .desk{grid-template-columns:1fr 1fr}
+ .modern .desk>*{grid-column:1/-1}
+ .modern .predictions{display:flex}
+}
+@media(max-width:600px){
+ .battle .game:has(.modern){padding:0 6px 12px}
+ .game:has(.modern) .queue{position:absolute;clip-path:inset(50%);overflow:hidden;white-space:nowrap;width:1px;height:1px}
+ .game:has(.modern) header{height:46px;margin:0;padding:0 2px}
+ .game:has(.modern) .resources>:not(.phoneTurn){display:none}
+ .phoneTurn,.phoneAct{display:flex}
+ .phoneTurn{font-size:14px;color:var(--sea)}
+ .phoneAct{font-size:14px;padding:5px 9px;min-height:40px;background:#21464d;color:#b1fff3;border-color:#76d5ce}
+ .game:has(.modern) header .actions{gap:4px}
+ .game:has(.modern) header .icon,.game:has(.modern) header .save{min-height:40px;width:40px}
+ .game:has(.modern) header [data-do=sound]{display:none}
+ .modern .timeline{margin:4px 0;gap:7px;padding:0 6px}
+ .modern .timeline ol{gap:4px}
+ .modern .token{padding:3px 5px;font-size:13px}
+ .modern .timeline button{min-height:38px}
+ .modern .capline{display:none}
+ .modern .theatre{display:flex;flex-direction:column}
+ .modern .foelist{order:-1;padding:3px;gap:4px}
+ .modern .victim{padding:4px 1px;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:3px;border-radius:7px;line-height:1.1}
+ .modern .foelist .foeid{flex-direction:column;justify-content:space-between;height:100%;gap:3px;flex-wrap:nowrap}
+ .modern .foelist .foeid b{letter-spacing:0;font-size:14px;line-height:1.13}
+ .modern .foeid>span{order:1;font-size:13px;gap:3px}
+ .foeid i{min-width:19px;height:18px;font-size:13px}
+ .modern .victim .bar{margin-inline:4px}
+ .modern .aimpoint{border-radius:12px}
+ .modern .odds{font-size:13px;padding:6px 7px;gap:0;line-height:1.26}
+ .modern .predictions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:0 5px 4px}
+ .modern .predictions .forecast{display:flex;align-items:center;gap:4px;font-size:13px;border-radius:6px;padding:4px 6px}
+ .modern .predictions .forecast b{font-size:14px}
+ .predictions .attackName,.predictions .damageUnit{display:none}
+ .modern .predictions em{order:1}
+ .predictions .hitrisk{order:2;margin-left:auto;color:#fff4ec;white-space:nowrap}
+ .predictions .hitrisk:after{content:' dmg'}
+ .modern .readout{padding:0 8px;line-height:1.2}
+ .modern .readout>div>span:nth-child(n+2){display:none}
+ .modern .readout .subtle{min-height:36px;padding:3px 4px}
+ .modern .desk{padding:8px;gap:6px}
+ .modern .desk .step{margin:0 0 3px}
+ .modern .tactics button{font-size:13px;line-height:1.18}
+ .modern .tactics small{font-size:12px}
+ .modern .stationline{font-size:13px}
+ .modern .order b{font-size:15px}
+ .modern .order{min-height:44px}
+ .modern .order.skill,.modern .order.element{padding-block:7px}
+}
+@media(max-width:365px){
+ .phoneTurn{font-size:13px}
+ .game:has(.modern) header .actions{gap:3px}
+ .game:has(.modern) header .icon,.game:has(.modern) header .save{min-height:37px;width:37px}
+ .game:has(.modern) header .phoneAct{padding-inline:6px;font-size:13px}
+ .modern .timeline{gap:4px;margin:2px 0 4px;padding:0 4px}
+ .modern .timeline ol{gap:3px}
+ .modern .token{font-size:12px;padding:3px}
+ .modern .foelist .foeid b{font-size:13px;letter-spacing:-.25px}
+ .modern .predictions .forecast{padding:4px;font-size:12px}
+ .predictions .hitrisk:after{content:''}
+ .modern .odds{font-size:12px;padding:4px 5px}
+}
+
+
+.seeDeck{display:none}
+summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700;color:var(--gold);line-height:1.4}
+summary:focus-visible{outline:3px solid #8efff5;outline-offset:1px}
+summary::marker{color:var(--sea)}
+.decision,.locker{width:100%;text-align:left}
+.prizehead{display:flex;align-items:center;gap:15px;text-align:left;width:100%;padding:11px 16px;background:linear-gradient(125deg,#203950,#102c3c);border-radius:8px}
+.prizehead .relic{width:78px}
+.prizehead h2{color:var(--gold);font:600 26px var(--serif);margin:2px 0}
+.prizehead .label{font-size:13px;letter-spacing:1.4px;color:var(--sea)}
+.decision .twins>div,.locker .twins>div{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid #385366}
+.comparison .twins>div+div{border-color:#478d8a}
+.twins .relic{width:40px}
+.twins small:first-child{margin:0 0 2px}
+.twins b{display:block;line-height:1.22}
+.deltas{display:flex;align-items:center;flex-wrap:wrap;gap:4px 7px;font-size:15px}
+.deltas b{padding:5px 8px;border-radius:5px;background:#1a3b4a}
+.deltas b.dangerText{background:#462e36}
+.deltas:empty{display:none}
+.gainLine{font-size:16px;line-height:1.4;color:#ffdea4}
+.lootActions{gap:9px;margin:12px auto 6px}
+.lootActions button{flex:1;min-height:48px}
+.inspectStats{width:100%;border-block:1px solid #dcb77147;margin-top:8px}
+.inspectStats summary{color:#c6e7ea}
+.inspectStats[open]{padding-bottom:10px}
+.report{padding:4px 0}
+dialog:has(.locker){width:min(576px,95vw);padding:17px;max-height:94svh}
+dialog:has(.locker) .modalhead{margin-bottom:9px;padding-bottom:7px}
+dialog:has(.locker) .recipients button{display:flex;flex-direction:row;padding:5px 1px}
+dialog:has(.locker) .recipients svg{width:34px}
+.locker h3,.baghead{font-size:17px;margin:12px 0 6px;color:var(--gold)}
+.baghead{display:flex;justify-content:space-between;align-items:center}
+.locker .gearline{padding:3px 0;text-align:left;gap:9px}
+.locker .gearline div{flex:1;padding:0}
+.locker .gearline .relic{width:34px}
+.gearline summary{font-size:15px;padding-block:12px;color:var(--text)}
+.gearline summary span{color:var(--muted);font-size:13px;font-weight:500}
+.gearline small{margin:0 0 6px}
+.locker>.recipients+small{margin-top:7px}
+.baglist{position:relative}
+dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
+.locker .baglist button{min-height:44px}
+@media(max-width:600px){
+ .modern .stationline{justify-content:space-between}
+ .seeDeck{display:inline-flex;min-height:36px;padding:4px;font-size:14px}
+ .game:has(.modern) header .phoneAct{letter-spacing:-.3px}
+ .modern .predictions .forecast{gap:4px}
+ .predictions .hitrisk:after{content:' dmg'}
+ .game:has(.treasure) .queue{display:none}
+ .treasure{margin:4px auto;padding:10px;gap:9px}
+ .prizehead{padding:8px;gap:9px}
+ .prizehead .relic{width:56px}
+ .prizehead h2{font-size:21px;margin:0}
+ .prizehead .label{font-size:12px;letter-spacing:.8px}
+ .prizehead small{font-size:13px}
+ .decision .twins>div,.locker .twins>div{padding:7px;gap:4px}
+ .twins .relic{width:30px}
+ .twins small:first-child{font-size:12px}
+ .twins b{font-size:14px}
+ .twins{gap:4px}
+ .deltas{font-size:13px;gap:4px}
+ .deltas b{padding:5px 6px}
+ .gainLine{font-size:14px}
+ .treasure .recipients button,dialog:has(.locker) .recipients button{font-size:13px;flex-direction:column;gap:3px;padding:4px 1px}
+ dialog:has(.locker) .recipients svg,.treasure .recipients svg{width:30px}
+ .locker .recipients{gap:4px}
+ .locker .gearline{gap:4px}
+ .locker .gearline .relic{width:28px}
+ .gearline summary{font-size:14px}
+ .gearline summary span{font-size:12px}
+ .inspectStats summary{font-size:14px}
+ .lootActions{margin:8px 0;gap:6px}
+ .locker .lootActions button,.treasure .lootActions button{font-size:15px;min-height:46px;padding:6px 4px}
+ .locker .baglist button{font-size:14px;padding:4px 8px}
+ .baghead{margin:8px 0 4px;font-size:15px}
+ dialog:has(.locker){padding:11px;max-height:96svh}
+ .locker .baglist .relic{width:27px}
+ .locker .gearline button{padding:6px}
+}
+@media(max-width:365px){
+ .phoneTurn{letter-spacing:-.25px}
+ .twins .relic,.twins svg{display:none}
+ .deltas b{padding:5px 4px}
+ .locker .gainLine{font-size:13px}
+ .locker .deltas{font-size:12px}
+ .prizehead .label{font-size:11px}
+ .treasure .recipients button,dialog:has(.locker) .recipients button{font-size:12px}
+}
+
+
+.locker .worn>summary{font-size:16px}
+.locker .worn>summary:first-letter{color:inherit}
+@media(max-width:365px){
+ .predictions .pushCue{display:none}
+ .modern .predictions .forecast{gap:3px;padding:3px 4px;line-height:1.2}
+ .modern .predictions .forecast em{letter-spacing:-.25px}
+ .modern .predictions{padding:0 4px 3px}
+ .modern .readout .subtle{min-height:33px}
+ .modern .timeline button{min-height:35px}
+ .modern .desk .step span{font-size:12px}
+ .modern .stationline{padding-top:0}
+}

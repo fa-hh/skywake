@@ -1,0 +1,365 @@
+const app=$('#app'),modal=$('#dialog'),fileInput=$('#import')
+let g=null,page='home',setup={pace:1,mode:0,story:0,local:0,crew:[0,1,2]},sel=port,sound=false,audio,notice,auto=true,pending=null,bookmark=null,saved=null,storageWarning=false
+$('#world').innerHTML=landscape()
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
+function read(name){try{let v=localStorage.getItem(keys+name);return v?unpack(v):null}catch{storageWarning=true;return null}}
+saved=read('auto');bookmark=read('slot')
+function storeRun(slot='auto'){
+ const data=pack(g)
+ if(slot==='auto')saved=g;else bookmark=unpack(data)
+ try{localStorage.setItem(keys+slot,data);return true}catch{return false}
+}
+function toast(msg){
+ const el=$('#toast');el.textContent=msg;el.classList.add('show')
+ clearTimeout(notice);notice=setTimeout(()=>el.classList.remove('show'),3700)
+}
+function chime(notes=[440],duration=.16){
+ if(!sound)return
+ try{
+  audio??=new (window.AudioContext||window.webkitAudioContext)()
+  if(audio.state==='suspended')audio.resume()
+  notes.forEach((f,i)=>{
+   let o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime+i*.088
+   o.type='sine';o.frequency.value=f;v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.055,t+.016);v.gain.exponentialRampToValueAtTime(.0001,t+duration)
+   o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+duration+.01)
+  })
+ }catch{sound=false;toast('Sound unavailable in this browser.')}
+}
+const btn=(action,text,cl='',attrs='')=>`<button type="button" class="${cl}" data-do="${action}" ${attrs}>${text}</button>`,
+pick=(op,n,text,cl='',attrs='')=>btn(op,text,cl,`data-i="${n}" ${attrs}`),
+iconButton=(act,icon,label,cl='')=>btn(act,ico(icon),'icon '+cl,`title="${label}" aria-label="${label}"`),
+audioBtn=()=>iconButton('sound',sound?'sound':'mute',sound?'Mute sound':'Enable sound'),
+line='<div class="rule" aria-hidden="true"><i></i></div>',
+wordmark=`<div class="brand">${seal(36)}<span>Skywake</span></div>`,
+label=(icon,text)=>`<span class="label">${ico(icon,16)}${text}</span>`,
+mini=(num,icon,word)=>`<span class="stat" title="${word}">${ico(icon,18)}${num}<span class="sr"> ${word}</span></span>`,
+paceName=s=>s.pace?'Turn-based':'Quick play',
+desc=s=>`${paceName(s)} · ${fair(s)?'Floor '+(s.floor+1):tales[s.story].name} · ${modes[s.mode].name} · ${s.local?s.party.length+' players':'Solo'} · ${s.phase==='end'?'Ended':fair(s)?'Turn '+s.number:s.moves+' moves'}`,
+choice=(op,i,t,b,icon,on,art='')=>pick(op,i,`${art}<span class="row">${ico(icon)}<strong>${t}</strong>${on?ico('check'):''}</span><small>${b}</small>`,'choice'+(on?' active':''),`aria-pressed="${on}"`),
+options=(op,arr,val)=>`<div class="switch">${arr.map((t,i)=>pick(op,i,t,i===val?'active':'',`aria-pressed="${i===val}"`)).join('')}</div>`
+function home(){
+ return `<div class="home"><div class="corner">${audioBtn()}</div><div class="intro">
+ <div class="crest">${svg('0 0 300 102',group(150,51,1,compass(50)+mirror(P('M-42 -9L-148 -24L-129 -11L-44 -4ZM-43 0L-121 -4L-105 5L-43 6ZM-42 10L-96 12L-82 18L-40 15Z','#f6c972'))))}</div>
+ <h1>Skywake</h1><div class="subtitle">The Drifting Isles · 4.1</div>
+ <div class="mainmenu">${saved?btn('resume',`${ico(saved.result?'help':'compass',24)}<span>${saved.result?'View ending':'Continue'}<small>${desc(saved)}</small></span>${ico('arrow')}`,'gold'):''}
+ ${btn('new',ico('compass',23)+'New voyage'+ico('arrow'),saved?'':'gold')}
+ ${btn('fair',ico('spark',23)+'Night fair'+ico('arrow'),'night')}
+ ${btn('saves',ico('save',21)+'Saved voyages')}${btn('guide',ico('help',21)+'Field guide')}
+ </div>${storageWarning?'<p role="alert">Browser saves unavailable or unreadable. Use file import and export.</p>':''}
+ </div><div class="foot">${ico('people',18)} Solo &amp; local co-op <i></i> 1–4 players</div></div>`
+}
+function setupHeader(back,name){
+ return `<header>${btn(back,ico('back')+'Back','subtle')}${wordmark}<div class="actions">${iconButton('guide','help','Field guide')}${audioBtn()}</div></header><div class="title"><h1>${name}</h1></div>`
+}
+function newVoyage(){
+ if(fair(setup))return fairSetup()
+ const s=setup,t=tales[s.story],m=modes[s.mode]
+ return `<div class="setup">${setupHeader('home','Chart a voyage')}
+ <section><h2>Choose a story</h2><div class="grid3 books">${tales.map((a,i)=>choice('story',i,a.name,a.place,a.icon,s.story===i,`<div class="art a${i}">${beast(i)}</div>`)).join('')}</div>
+ <p class="excerpt">${t.intro}</p></section>
+ <section><h2>Game mode</h2><div class="grid3">${modes.slice(0,3).map((a,i)=>choice('mode',i,a.name,a.rule,a.icon,s.mode===i)).join('')}</div>
+ <p class="excerpt">${m.goal}</p>${btn('fair','Or visit the Night fair '+ico('spark'),'subtle')}</section>
+ <div class="timing"><div><h2>Turn style</h2>${options('pace',['Quick play','Turn-based'],s.pace)}</div>
+ <p>${s.pace?'Choose End turn to pass the helm or advance the shared battle queue.':'The same queue advances automatically. You still choose every move and attack.'}</p>
+ <div class="advance">${btn('recruit','Choose crew'+ico('arrow'),'gold')}</div></div></div>`
+}
+function recruit(){
+ const s=setup
+ return `<div class="setup">${setupHeader('backSetup','Assemble your crew')}
+ <div class="crewinfo">${options('local',['Solo','Pass & play'],s.local)}
+ <p>${s.local?'2–4 players share one device. Each player takes one hero, in selection order.':'Control 2–4 heroes yourself. Your crew takes turns at the helm.'}</p></div>
+ <div class="grid4">${crew.map((h,i)=>{
+  let idx=s.crew.indexOf(i)
+  return pick('crew',i,`<span class="ticket">${idx<0?'Recruit':(s.local?'Player ':'Slot ')+(idx+1)+' '+ico('check',15)}</span>${portrait(i)}
+ <span><strong>${h.name}</strong><small class="job">${h.job}</small></span>
+ <span class="row">${mini(h.hp,'heart','HP')}${mini(h.atk,'sword','attack')}</span>
+ <span class="skill"><b>${h.skill}</b><small>${h.power} damage. ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
+ }).join('')}</div>
+ <div class="advance"><p>${s.crew.length} selected · ${s.crew.length<2?'Choose at least two heroes.':'Select again to remove.'}</p>
+ ${btn('sail',(fair(s)?'Visit the fair':'Set sail')+ico('arrow'),'gold',s.crew.length<2?'disabled':'')}</div></div>`
+}
+function HUD(){
+ const s=g
+ return `<header>${wordmark}<div class="resources">${deck(s)?`<b class="phoneTurn">${player(s,s.turn)} · ${hero(s).focus}/3 Focus</b>`:""}${s.phase==='battle'?`<span class="shortTurn">Turn ${s.number}</span>`:''}
+ ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${fair(s)?'':mini(s.coins,'coin','gold')}${mini(s.tonics,'flask','tonics')}
+ </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Turn ↓':'Actions ↓','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
+}
+function turn(s){
+ return `<div class="lead">${ico('wing',22)}${s.local?'P'+(s.turn+1)+' · ':'Solo · '}${who(hero(s))}’s turn</div>`
+}
+function pass(){
+ const p=hero(g)
+ return `<section class="curtain panel">${label('people','Pass the device to')}<h1>Player ${g.turn+1}</h1>${portrait(p.id)}<h2>${who(p)} · ${crew[p.id].job}</h2><small>${p.focus}/3 Focus</small><p>${g.phase==='research'?'Choose your research upgrade':g.phase==='battle'?`Battle with ${current(g).name} · ${current(g).hp} HP`:fair(g)?floorOf(g).title:'At the helm · '+tileName(g,g.pos)}</p>
+ ${line}<p>${g.log[0]}</p>${focusReceipt(g)}${g.dice.length?rolls(g):''}${btn('ready','I’m ready'+ico('arrow'),'gold')}</section>`
+}
+function bar(hp,total){return `<div class="bar"><div style="width:${hp/total*100}%"></div></div>`}
+function ordered(s){
+ const order=s.party.map((_,j)=>(s.turn+j)%s.party.length)
+ return [...order.filter(i=>alive(s.party[i])),...order.filter(i=>!alive(s.party[i]))]
+}
+const player=(s,i)=>(s.local?'P'+(i+1)+' ':'')+who(s.party[i])
+function party(s){
+ return `<section class="queue" aria-label="Turn order"><div class="track">
+ <b>Turn ${s.number}</b><span>${paceName(s)}</span><span>${s.local?s.party.length+' players':'Solo'} <span class="byline">· Turn order →</span></span>
+ </div><ol class="party" style="--n:${s.party.length}">${ordered(s).map((i,j)=>{
+ const h=s.party[i],tag=alive(h)?j===0?'Now':deck(s)?seatName(s.battle.seats[i]):j===1?'Next':'Then':'Down'
+ return `<li data-live="hero${i}" data-value="${h.hp}" data-max="${cap(s,h)}" class="mate ${j?'':'current'} ${h.hp?'':'down'}" ${j===0?'aria-current="step"':''}>
+ ${portrait(h.id)}<div class="vital"><div class="owner"><b>${player(s,i)}</b><span>${tag}</span></div>
+ <small>${h.hp?`<span data-hp="hero${i}">${h.hp}</span><span class="maxhp"> / ${cap(s,h)}</span> HP`:'Down'}</small>${bar(h.hp,cap(s,h))}<div class="focus" role="img" aria-label="${h.focus} of 3 Focus" title="${h.focus} / 3 Focus">${seq(3,k=>`<i class="${k<h.focus?'lit':''}"></i>`)}</div></div></li>`
+ }).join('')}</ol></section>`
+}
+function endControl(){
+ return btn('endTurn','End turn'+ico('arrow'),'gold wide advanceTurn')
+}
+function supplies(){
+ const tea=btn('teaPicker',ico('spark',16)+`Tea ×${g.tea}`,'tonic tea',`title="Spark tea · Up to +2 Focus for one hero" ${g.used||!g.party.some(p=>canSip(g,p))?'disabled':''}`)
+ const heal=btn('heal',ico('flask',18)+`Tonic ×${g.tonics}`,'tonic',g.used||!g.tonics||g.party.every(p=>p.hp>=cap(g,p))?'disabled':'')
+ return `<span class="supplies">${heal}${g.battle?.legacyVersion<4?'':tea}</span>`
+}
+function mapView(){
+ const s=g,i=sel,t=tales[s.story],m=modes[s.mode],here=i===s.pos,adj=near(i,s.pos),locked=i===gate&&!unlocked(s),k=kind(s,i)
+ return `<div class="play">
+ <div class="chart panel">
+ <div class="charthead">${label('chart',t.name)}<span>${m.name}${s.mode===1?' · '+(12-s.moves)+' moves left':''}</span></div>
+ <div class="map" ${s.waiting?'inert':''}>${atlas(s,i)}</div>
+ <div class="legend"><span><i></i>Reachable</span>${btn('key','Map key','subtle')}${btn('log','Log '+ico('help',16),'subtle')}</div></div>
+ <section class="commands panel">
+ <div class="objective">${label('spark',`Beacons ${s.marks.length} / ${Math.max(m.need,s.marks.length)}`)}
+ <p>${unlocked(s)?`Head east to ${t.place} and defeat ${t.boss}.`:`${s.mode===2?'Hunt':'Secure'} ${m.need-s.marks.length} more beacon${m.need-s.marks.length===1?'':'s'} to unlock ${t.place}.`}</p></div>
+  ${s.waiting?`<div class="selected summary" role="status">${label('check','Stop complete')}<h2>${tileName(s,s.pos)}</h2><p>${esc(s.log[0])}</p></div>
+ <div class="bottom">${turn(s)}${endControl()}<p>Next at the helm · ${player(s,ordered(s)[1])}</p></div>`:`
+ <div class="selected" aria-live="polite">
+ ${label(here?'compass':locked?'lock':k==='fight'?'sword':'flag',`${cells[i].ref} · ${here?'Your ship':labels[k]}`)}
+ <h2>${tileName(s,i)}</h2><p id="stopInfo">${here?'Choose a neighbouring hex with a gold outline to preview your next stop.':tileInfo(s,i)}</p>
+ </div>
+ <div class="bottom">
+ <div class="row">${turn(s)}${supplies()}</div>
+ ${btn('go',here?'Select a hex':!adj?'Out of reach':locked?'Final foe locked':`Sail to ${cells[i].ref} `+ico('arrow'),'gold wide',adj&&!locked?'':'disabled')}
+ <small class="latest" role="status">${esc(s.log[0])}</small></div>`}
+ </section></div>`
+}
+
+function ability(h,op){return op==='guard'?'Block':op==='strike'?'Strike':crew[h.id].skill}
+function eventView(){
+ let s=g,t=tales[s.story],site=t.sites[sites.indexOf(s.pos)],k=s.phase
+ let [title,copy,items]={
+   site:[site?.[0],site?.[1],[[site?.[2],'+4 crew max HP · Heal one hero up to 10 HP'],[site?.[3],'+1 party attack · Gain a tonic']]],
+   inn:['Sky camp','A cook sets two kettles on the fire. Sleep until dawn or brew Spark tea by the coals?',[
+    ['Rest','One hero · Up to 20 HP'],['Brew tea','Heal one hero up to 6 HP · Store 1 Spark tea']]],
+   cache:['An abandoned hull','A broken mast snags your rigging. There is room for one crate in the hold.',[
+    ['Salvage brass','+6 gold'],['Recover medicine','+2 tonics']]],
+   shop:['The outfitter','A merchant in a patchwork balloon offers one trade before the wind changes.',[
+    ['Hone blades','+1 party attack',9],['Buy two tonics','Each restores 16 HP',5],['Fit armor','+4 crew max HP · Heal one hero up to 4 HP',7],['Leave','Keep your gold']]]
+ }[k]
+ return `<section class="event panel">${turn(s)}${seal(70)}${label(k==='site'?'spark':'flag',k==='site'?`Guardian defeated · ${t.noun}`:cells[s.pos].ref)}
+ ${k==='site'?`<small>+${s.mode===2?8:4} gold · ${s.marks.length+1} of 3 beacons</small>`:''}<h1>${title}</h1><p>${copy}</p>
+ <div class="items">${items.map(([a,b,c],i)=>treatment(s,i)?careButton(i,a,b):pick('take',i,`<span><b>${a}</b><small>${b}</small></span>${c?mini(c,'coin','gold'):ico('arrow')}`,'',c>s.coins?'disabled':'')).join('')}</div>
+ ${k==='inn'?btn('leave','Leave camp','subtle'):''}${k==='site'?'<small>Your crew gains the upgrade. The most frequent choice shapes the ending, with ties going to the first option.</small>':''}</section>`
+}
+function endView(){
+ if(fair(g))return `<section class="event panel ending">${seal(75)}${label('spark','Moonbell Fair · Floor '+(g.floor+1))}<h1>${g.result==='won'?'The thirteenth chime':g.result==='limit'?'Logbook full':'The midway goes dark'}</h1><p>${g.result==='won'?'The cage cracks. An extra hour pours over the fair in a bright silver rain. Down at Lantern Pier, the children queue for one last ride.':'The wheel spins on. Disarm traps, use Block before a heavy blow and attack to restore your defense.'}</p>${rolls(g)}${btn('home','Main menu','gold')}</section>`
+ const s=g,t=tales[s.story],won=s.result==='won',good=s.marks.filter(m=>!m[1]).length>=s.marks.length/2
+ return `<section class="event panel ending">${seal(85)}${label(won?'day':'storm',won?'Victory · '+t.name:'Voyage ended')}<h1>${won?good?t.good:t.alt:s.result==='storm'?'Overtaken by night':s.result==='limit'?'Logbook full':'The last descent'}</h1>
+ <p>${won?good?t.end:t.other:s.result==='storm'?'The tempest swallowed the route. Next time, reach the final foe by move twelve.':s.result==='limit'?'After 16,000 actions the crew retires.':'The ship drifts into the clouds. Next time, block heavy blows and use tonics to revive fallen allies.'}</p>
+ ${line}<p>${modes[s.mode].name} · ${s.moves} moves · ${s.wins} battles won</p>${s.dice.length?rolls(s):''}
+ <div class="row">${btn('home','Main menu')}${btn('new','New voyage'+ico('arrow'),'gold')}</div></section>`
+}
+function draw(focus=''){
+ const old=document.activeElement,wasKey=old!==document.body&&old?.matches(':focus-visible')
+ document.body.className='p-'+page+(page==='game'?' '+(g.pass?'pass':g.phase):'')
+ const view=page==='home'?home:page==='new'?newVoyage:page==='crew'?recruit:null
+ app.innerHTML=view?view():`<div class="game">${HUD()}${!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():eventView())}</div>`
+ idle()
+ if(focus)app.querySelector(focus)?.focus({preventScroll:true})
+ else if(wasKey){
+   let target=app.querySelector('.advanceTurn')||app.querySelector('.gold:enabled,.tile[tabindex="0"],.moves button,.items button:enabled,h1')
+   if(target){if(target.tagName==='H1')target.tabIndex=-1;target.focus({preventScroll:true})}
+ }
+}
+pocket.addEventListener('change',()=>{
+ if(!busy&&page==='game'&&deck(g)&&!g.pass)draw()
+})
+function go(name){page=name;draw();window.scrollTo(0,0)}
+function pop(title,body){
+ modal.innerHTML=`<div class="modalhead"><h2 id="modalTitle">${title}</h2>${iconButton('close','cross','Close')}</div>${body}`
+ if(!modal.open)modal.showModal()
+ modal.scrollTop=0;modal.querySelector('button').focus()
+}
+function help(){
+ pop('Field guide',`<h3>At the helm</h3><p>Choose your story, mode and 2–4 heroes. Solo controls the whole crew. In pass &amp; play, hand the device to the named player before their turn.</p>
+ <h3>Turn order</h3><p>Follow the round strip from left to right. The first two standing heroes act together, then heroes and foes share the queue. Downed actors skip their slot. In Turn-based, choose End turn after a stop or primary to advance to the next hero. Quick play advances the same queue automatically. Imported fights keep their original response rules until the next battle. First edition saves load in Quick play. Switch styles in the game menu between actions.</p>
+ <h3>Sailing</h3><p>Select a neighbouring gold hex, then Sail. Each move passes the helm after the stop. Visit two beacons (all three in Hunt) and defeat the foe in the east. In Tempest you must enter the final hex by move 12. Battles cost no moves.</p>
+ ${btn('key','Map key'+ico('chart'),'wide')}
+ <h3>Battle and rolls</h3><p>Tap an enemy or its letter below the stage. A roll of 1–100 succeeds at or below the shown percentage. Rolls show result / threshold, newest first. Each attack reaches any standing foe. Defeat one to cancel its slot. Intel shows upcoming attacks and expected damage.</p>
+ <p>Use at most one secondary before your primary. Aim links its target through the following round and adds 20 percentage points and 2 damage to your next attack on it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
+ <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage. A letter or ! marks an incoming attack or trap. Claw tracks a berth, Squall and Crush hit both berths at a station. Squall pushes on damage.</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next foe slot this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
+ ${focusGuide()}
+ <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. Take one drop per foe. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
+ <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. Sound effects are optional. Motion follows your device setting.</p>`)
+}
+function mapKey(){
+ pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
+}
+function log(){
+ const s=g,t=tales[s.story]
+pop('Voyage log',`<h3>${fair(s)?floorOf(s).title:t.name}</h3><p>${fair(s)?floorOf(s).copy:t.intro}</p><p>${modes[s.mode].goal}</p>
+ <p>Turn ${s.number} · ${fair(s)?'Floor '+(s.floor+1):'Beacons '+s.marks.length+' · Gold '+s.coins} · Tonics ${s.tonics} · Spark tea ${s.tea}<br>Attack +${s.force} · Max HP +${s.armor*4}</p>
+ <h3>Recent events</h3><ol>${s.log.map(v=>`<li>${esc(v)}</li>`).join('')}</ol>
+ <h3>Focus changes</h3>${focusHistory(s)}
+ ${s.dice.length?`<h3>Roll / chance · newest first</h3><ol>${s.dice.map(r=>`<li>Turn ${r.turn} · ${rollLine(r)}</li>`).join('')}</ol>`:''}
+ <h3>Crew</h3>
+ ${s.party.map((h,i)=>`<p><b>${s.local?'P'+(i+1)+' · ':''}${who(h)} · ${crew[h.id].job}</b><br>${crew[h.id].bio} ${crew[h.id].skill} has ${crew[h.id].power+s.force+bonus(h,'pow')+bonus(h,'skill')} base damage. ${s.battle?.legacyVersion?crew[h.id].effect:skillText(h.id)}. ${h.path!=null?"Research · "+learned(h).join(" · "):""}</p>`).join('')}
+ `)
+}
+function saves(){
+ const active=page==='game'?g:saved
+ pop('Saved voyages',`<p>${active?desc(active):'No autosave on this device yet.'}</p>
+ <div class="dialoglist">${active?btn('export',ico('export')+'Export save file','gold'):''}${btn('import',ico('load')+'Import save file')}
+ ${page==='game'?btn('save',ico('save')+(bookmark?'Replace bookmark':'Save bookmark')):''}
+ ${bookmark?btn('load',ico('compass')+`<span>Load bookmark<small>${desc(bookmark)}</small></span>`):''}</div>
+ <small>Each action updates one browser autosave. A bookmark keeps a second point. Browser storage can be limited for local files. Export JSON to keep a portable copy.</small>`)
+}
+function askConfirm(title,copy,act,text){
+ pop(title,`<p>${copy}</p><div class="row">${btn('close','Cancel')}${btn(act,text,'gold')}</div>`)
+}
+function exportSave(){
+ const s=page==='game'?g:saved
+ const a=document.createElement('a'),u=URL.createObjectURL(new Blob([pack(s)],{type:'application/json'}))
+ a.href=u;a.download=`Skywake-${modes[s.mode].name}-${s.moves}-${s.actions.length}.json`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)
+}
+fileInput.addEventListener('change',async()=>{
+ const file=fileInput.files[0];fileInput.value=''
+ if(!file)return
+ try{
+  expect(file.size<500000)
+  const value=unpack(await file.text())
+  pending=value;askConfirm('Import voyage?',desc(value)+'. This replaces the autosave. Your bookmark stays intact.','restore','Import')
+ }catch{pending=null;pop('Cannot read save','<p role="alert">This file is damaged or incompatible with Skywake. Your voyage is unchanged.</p>'+btn('saves','Back to saves'))}
+})
+function start(s){
+ g=s;recipient=g.turn;sel=g.pos;auto=storeRun();go('game');requestAnimationFrame(()=>(app.querySelector('[data-do=ready],.timeline [data-do=intent],.tile[tabindex="0"]')||app.querySelector('button'))?.focus({preventScroll:true}));chime([330,440,659],.48)
+}
+function move(...a){
+ if(busy)return
+ const op=a[0],before=g.phase,from=g.pos,walker=hero(g).id
+ const key=document.activeElement?.matches(':focus-visible')&&document.activeElement!==document.body
+ // Commit before drawing. A reload during a swing restores that action exactly once.
+ action(g,a);auto=storeRun();sel=g.pos
+ if(g.result)chime(g.result==='won'?[392,494,587,784]:[330,294,220],.68)
+ else if(g.phase==='battle')chime(before!=='battle'?[220,165,110]:op==='skill'?[294,440,587]:op==='guard'?[392,196]:[165,110],.23)
+ else chime([392,523],.31)
+ const finishUI=()=>{
+  if(g.phase==='loot'&&before!=='loot')recipient=g.turn
+  const keep=['step','aim','snip','riposte','target','swap','remove','collect','drink','tea'].includes(op)
+  draw()
+  if(!keep||op==='collect')window.scrollTo(0,0)
+  if(g.waiting&&!key)app.querySelector('.advanceTurn')?.scrollIntoView({block:'nearest'})
+  if(key){
+   const el=app.querySelector('.advanceTurn,.aimpoint[aria-pressed=true]:enabled,.tile[tabindex="0"],.items button:enabled,.gold:enabled')
+   el?.focus();el?.scrollIntoView({block:'nearest'})
+  }
+ }
+ if(op==='move'&&!motion.matches)return animateSail(from,g.pos,walker,finishUI)
+ if(before==='battle'&&g.fx.length&&!motion.matches){
+  const board=app.querySelector('.modern .theatre')
+  if(board&&pocket.matches)app.querySelector('.timeline').scrollIntoView({block:'start'})
+  else app.querySelector('.field').scrollIntoView({block:'nearest'})
+  return animateCompany(g.fx,finishUI)
+ }
+ finishUI()
+}
+function chooseHex(i,key=false){
+ const twice=sel===i
+ sel=i;draw(key?`.tile[data-i="${i}"]`:'')
+ if(key&&twice)app.querySelector('[data-do=go]:enabled')?.focus()
+ if(!key&&matchMedia('(max-width: 760px)').matches)app.querySelector('[data-do=go]').scrollIntoView({block:'nearest'})
+}
+function handle(el,key){
+ let op=el.dataset.do,n=Number(el.dataset.i)
+ if(busy||!el.isConnected||el.matches(':disabled'))return
+ if(modal.open)modal.close()
+ if(!['strike','guard','skill','go','ready','take','drink','sound'].includes(op))chime([523],.095)
+ switch(op){
+  case 'close':return
+  case 'sound':sound=!sound;chime([392,523,659]);return draw('[data-do=sound]')
+  case 'home':return go(op)
+  case 'new':if(fair(setup)){setup.mode=0;setup.crew=[0,1,2]}return go(op)
+  case 'fair':setup.mode=3;setup.crew=[4,5,6,7];return go('new')
+  case 'backSetup':return go('new')
+  case 'seeDeck':{
+   app.querySelector('[data-do=intent]')?.focus({preventScroll:true});window.scrollTo(0,0);return
+  }
+  case 'commands':{
+   const first=app.querySelector('.desk .advanceTurn,.desk .walkChoice,.desk .order:enabled')
+   first?.focus({preventScroll:true});app.querySelector('.desk').scrollIntoView({block:'start'});return
+  }
+  case 'intent':return showIntel()
+  case 'chooseStep':return planStep(-1)
+  case 'planStep':return planStep(n)
+  case 'step':case 'research':return move(op,n)
+  case 'study':return confirmStudy(n)
+  case 'anchor':return elementPicker()
+  case 'element':return el.hasAttribute('data-i')?move(op,n):move(op)
+  case 'inspect':inspectIndex=n;packView();return modal.querySelector('[data-do=inspect][aria-pressed=true]').focus()
+  case 'pack':inspectIndex=0;if(g.phase!=='loot')recipient=g.turn;return packView()
+  case 'owner':recipient=n;packView();return modal.querySelector('[data-do=owner][aria-pressed=true]').focus({preventScroll:true})
+  case 'recipient':recipient=n;return draw(`[data-do=recipient][data-i="${n}"]`)
+  case 'swap':case 'remove':move(op,n);return packView()
+  case 'chooseCare':return healPicker(n)
+  case 'confirmCare':return confirmCare(n)
+  case 'target':if(n===g.battle.target)return;return move(op,n)
+  case 'collect':case 'enter':case 'care':return move(op,n)
+  case 'continue':case 'leave':case 'aim':case 'riposte':case 'snip':return move(op)
+  case 'resume':return start(saved)
+  case 'guide':return help()
+  case 'key':return mapKey()
+  case 'recruit':return go('crew')
+  case 'crew':
+   if(setup.crew.includes(n))setup.crew=setup.crew.filter(v=>v!==n)
+   else if(setup.crew.length>=4)return toast('Crew full. Select a recruited hero to free a slot.')
+   else setup.crew.push(n)
+   return draw(`[data-do=crew][data-i="${n}"]`)
+  case 'pace':case 'mode':case 'story':case 'local':setup[op]=n;return draw(`[data-do=${op}][data-i="${n}"]`)
+  case 'sail':
+   if(saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
+  case 'begin':return start(expedition([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace))
+  case 'hex':return chooseHex(n,key)
+  case 'go':return move('move',sel)
+  case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':return move(op)
+  case 'take':case 'drink':return move(op,n)
+  case 'teaPicker':return teaPicker()
+  case 'confirmTea':return confirmTea(n)
+  case 'tea':return move('tea',n)
+  case 'heal':return healPicker(3)
+case 'log':return log()
+  case 'saves':return saves()
+  case 'export':exportSave();return saves()
+  case 'import':saves();return fileInput.click()
+  case 'save':if(bookmark)return askConfirm('Replace bookmark?',desc(bookmark)+' will be replaced.','write','Replace')
+  case 'write':return toast(storeRun('slot')?'Bookmark saved.':'Bookmark kept for this session only. Export to keep it.')
+  case 'load':pending=unpack(pack(bookmark));return askConfirm('Load bookmark?',desc(bookmark)+'. This replaces the autosave.','restore','Load')
+  case 'restore':return start(pending)
+  case 'changePace':return move('pace',1-g.pace)
+  case 'menu':return pop('Game menu',`<div class="dialoglist">${btn('close','Resume','gold')}${g.result?'':g.waiting?'<small>End this turn to change turn style.</small>':btn('changePace',g.pace?'Switch to Quick play':'Switch to Turn-based')}${btn('log','Voyage log')}${btn('guide','Field guide')}${btn('saves','Saved voyages')}${btn('sound',sound?'Mute sound':'Enable sound')}${btn('home','Main menu')}</div><small>${auto?'Your voyage is autosaved in this browser.':'Session only. Export before closing.'}</small>`)
+ }
+}
+document.addEventListener('click',ev=>{
+ if(busy||ev.target.closest('[inert]'))return
+ const el=ev.target.closest('[data-do]')
+ if(el)handle(el,ev.detail===0)
+ else if(ev.target===modal){const r=modal.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)modal.close()}
+})
+document.addEventListener('keydown',ev=>{
+ if((ev.key==='Enter'||ev.key===' ')&&(busy||ev.repeat)){ev.preventDefault();return}
+ if(busy||modal.open||!ev.target.matches('.tile'))return
+ if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();return chooseHex(sel,true)}
+ const cell=cells[sel],dir=ev.key
+ if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(dir))return
+ ev.preventDefault()
+ let r=cell.r+(dir==='ArrowUp'?-1:dir==='ArrowDown'?1:0),c=cell.c+(dir==='ArrowLeft'?-1:dir==='ArrowRight'?1:0)
+ if(r!==cell.r)c=Math.min(c,r%2?5:6)
+ let i=cells.findIndex(v=>v.r===r&&v.c===c)
+ if(i>=0&&i!==sel)chooseHex(i,true)
+})
+draw()

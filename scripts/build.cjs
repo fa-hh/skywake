@@ -1,0 +1,66 @@
+'use strict'
+
+const fs = require('node:fs')
+const path = require('node:path')
+const { createHash } = require('node:crypto')
+
+const root = path.resolve(__dirname, '..')
+const output = path.join(root, 'Skywake-4.1.html')
+const read = file => fs.readFileSync(path.join(root, file), 'utf8')
+const readScripts = names => names.map(name => read(`src/${name}.js`)).join('\n')
+// The classic scripts share one scope. Keep their evaluation order stable.
+const rules = () => readScripts(['sky', 'cast', 'engine', 'tactics', 'initiative'])
+
+function build() {
+  let css = ''
+  let licenses = ''
+  for (const [family, weights] of [['cinzel', [600, 800]], ['dm-sans', [500, 700]]]) {
+    const dir = `vendor/fonts/${family}`
+    for (const weight of weights) {
+      const file = path.join(root, dir, `${family}-latin-${weight}-normal.woff2`)
+      const data = fs.readFileSync(file, 'base64')
+      css += `@font-face{font-family:${family};font-weight:${weight};src:url(data:font/woff2;base64,${data}) format('woff2')}\n`
+    }
+    licenses += read(`${dir}/LICENSE`) + '\n'
+  }
+  for (const name of ['style', 'three', 'bridge', 'revision']) css += read(`src/${name}.css`) + '\n'
+  const views = readScripts(['board', 'actors', 'duel', 'company', 'stage', 'panels', 'bridge', 'ui'])
+  const script = rules() + '\n' + views
+  // Syntax check the combined scope without executing browser code.
+  new Function("'use strict';\n" + script)
+  return Buffer.from(`<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b202e">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Skywake 4.1 · The Drifting Isles</title>
+<!-- Embedded font licenses
+${licenses.replaceAll('--','- -')}
+-->
+<style>${css}</style></head>
+<body><div id="world" aria-hidden="true"></div><main id="app"><p>Unfurling the sky chart…</p><noscript>Enable JavaScript to play Skywake offline.</noscript></main>
+<dialog id="dialog" aria-labelledby="modalTitle"></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="import" accept=".json,application/json" hidden>
+<script>
+'use strict';
+${script}
+</script></body></html>`)
+}
+
+if (require.main === module) {
+  const args = process.argv.slice(2)
+  if (args.length > 1 || (args.length && args[0] !== '--check')) {
+    throw new Error('Usage: node scripts/build.cjs [--check]')
+  }
+  const bytes = build()
+  if (args.length) {
+    if (!fs.readFileSync(output).equals(bytes)) {
+      throw new Error('HTML differs from source. Rebuild with node scripts/build.cjs')
+    }
+  } else {
+    fs.writeFileSync(output, bytes)
+  }
+  console.log(createHash('sha256').update(bytes).digest('hex'), path.basename(output))
+}
+
+module.exports = { build, output, rules }

@@ -1,0 +1,203 @@
+
+.chart{position:relative}
+.crossing{position:absolute;bottom:2%;left:18%;width:64%;border-radius:11px;border:1px solid var(--stroke);overflow:hidden;background:linear-gradient(#183349ef,#271f36fa);box-shadow:0 10px 24px #0414228a}
+.crossing svg{width:100%}
+.game:has(.modern) .track,.game:has(.modern) .mate+.mate:before{display:none}
+.game:has(.modern) .queue{margin-bottom:0}
+.game:has(.modern) .party{gap:7px}
+.timeline,.timeline ol,.token,.stationline,.tactics,.predictions,.detailRisk,.baglist{display:flex;align-items:center}
+.timeline{gap:18px;margin:9px auto;padding:0 15px;border-radius:10px;background:linear-gradient(90deg,#102635fa,#111f34ed);border:1px solid #536566;font-size:15px}
+.timeline>b,.change b{color:var(--gold)}
+.timeline ol{flex:1;list-style:none;margin:0;padding:0;gap:14px}
+.token{position:relative;gap:6px;color:#dcf6ef;font-weight:700;padding:4px 11px;background:#1a3b4b;border-radius:6px;min-height:31px}
+.token+.token:before{content:'';position:absolute;left:-10px;width:5px;height:5px;border:solid #b5c5b7;border-width:2px 2px 0 0;transform:rotate(45deg)}
+.token svg{width:21px;border-width:1px}
+.token.foe{color:#ffb892;background:#462f33}
+.token.trap{color:#f9c4ff;background:#41284c}
+.token[aria-current]{background:#78e1d4;color:#082638}
+.timeline button{color:var(--sea);min-height:44px}
+.modern .play{gap:13px}
+.modern .capline{padding:9px 14px}
+.emptySeat{position:absolute;background:transparent;box-shadow:none;padding:0;border-color:transparent;width:14%;height:22%;min-height:0;transform:translate(-50%,-50%)}
+.emptySeat:hover:enabled,.emptySeat:focus-visible{background:#75ebd628;border:1px dashed #92ffe5}
+.modern .victim{padding:8px;gap:5px}
+.modern .victim small{color:#f5dc8e}
+.modern .foelist{padding:10px}
+.predictions,.detailRisk{align-items:stretch;gap:6px;padding:0 10px 9px}
+.forecast{flex:1;border:1px solid #996853;border-radius:8px;background:linear-gradient(140deg,#472932,#2d2230);padding:6px 10px;display:grid;align-content:start;font-size:14px;line-height:1.35;color:#ffefe2}
+.forecast b,.dangerText{color:#ffb797}
+.forecast em{color:#ffd886;font-style:normal;font-weight:700}
+.forecast.trap{background:linear-gradient(140deg,#41254a,#27223b);border-color:#9c689d}
+.forecast.trap b{color:#f4b1f0}
+.forecast.cancelled{background:#173747;border-color:#41655e}
+.cancelled b{text-decoration:line-through;color:var(--muted)}
+.detailRisk{padding:0;flex-wrap:wrap;margin-bottom:12px}
+.detailRisk .forecast{min-width:42%}
+.modern .desk{grid-template-columns:100%;padding:14px;gap:11px}
+.modern .pilot{padding-bottom:8px}
+.stationline{color:var(--sea);font-size:14px;gap:6px}
+.tactics{gap:5px;align-items:stretch}
+.tactics button{flex:1;font-size:14px;line-height:1.24;display:block;padding:7px 3px;color:var(--sea)}
+.tactics .walkChoice{border-color:var(--sea);background:#144747}
+.tactics small,.notes small{font-size:13px;line-height:1.28}
+.tactics small{color:#f3eacc}
+.modern .primaries{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.modern .order{font-size:15px;padding:9px;gap:6px}
+.modern .order b{font-size:16px}
+.modern .skill,.order.element{grid-column:1/-1}
+.modern .order small{font-size:13px;line-height:1.28}
+.order.element0:enabled{background:linear-gradient(110deg,#723c2e,#392531);border-color:#feac6b}
+.order.element1:enabled{background:linear-gradient(110deg,#1d516d,#203150);border-color:#9bddff}
+.order.element2:enabled{background:linear-gradient(110deg,#494480,#2f264a);border-color:#c3b9ff}
+.modern .notes{display:grid;gap:6px;padding-top:8px;border-top:1px solid #fff3}
+.researchNote,.safeText,.cancelled,.routeResult,.gearline b,.twins>div+div b{color:var(--sea)}
+.legacy{margin:12px;color:var(--gold)}
+.places,.twins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.places button{display:block;text-align:left;padding:10px}
+.places button strong{color:var(--gold)}
+.places small,.comparison small,.gearline small{font-size:14px;line-height:1.3}
+.routeResult{padding:10px 0}
+.studies .portrait{width:104px}
+.studies button{justify-content:start;padding:17px}
+.studies button svg{color:var(--sea)}
+.studies button strong{color:var(--gold)}
+.treasure{padding:18px;gap:10px;margin-top:12px}
+.treasure .found{padding:6px 12px}
+.treasure .found .relic{width:65px}
+.treasure .recipients button{flex-direction:row;padding:5px 0}
+.treasure .portrait{width:34px}
+.comparison{width:100%;display:grid;gap:8px;text-align:left}
+.twins>div,.change{padding:9px 12px;border-radius:8px;background:#071e2e}
+.twins>div+div{background:#173c48}
+.twins b{font-size:17px}
+.twins small:first-child{color:var(--gold);font-weight:bold;margin:0 0 3px}
+.comparison table{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.comparison th,.comparison td{padding:3px;text-align:right;border-bottom:1px solid #fff2}
+.comparison th:first-child{text-align:left}
+.comparison thead th{color:var(--gold)}
+dialog:has(.baglist){width:min(580px,95vw);max-height:92svh}
+.baglist{gap:6px;margin:9px 0;overflow:auto;padding:5px}
+.baglist button{white-space:nowrap;padding:5px 9px;font-size:14px}
+.baglist .relic{width:32px}
+.comparison+.wide{margin:12px auto}
+@media(min-width:761px){
+ .game:has(.modern) header{height:56px;margin-bottom:9px}
+ .game:has(.modern) .mate{padding:7px 12px}
+ .game:has(.modern) .mate .portrait{width:52px}
+ .modern .play{grid-template-columns:minmax(0,1fr) clamp(379px,34vw,459px)}
+ .modern .pilot,.modern .pause{grid-column:1/-1}
+}
+@media(min-width:761px) and (max-width:1070px){
+ .timeline{gap:9px}.token{padding:4px 6px}
+ .token svg{display:none}
+ .modern .play{grid-template-columns:minmax(0,1fr) 348px}
+ .modern .desk{padding:10px}
+ .forecast{padding:5px;font-size:13px}.tactics button{font-size:13px}
+ .predictions{display:grid;grid-template-columns:repeat(2,1fr)}
+ .modern .order:not(.skill,.element) svg{display:none}
+}
+@media(min-width:761px) and (max-aspect-ratio:1/1){
+ .modern .play{grid-template-columns:100%}
+}
+@media(max-width:760px){
+ .modern .play{gap:6px}
+ .timeline{gap:7px;margin:5px auto;padding:0 7px;font-size:13px}
+ .timeline ol{gap:4px;flex-wrap:wrap}
+ .token{padding:3px 5px;font-size:12px;min-height:25px}
+ .token svg,.token+.token:before,.timeline button svg{display:none}
+ .timeline button{padding:0;font-size:13px;min-height:39px}
+ .modern .capline{padding:5px 8px;font-size:12px}
+ .modern .foelist,.predictions{gap:4px;padding:5px}
+ .predictions{padding-top:0}
+ .modern .victim{padding:5px 1px;gap:2px;font-size:13px}
+ .modern .victim small{font-size:12px}
+ .forecast{font-size:12px;padding:4px;line-height:1.25}
+ .modern .desk{gap:7px;padding:9px}
+ .modern .pilot{padding-bottom:5px}
+ .modern .stationline,.modern .step,.modern .notes small{font-size:13px}
+ .modern .step b{font-size:14px}
+ .tactics button{font-size:13px;padding:4px 2px;min-height:44px}
+ .tactics small{font-size:12px}
+ .modern .primaries{gap:5px}
+ .modern .order{padding:6px 8px;font-size:14px}
+ .modern .order:not(.skill,.element) svg{display:none}
+ .modern .order small{font-size:13px}
+ .modern .order b{font-size:15px}
+ .modern .notes{gap:3px;padding-top:4px}
+ .modern .pause{gap:6px}
+ .treasure,dialog:has(.recipients){padding:11px}
+ .treasure .recipients button{flex-direction:column}
+ .treasure .found{font-size:14px}
+ .twins>div,.change{padding:6px 8px}
+ .twins b{font-size:15px}
+ .places small,.comparison small,.gearline small{font-size:13px}
+ .comparison table{font-size:13px}
+ .places button{padding:7px}
+ .recipients button{font-size:13px}
+ .crossing{width:80%;left:10%}
+ .modern .callout{font-size:13px;white-space:nowrap;padding:3px 8px}
+}
+@media(max-width:440px){
+ .timeline{gap:5px;padding:0 5px}
+ .timeline>b{font-size:0}.timeline>b:before{content:attr(data-round);font-size:12px}
+ .timeline ol{gap:3px}
+ .token{padding:3px 4px}
+ .forecast{padding:4px 3px}
+ .modern .capline .label{font-size:11px}
+ .modern .capline span+span{font-size:0}
+ .modern .capline span+span:before{content:attr(data-style);font-size:12px}
+}
+@media(max-width:362px){
+ .token{padding:2px 3px;font-size:11px}
+ .timeline{gap:4px}
+ .timeline button{font-size:12px}
+ .modern .desk{padding:7px;gap:5px}
+ .modern .primaries .order{padding:6px;gap:4px}
+ .forecast{font-size:12px;overflow-wrap:anywhere;min-width:0}
+ .treasure .row button{padding:9px 4px}
+ .comparison table{font-size:12px}
+ .game:has(.modern) .party{gap:4px}
+}
+
+
+.odds{display:none}
+@media(max-width:760px){
+ .odds{display:flex;align-items:center;justify-content:space-between;gap:3px;flex-wrap:wrap;font-size:13px;color:var(--sea);padding:0 7px 5px}
+ .odds b{color:var(--gold)}
+}
+@media(max-width:362px){.odds{font-size:12px}}
+@media(min-width:1071px) and (max-height:850px){
+ .battle .game:has(.modern){max-width:min(1390px,calc(192vh - 325px))}
+ .game:has(.modern) .mate{padding:4px 10px}.game:has(.modern) .mate .portrait{width:45px}
+ .game:has(.modern) header{margin:0 auto 5px;height:53px}
+ .timeline{margin:7px auto}.timeline button{min-height:40px}
+ .modern .capline{padding:6px 12px}
+ .modern .foelist{padding:7px}.modern .victim{padding:6px}
+ .modern .forecast{padding-block:4px}.modern .predictions{padding-bottom:6px}
+ .modern .desk{gap:9px;padding:12px}
+}
+
+
+dialog:has(.baglist) .modalhead{padding-bottom:7px;margin-bottom:9px}
+dialog:has(.baglist) .recipients button{display:flex;flex-direction:row;padding:5px 1px}
+dialog:has(.baglist) .recipients svg{width:32px}
+dialog:has(.baglist) p{font-size:14px;margin-bottom:6px}
+dialog:has(.baglist) h3{margin-top:9px}
+dialog:has(.baglist) .baglist{margin:5px auto;padding:3px}
+.places strong{font-size:18px}
+.modern .victim:disabled:not(.chosen){color:#c4caca}
+@media(max-width:440px){
+ dialog:has(.baglist) .recipients button{flex-direction:column}
+ .places strong{font-size:16px}
+ .modern .victim>span b{font-size:12px}
+ .forecast{overflow-wrap:normal}
+ .predictions .forecast b{line-height:1.28}
+ .timeline ol{gap:4px}
+}
+@media(max-width:362px){
+ .modern .victim>span b{font-size:12px;letter-spacing:-.2px}
+ .timeline ol{gap:3px}
+ .predictions .forecast{padding-inline:3px}
+ .predictions .forecast b{letter-spacing:-.2px}
+ .predictions .forecast span{line-height:1.32}
+}
