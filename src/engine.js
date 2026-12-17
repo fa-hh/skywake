@@ -150,9 +150,26 @@ function counter(s,clash){
  if(!s.party.some(alive))return finish(s,'lost')
  rotate(s)
 }
+// A trade occupies one replay action. Each side gives or receives in the same slot.
+const transferCode=(k,from,to)=>k*16+from*4+to
+const transferParts=n=>[Math.floor(n/16),Math.floor(n/4)%4,n%4]
+function transferGear(s,n,len){
+ expect(s.format>=3&&dropAllowed(s)&&len===2&&int(n,transferCode(2,3,3)))
+ const [k,from,to]=transferParts(n)
+ const source=s.party[from],target=s.party[to]
+ expect(source&&target&&from!==to&&source.gear[k]!=null)
+ const sent=source.gear[k],returned=target.gear[k]
+ source.gear[k]=returned
+ target.gear[k]=sent
+ s.fx=[]
+ tell(s,returned==null
+  ? `Gear · ${who(source)} sent ${gear[sent].name} to ${who(target)}.`
+  : `Gear · ${who(source)} and ${who(target)} swapped ${gear[sent].name} and ${gear[returned].name}.`)
+}
 function action(s,a){
  expect(Array.isArray(a)&&a.length<=2&&a.length&&s.phase!=='end'&&s.actions.length<maxSteps)
  const [op,n]=a,k=s.phase
+ if(op==='transfer'){transferGear(s,n,a.length);return record(s,a)}
  if(s.deckAt!=null&&deckAction(s,op,n,a.length))return record(s,a)
  if(s.format>=3&&tacticalAction(s,op,n,a.length))return record(s,a)
  expect(['move','drink','take','pace'].includes(op)?a.length===2&&int(n,32):a.length===1)

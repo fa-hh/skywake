@@ -61,3 +61,9 @@ The check type-checks the renderer, compares the committed HTML with a fresh bui
 ## Credits and reuse
 
 The original game, code, writing, illustrations and documentation are available under the [MIT License](LICENSE). The file embeds the Three.js MIT notice. Cinzel and DM Sans carry their own [SIL Open Font Licenses](THIRD_PARTY_NOTICES.md). Keep the MIT notice with redistributions and preserve the embedded font notices.
+
+## Trade gear
+
+From a drop, select the recipient to see the comparison and current loadout. On narrow screens choose **Hero stats**, then **Compare drop** to return. Open **Crew gear & trade**, expand the worn slots and choose **Trade** beside the item. Choose a teammate to see who receives each piece. Previewing and cancelling cost nothing. Confirming moves the item or swaps the two worn pieces in one command. An unclaimed drop stays pending.
+
+Inventory hit ratings include all bonuses before evasion and situational effects. The final chance shown in battle caps at 100%. Older saves import normally. After a confirmed trade, open that save with a build supporting direct trades.

@@ -374,3 +374,66 @@ dialog:has(.rosterTable){padding:12px;width:min(560px,96vw);max-width:96vw;max-h
  .places .occupied{justify-items:center}
  .places+.confirmStep{min-height:44px;padding:8px}
 }
+
+/* The decision bar stays outside the scrolling comparison. */
+dialog[open]:has(.treasure,.tradeConfirm){display:flex;flex-direction:column;overflow:hidden;padding:12px;max-height:97svh}
+dialog:has(.tradePreview){width:min(980px,96vw);max-width:96vw}
+dialog:has(.treasure){width:min(1080px,96vw)}
+dialog:has(.treasure,.tradeConfirm) .modalhead{margin-bottom:7px;padding-bottom:5px}
+dialog:has(.treasure) .shortPrize{display:block}
+dialog:has(.treasure) .shortPrize small{font:500 13px/1.3 dm-sans,system-ui,sans-serif}
+.dropCount,.treasure .prizehead{display:none}
+dialog .treasure{display:grid;max-width:none;min-height:0;gap:8px 18px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr) auto}
+.treasure .decision{display:contents}
+.gearNav,.ownerLinks,.wornActions,.exchange{display:flex;gap:6px}
+.gearNav button,.ownerLinks button,.exchange b{flex:1}
+.gearNav button,.ownerLinks button,.wornActions button{min-height:44px;padding:5px}
+.gearNav button{color:var(--sea)}
+.overview,.tradeContent,.rewardStats{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px}
+.overview{grid-column:2;grid-row:1/5;background:#0a1c2a;border:1px solid #416672;border-radius:10px;padding:10px 14px}
+.overview:focus-visible,.tradeContent:focus-visible,.rewardStats:focus-visible{outline:2px solid var(--sea);outline-offset:-2px}
+.heroSummary .calling{justify-content:start;gap:12px}
+.heroSummary .calling .portrait{width:53px}
+.heroSummary .calling strong{color:var(--gold)}
+.outfit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.outfit div,.exchange b{padding:7px;border-radius:6px;background:#19394a;color:var(--sea);font-size:14px}
+.outfit small{font-size:13px;color:#d4e4ed}
+.heroSummary .dossier{gap:5px}
+.heroSummary .dossier small,.tradeSheets .finePrint{font-size:13px;line-height:1.26}
+.heroSummary .dossier td,.heroSummary .dossier th,.tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding:2px 6px}
+.treasure .lootActions,.tradeConfirm .lootActions{position:static;flex-shrink:0;margin:0;padding:0}
+.tradeConfirm{display:flex;flex-direction:column;min-height:0;gap:7px}
+.tradeSheets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tradeSheets section{background:#0b1e2d;padding:8px;border:1px solid #476878;border-radius:9px}
+.tradeSheets h3{margin:0 0 6px;text-align:left;color:var(--gold);font-size:18px}
+.tradeSheets .match{gap:5px}
+.tradeSheets .slotCard{display:grid;gap:2px}
+.tradeSheets .finePrint{display:block;margin:4px 0 0}
+.held{color:#ffdc91;font-size:14px}
+.worn .gearline{flex-wrap:wrap}
+.locker .worn summary{cursor:pointer}
+.wornActions{margin-left:auto}
+.wornActions button{padding-inline:8px}
+.ownerLinks,.gearNav [data-do=toggleSheet]{display:none}
+@media(max-width:850px){
+ dialog[open]:has(.treasure,.tradeConfirm),dialog:has(.tradePreview){padding:8px}
+ dialog .treasure{grid-template-columns:minmax(0,1fr);gap:6px}
+ .gearNav [data-do=toggleSheet],.ownerLinks{display:flex}
+ .gearNav button,.ownerLinks button{font-size:13px;padding:4px}
+ .overview,.showSheet .rewardStats{display:none}
+ .showSheet .overview{display:block;grid-column:1;grid-row:3;padding:6px}
+ .tradeSheets{grid-template-columns:minmax(0,1fr)}
+ .tradeConfirm .exchange{flex-direction:column;gap:2px}
+ .tradeConfirm .exchange b{padding:4px 7px}
+ .tradeConfirm .held{font-size:13px}
+ .outfit div{font-size:13px;padding:5px}
+ .tradeSheets section{padding:5px}
+ .tradeSheets .slotCard{padding:5px}
+ .tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding:2px 3px}
+ .tradeSheets .twins{gap:5px}
+ .tradeSheets .slotCard b{font-size:14px}
+}
+.match caption{text-align:left;color:#c0d8e1;font:500 13px/1.35 dm-sans,sans-serif}
+@media(min-width:851px){
+ .tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding-block:1px}
+}

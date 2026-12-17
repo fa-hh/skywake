@@ -1606,6 +1606,69 @@ dialog:has(.rosterTable){padding:12px;width:min(560px,96vw);max-width:96vw;max-h
  .places+.confirmStep{min-height:44px;padding:8px}
 }
 
+/* The decision bar stays outside the scrolling comparison. */
+dialog[open]:has(.treasure,.tradeConfirm){display:flex;flex-direction:column;overflow:hidden;padding:12px;max-height:97svh}
+dialog:has(.tradePreview){width:min(980px,96vw);max-width:96vw}
+dialog:has(.treasure){width:min(1080px,96vw)}
+dialog:has(.treasure,.tradeConfirm) .modalhead{margin-bottom:7px;padding-bottom:5px}
+dialog:has(.treasure) .shortPrize{display:block}
+dialog:has(.treasure) .shortPrize small{font:500 13px/1.3 dm-sans,system-ui,sans-serif}
+.dropCount,.treasure .prizehead{display:none}
+dialog .treasure{display:grid;max-width:none;min-height:0;gap:8px 18px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr) auto}
+.treasure .decision{display:contents}
+.gearNav,.ownerLinks,.wornActions,.exchange{display:flex;gap:6px}
+.gearNav button,.ownerLinks button,.exchange b{flex:1}
+.gearNav button,.ownerLinks button,.wornActions button{min-height:44px;padding:5px}
+.gearNav button{color:var(--sea)}
+.overview,.tradeContent,.rewardStats{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px}
+.overview{grid-column:2;grid-row:1/5;background:#0a1c2a;border:1px solid #416672;border-radius:10px;padding:10px 14px}
+.overview:focus-visible,.tradeContent:focus-visible,.rewardStats:focus-visible{outline:2px solid var(--sea);outline-offset:-2px}
+.heroSummary .calling{justify-content:start;gap:12px}
+.heroSummary .calling .portrait{width:53px}
+.heroSummary .calling strong{color:var(--gold)}
+.outfit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.outfit div,.exchange b{padding:7px;border-radius:6px;background:#19394a;color:var(--sea);font-size:14px}
+.outfit small{font-size:13px;color:#d4e4ed}
+.heroSummary .dossier{gap:5px}
+.heroSummary .dossier small,.tradeSheets .finePrint{font-size:13px;line-height:1.26}
+.heroSummary .dossier td,.heroSummary .dossier th,.tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding:2px 6px}
+.treasure .lootActions,.tradeConfirm .lootActions{position:static;flex-shrink:0;margin:0;padding:0}
+.tradeConfirm{display:flex;flex-direction:column;min-height:0;gap:7px}
+.tradeSheets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tradeSheets section{background:#0b1e2d;padding:8px;border:1px solid #476878;border-radius:9px}
+.tradeSheets h3{margin:0 0 6px;text-align:left;color:var(--gold);font-size:18px}
+.tradeSheets .match{gap:5px}
+.tradeSheets .slotCard{display:grid;gap:2px}
+.tradeSheets .finePrint{display:block;margin:4px 0 0}
+.held{color:#ffdc91;font-size:14px}
+.worn .gearline{flex-wrap:wrap}
+.locker .worn summary{cursor:pointer}
+.wornActions{margin-left:auto}
+.wornActions button{padding-inline:8px}
+.ownerLinks,.gearNav [data-do=toggleSheet]{display:none}
+@media(max-width:850px){
+ dialog[open]:has(.treasure,.tradeConfirm),dialog:has(.tradePreview){padding:8px}
+ dialog .treasure{grid-template-columns:minmax(0,1fr);gap:6px}
+ .gearNav [data-do=toggleSheet],.ownerLinks{display:flex}
+ .gearNav button,.ownerLinks button{font-size:13px;padding:4px}
+ .overview,.showSheet .rewardStats{display:none}
+ .showSheet .overview{display:block;grid-column:1;grid-row:3;padding:6px}
+ .tradeSheets{grid-template-columns:minmax(0,1fr)}
+ .tradeConfirm .exchange{flex-direction:column;gap:2px}
+ .tradeConfirm .exchange b{padding:4px 7px}
+ .tradeConfirm .held{font-size:13px}
+ .outfit div{font-size:13px;padding:5px}
+ .tradeSheets section{padding:5px}
+ .tradeSheets .slotCard{padding:5px}
+ .tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding:2px 3px}
+ .tradeSheets .twins{gap:5px}
+ .tradeSheets .slotCard b{font-size:14px}
+}
+.match caption{text-align:left;color:#c0d8e1;font:500 13px/1.35 dm-sans,sans-serif}
+@media(min-width:851px){
+ .tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding-block:1px}
+}
+
 </style></head>
 <body><div id="world" aria-hidden="true"></div><main id="app"><p>Unfurling the sky chart…</p><noscript>Enable JavaScript to play Skywake offline.</noscript></main>
 <dialog id="dialog" aria-labelledby="modalTitle"></dialog>
@@ -1920,9 +1983,26 @@ function counter(s,clash){
  if(!s.party.some(alive))return finish(s,'lost')
  rotate(s)
 }
+// A trade occupies one replay action. Each side gives or receives in the same slot.
+const transferCode=(k,from,to)=>k*16+from*4+to
+const transferParts=n=>[Math.floor(n/16),Math.floor(n/4)%4,n%4]
+function transferGear(s,n,len){
+ expect(s.format>=3&&dropAllowed(s)&&len===2&&int(n,transferCode(2,3,3)))
+ const [k,from,to]=transferParts(n)
+ const source=s.party[from],target=s.party[to]
+ expect(source&&target&&from!==to&&source.gear[k]!=null)
+ const sent=source.gear[k],returned=target.gear[k]
+ source.gear[k]=returned
+ target.gear[k]=sent
+ s.fx=[]
+ tell(s,returned==null
+  ? `Gear · ${who(source)} sent ${gear[sent].name} to ${who(target)}.`
+  : `Gear · ${who(source)} and ${who(target)} swapped ${gear[sent].name} and ${gear[returned].name}.`)
+}
 function action(s,a){
  expect(Array.isArray(a)&&a.length<=2&&a.length&&s.phase!=='end'&&s.actions.length<maxSteps)
  const [op,n]=a,k=s.phase
+ if(op==='transfer'){transferGear(s,n,a.length);return record(s,a)}
  if(s.deckAt!=null&&deckAction(s,op,n,a.length))return record(s,a)
  if(s.format>=3&&tacticalAction(s,op,n,a.length))return record(s,a)
  expect(['move','drink','take','pace'].includes(op)?a.length===2&&int(n,32):a.length===1)
@@ -7681,21 +7761,19 @@ function statDiff(k,a,b){
  const n=b[k]-a[k]
  return `<td class="${!n?'':n>0?'safeText':'dangerText'}">${signed(n)}${n&&points(k)?' pp':''}</td>`
 }
-const oddsNote='Before target effects · 100% cap · pp = percentage points.'
-function crewSheet(h){
+const oddsNote='Raw ratings include gear bonuses. Target and turn effects apply before the roll is capped at 100%. pp = percentage points.'
+function crewSheet(h,side=false){
  const d=crew[h.id],r=ratings(g,h),m=elements[affinity(h)]
  // Retain the weapon type, but subtract its individual item bonuses.
  const bare=ratings({force:0,classRules:g.classRules},{...h,gear:[m?9+affinity(h):null,null,null]})
- const rows=Object.keys(ratingNames).filter(k=>!k.startsWith('element')||m).map(k=>
+ const rows=Object.keys(ratingNames).filter(k=>side||!k.startsWith('element')||m).map(k=>
   statRow(k,[`<td>${showStat(bare,k)}</td>`,statDiff(k,bare,r),`<td>${showStat(r,k)}</td>`])).join('')
  const paths=deck(g)&&!g.waiting&&h===hero(g)?`<div class="liveRatings"><b>Target ${letters[g.battle.target]} · ${current(g).name}</b>
   ${['strike','skill',...(m?['element']:[])].map((op,i)=>{
    const a=deckPreview(g,op)
    return `<span>${['Strike',d.skill,m?.name][i]} <strong>${a.dmg} dmg · ${a.chance}%</strong></span>`
   }).join('')}</div>`:''
- return `<details class="crewSheet" ${g.bag.length&&!g.battle?'':'open'}>
- <summary>${who(h)} · ${d.job} <span>${h.hp}/${cap(g,h)} HP</span></summary>
- <div class="comparison dossier">
+ const details=` <div class="comparison dossier">
  <div class="classNotes"><small>${classNote(g,h)}</small><small><b>${d.skill}</b> · ${skillText(h.id)}. Costs 2 Focus.</small>
  <small>${studyNote(h)}</small></div>
  ${paths}
@@ -7704,31 +7782,38 @@ function crewSheet(h){
  <div class="sources">${h.gear.filter(v=>v!=null&&v<9).map(v=>`<small><b>${gear[v].name}</b> · ${gearText(v)}</small>`).join('')}
  ${g.force||g.armor?`<small>Voyage · +${g.force} damage · +${g.armor*4} max HP</small>`:''}</div>
  <small>${oddsNote} Research applies when its condition is met.</small>
- </div></details>`
+ </div>`
+ if(side)return `<div class="heroSummary" data-profile="${h.id}">
+  <div class="calling">${portrait(h.id)}<div><strong>${who(h)}</strong> · ${d.job}<small>${h.hp}/${cap(g,h)} HP · ${h.focus}/3 Focus</small></div></div>
+  <div class="outfit">${slots.map((slot,i)=>`<div><small>${slot}</small><b>${gear[h.gear[i]]?.name||'Empty'}</b></div>`).join('')}</div>
+  ${details}</div>`
+ return `<details class="crewSheet" ${g.bag.length&&!g.battle?'':'open'}>
+ <summary>${who(h)} · ${d.job} <span>${h.hp}/${cap(g,h)} HP</span></summary>
+ ${details}</details>`
 }
-function comparison(id,actions,drop=false){
- const h=g.party[recipient],k=slot(id),old=h.gear[k],alt={...h,gear:h.gear.map((v,i)=>i===k?id:v)}
+function comparison(id,actions,drop=false,{owner=recipient,k=slot(id),trade=false}={}){
+ const h=g.party[owner],old=h.gear[k],alt={...h,gear:h.gear.map((v,i)=>i===k?id:v)}
  const a=ratings(g,h),b=ratings(g,alt),before=elements[affinity(h)],after=elements[affinity(alt)]
- const move=before===after?after?'Keep '+after.name:'No weapon move':`${before?'Lose '+before.name+' · ':''}Gain ${after.name}`
+ const move=before===after?after?'Keep '+after.name:'No weapon move':!after?'Lose '+before.name:`${before?'Lose '+before.name+' · ':''}Gain ${after.name}`
  const cards=[old,id].map((v,i)=>{
   const m=elements[elementOf(v)],description=m?moveEffect(m,h):gearText(v)
   return `<div class="slotCard" data-item="${v??''}">
-   <small>${i?drop?'Found':'Stash':who(h)+' wears'}</small>
+   <small>${i?trade?'After trade':drop?'Found':'Stash':who(h)+' wears'}</small>
    <b>${gear[v]?.name||'Empty slot'}</b>
    ${m?`<strong>${m.name}</strong>`:''}
    <span>${v==null?'No bonus':description}</span></div>`
  }).join('')
- const relevant=[['strike','strikeHit','skill','skillHit','element','elementHit'],['armor','trap'],['strike','skill','riposte']][k]
- const fields=Object.keys(ratingNames).filter(key=>relevant.includes(key)||a[key]!==b[key])
+ const fields=Object.keys(ratingNames)
  const rows=fields.map(key=>statRow(key,[`<td>${showStat(a,key)}</td><td>${showStat(b,key)}</td>`,statDiff(key,a,b)])).join('')
  const ability=k===0?move:old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
- return `<div class="comparison match" aria-live="polite" aria-atomic="true" data-slot="${k}" data-hero="${recipient}">
+ return `<div class="comparison match" aria-live="polite" aria-atomic="true" data-slot="${k}" data-hero="${owner}">
   <div class="twins">${cards}</div>
   ${ability?`<div class="gainLine">${ability}</div>`:''}
-  <table><thead><tr><th>${who(h)}</th><th>Now</th><th>New</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
+  <table><caption>Raw hit ratings · Final rolls cap at 100%</caption><thead><tr><th>${who(h)}</th><th>Now</th><th>New</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
+ <small>${slots[k]} · ${h.hp}/${cap(g,h)} HP · ${h.focus} Focus</small>
   <div class="classNotes"><small>${classNote(g,h)}</small><small>${studyNote(h,affinity(alt))}</small></div>
  </div>${actions}
- <small class="finePrint">${old!=null?gear[old].name+' to stash. ':''}${k===0?'Gear skips a round. ':''}${oddsNote}</small>`
+ <small class="finePrint">${!trade&&old!=null?gear[old].name+' to stash. ':''}${k===0?'Gear skips a round. ':''}${oddsNote}</small>`
 }
 function lootView(){
  const s=g,item=s.loot[0]
@@ -7736,6 +7821,7 @@ function lootView(){
  return `<section class="event panel pendingLoot">${itemArt(item.id)}${label('spark','Battle won')}<h1>${gear[item.id].name}</h1>
  <p>${s.loot.length} drop${s.loot.length===1?'':'s'} left. Compare with any crew member before choosing.</p>
  ${btn('compareLoot','Compare gear '+ico('gem'),'gold wide')}
+ ${btn('pack','Crew gear','wide')}
  ${focusReceipt(s)}${rolls(s)}</section>`
 }
 function compareLoot(){
@@ -7743,7 +7829,8 @@ function compareLoot(){
  if(!item||s.phase!=='loot'||s.pass)return
  const actions=`<div class="row lootActions">${pick('collect',s.party.length,'Stash')}${pick('collect',recipient,'Equip · '+player(g,recipient),'gold')}</div>`
  const title=`<span class="dropCount">Victory · ${s.loot.length} drop${s.loot.length===1?'':'s'} left</span><span class="shortPrize">${gear[item.id].name}<small>${slots[slot(item.id)]} · ${item.from} · ${s.loot.length} left</small></span>`
- const result=comparison(item.id,actions,true)
+ const result=`<div class="rewardStats" tabindex="0" role="region" aria-label="Reward stat comparison">
+ ${comparison(item.id,'',true)}</div>${actions}`
  if(modal.open&&modal.querySelector('.treasure')){
   modal.querySelectorAll('[data-do=recipient]').forEach(key=>{
    const selected=Number(key.dataset.i)===recipient
@@ -7751,20 +7838,34 @@ function compareLoot(){
    key.setAttribute('aria-pressed',String(selected))
   })
   modal.querySelector('.decision').innerHTML=result
+  const side=modal.querySelector('.overview')
+  side.innerHTML=crewSheet(g.party[recipient],true)
+  side.scrollTop=0
   return
  }
  pop(title,`<section class="treasure">
- <div class="prizehead">${itemArt(item.id)}<div><h2>${gear[item.id].name}</h2><small>${slots[slot(item.id)]} · from ${item.from}</small></div></div>
- ${recipients('recipient')}<div class="decision">${result}</div></section>`)
+ ${recipients('recipient')}
+ <div class="gearNav"><button type="button" data-do="toggleSheet" aria-controls="heroProfile" aria-expanded="false">Hero stats</button>${btn('pack','Crew gear &amp; trade')}</div>
+ <aside class="overview" id="heroProfile" tabindex="0" aria-label="Selected hero stats and gear" aria-live="polite">${crewSheet(g.party[recipient],true)}</aside>
+ <div class="decision">${result}</div></section>`)
  modal.querySelector('[data-do=recipient][aria-pressed=true]').focus({preventScroll:true})
 }
 function packView(){
  const h=g.party[recipient],enabled=dropAllowed(g)
  if(inspectIndex>=g.bag.length)inspectIndex=0
- const row=(id,i)=>`<div class="gearline">${id==null?ico('gem',26):itemArt(id)}<div>${id==null?`<small>${slots[i]} · Empty</small>`:`<details><summary>${gear[id].name} <span>· ${slots[i]}</span></summary><small>${gearText(id)}</small>${i===0?`<small>${abilityLine(id)} · 1 primary, 0 Focus, skip next round</small>`:''}</details>`}</div>${id!=null&&enabled?pick('remove',i*4+recipient,'Stash','',`aria-label="Stash ${gear[id].name}"`):''}</div>`
+ const row=(id,i)=>{
+  const name=gear[id]?.name,code=i*4+recipient
+  const actions=name&&enabled?`<div class="wornActions">
+   ${pick('trade',code,'Trade','',`aria-label="Trade ${name}"`)}
+   ${pick('remove',code,'Stash','',`aria-label="Stash ${name}"`)}</div>`:''
+  return `<div class="gearline">${id==null?ico('gem',26):itemArt(id)}<div>
+   ${name?`<details><summary>${name} <span>· ${slots[i]}</span></summary>
+   <small>${gearText(id)}</small>${i===0?`<small>${abilityLine(id)} · 1 primary, 0 Focus, skip next round</small>`:''}</details>`
+   :`<small>${slots[i]} · Empty</small>`}</div>${actions}</div>`
+ }
  const found=g.bag[inspectIndex],slotIndex=found!=null?slot(found):null
  const actions=enabled&&found!=null?`<div class="row lootActions">${h.gear[slotIndex]!=null?pick('remove',slotIndex*4+recipient,'Stash worn','',`aria-label="Stash worn ${gear[h.gear[slotIndex]].name}"`):''}${pick('swap',inspectIndex*4+recipient,'Equip · '+player(g,recipient),'gold')}</div>`:''
- pop('Crew gear',`<div class="locker">${recipients('owner')}
+ pop('Crew gear',`<div class="locker">${g.phase==='loot'&&g.loot.length?btn('compareLoot','Back to reward','wide'):''}${recipients('owner')}
  ${crewSheet(h)}
  ${enabled?'':'<small>Change gear between encounters, after ending your turn.</small>'}
  <div class="baghead"><b>Shared stash · ${g.bag.length}</b>${g.bag.length>1?'<small>Choose an item</small>':''}</div>
@@ -7773,6 +7874,36 @@ function packView(){
  </div>`)
  const chosen=modal.querySelector('.baglist .chosen')
  if(chosen)chosen.parentNode.scrollLeft=Math.max(0,chosen.offsetLeft-chosen.parentNode.offsetLeft-10)
+}
+function tradePicker(code){
+ if(!dropAllowed(g))return
+ const from=code%4,k=Math.floor(code/4),source=g.party[from]
+ if(source?.gear[k]==null)return
+ pop('Trade '+gear[source.gear[k]].name,`<div class="tradePreview">
+ <p>From ${who(source)}. Choose another hero.</p>
+ <div class="dialoglist">${g.party.map((h,to)=>to===from?'':pick('previewTrade',transferCode(k,from,to),
+  portrait(h.id)+`<span>${who(h)}<small>${gear[h.gear[k]]?.name||'Empty slot'}</small></span>`)).join('')}</div>
+ ${btn('cancelTrade','Cancel','wide')}</div>`)
+}
+function tradePreview(code){
+ if(!dropAllowed(g))return
+ const [k,from,to]=transferParts(code)
+ const source=g.party[from],target=g.party[to]
+ if(!target||from===to||source?.gear[k]==null)return
+ const sent=source.gear[k],returned=target.gear[k]
+ pop(returned==null?'Confirm transfer':'Confirm swap',`<div class="tradePreview tradeConfirm">
+ <div class="exchange">
+  <b>${gear[sent].name} → ${who(target)}</b>
+  <b>${returned==null?who(source)+' → Empty '+slots[k].toLowerCase()+' slot':gear[returned].name+' → '+who(source)}</b>
+ </div>
+ ${g.loot?.length?`<small class="held">Pending · ${gear[g.loot[0].id].name} stays unclaimed</small>`:''}
+ <nav class="ownerLinks" aria-label="Jump to changes">${[source,target].map((h,i)=>pick('jumpOwner',i,who(h)+'’s changes','','aria-controls="change'+i+'"')).join('')}</nav>
+ <div class="tradeContent" tabindex="0" role="region" aria-label="Both heroes’ stats">
+ <div class="tradeSheets">${[from,to].map((owner,i)=>`<section id="change${i}" tabindex="-1"><h3>${who(g.party[owner])}</h3>
+ ${comparison(i?sent:returned,'',false,{owner,k,trade:true})}</section>`).join('')}</div></div>
+ <div class="row lootActions">${btn('cancelTrade','Cancel')}${pick('confirmTrade',code,returned==null?'Transfer':'Swap','gold')}</div>
+ </div>`)
+ modal.querySelector('.tradeContent').focus()
 }
 function careButton(n,title,info){
  const d=treatment(g,n),available=g.party.some(p=>restored(g,p,d)>0)
@@ -8409,7 +8540,7 @@ function move(...a){
  else chime([392,523],.31)
  const finishUI=()=>{
   if(g.phase==='loot'&&before!=='loot')recipient=g.turn
-  const keep=['step','aim','snip','riposte','target','swap','remove','collect','drink','tea'].includes(op)
+  const keep=['step','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
   draw()
   if(!keep||op==='collect')window.scrollTo(0,0)
   if(g.phase==='loot'&&g.loot.length&&(before!=='loot'||op==='collect'))return compareLoot()
@@ -8444,6 +8575,18 @@ function handle(el,key){
   if(control)return handle(control,key)
   return
  }
+ if(op==='toggleSheet'){
+  const open=modal.querySelector('.treasure').classList.toggle('showSheet')
+  el.setAttribute('aria-expanded',String(open))
+  el.textContent=open?'Compare drop':'Hero stats'
+  return
+ }
+ if(op==='jumpOwner'){
+  const section=modal.querySelector('#change'+n)
+  section.focus({preventScroll:true})
+  section.scrollIntoView({block:'start'})
+  return
+ }
  if(op==='recipient'){
   recipient=n
   return compareLoot()
@@ -8475,6 +8618,10 @@ function handle(el,key){
   case 'pack':inspectIndex=0;if(g.phase!=='loot')recipient=g.turn;return packView()
   case 'owner':recipient=n;packView();return modal.querySelector('[data-do=owner][aria-pressed=true]').focus({preventScroll:true})
   case 'compareLoot':return compareLoot()
+  case 'trade':return tradePicker(n)
+  case 'previewTrade':return tradePreview(n)
+  case 'cancelTrade':return packView()
+  case 'confirmTrade':move('transfer',n);return packView()
   case 'swap':case 'remove':move(op,n);return packView()
   case 'chooseCare':return healPicker(n)
   case 'confirmCare':return confirmCare(n)

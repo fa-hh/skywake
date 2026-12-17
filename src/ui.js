@@ -268,7 +268,7 @@ function move(...a){
  else chime([392,523],.31)
  const finishUI=()=>{
   if(g.phase==='loot'&&before!=='loot')recipient=g.turn
-  const keep=['step','aim','snip','riposte','target','swap','remove','collect','drink','tea'].includes(op)
+  const keep=['step','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
   draw()
   if(!keep||op==='collect')window.scrollTo(0,0)
   if(g.phase==='loot'&&g.loot.length&&(before!=='loot'||op==='collect'))return compareLoot()
@@ -303,6 +303,18 @@ function handle(el,key){
   if(control)return handle(control,key)
   return
  }
+ if(op==='toggleSheet'){
+  const open=modal.querySelector('.treasure').classList.toggle('showSheet')
+  el.setAttribute('aria-expanded',String(open))
+  el.textContent=open?'Compare drop':'Hero stats'
+  return
+ }
+ if(op==='jumpOwner'){
+  const section=modal.querySelector('#change'+n)
+  section.focus({preventScroll:true})
+  section.scrollIntoView({block:'start'})
+  return
+ }
  if(op==='recipient'){
   recipient=n
   return compareLoot()
@@ -334,6 +346,10 @@ function handle(el,key){
   case 'pack':inspectIndex=0;if(g.phase!=='loot')recipient=g.turn;return packView()
   case 'owner':recipient=n;packView();return modal.querySelector('[data-do=owner][aria-pressed=true]').focus({preventScroll:true})
   case 'compareLoot':return compareLoot()
+  case 'trade':return tradePicker(n)
+  case 'previewTrade':return tradePreview(n)
+  case 'cancelTrade':return packView()
+  case 'confirmTrade':move('transfer',n);return packView()
   case 'swap':case 'remove':move(op,n);return packView()
   case 'chooseCare':return healPicker(n)
   case 'confirmCare':return confirmCare(n)
