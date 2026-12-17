@@ -22,7 +22,7 @@ To try a crowded encounter, save [Rocket Garden](tests/fixtures/rocket-garden.js
 4. On the chart, select an adjacent gold hex and choose **Sail**. At a battle, read the queue and open **Intel** to see where enemies will hit.
 5. Select a foe to see your odds. Try **Step** to leave a threatened berth or **Aim** to improve your shot, then use **Strike**. A class skill costs two Focus. Strike and weapon moves cost none. Unspent Focus carries between fights.
 
-Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the chart and Escape to close dialogs. On a Mac, Option-Tab may be needed. On small screens, **Actions ↓** and **↑ Deck** jump between the stage and controls. The game respects reduced motion. Sound is optional.
+Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the chart and Escape to close dialogs. On a Mac, Option-Tab may be needed. On small screens, tap the shortcuts below the battlefield for common moves and **End turn**. Use **Actions ↓** and **↑ Deck** for the full list and supplies. The game respects reduced motion. Sound is optional.
 
 ## Keep a voyage
 

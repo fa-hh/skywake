@@ -188,3 +188,25 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
 .field.litStage :is([data-unit],[data-foe-projection]),.field:not(.litStage) .brassLabels{visibility:hidden}
 .litStage .tableau{filter:saturate(.85) brightness(.62)}
 [aria-busy=true] .vacantPin{visibility:hidden}
+
+.field.inTransit [data-plate]{opacity:.24}
+.deckKeys{display:none}
+@media(max-width:600px){
+ .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle,.modern .seeDeck{min-width:44px;min-height:44px}
+ .battle #world #panorama{display:none}
+ .game:has(.modern) header .phoneAct{white-space:nowrap;flex-shrink:0}
+ .game:has(.modern) header .actions [data-do=log]{display:none}
+ .modern .deckKeys{display:flex;padding:2px 4px 6px;gap:4px}
+ .deckKeys button{flex:1;min-width:44px;min-height:46px;padding:4px 0;gap:3px;flex-direction:column;border-radius:8px;font-size:14px;line-height:1.08}
+ .deckKeys .sideKey{color:#abfff2;border-color:#449a96;background:#16383f}
+ .deckKeys small{font-size:12px;color:inherit;font-weight:500;white-space:nowrap}
+ .deckKeys [data-order=endTurn]{flex-direction:row;gap:8px;font-size:16px}
+ .modern .timeline button{border:1px solid #396274;border-radius:8px}
+ .modern .readout .subtle{padding-inline:6px}
+}
+@media(max-width:365px){
+ .modern .deckKeys{gap:3px;padding-inline:3px}
+ .game:has(.modern) header .phoneAct{font-size:12px;padding-inline:4px}
+ .deckKeys button{font-size:13px}
+ .deckKeys small{letter-spacing:-.3px;font-size:11px}
+}

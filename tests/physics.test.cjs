@@ -18,7 +18,11 @@ test('baseline and rule scripts match the archived 4.1 release',()=>{
   const base=readFileSync(path.join(__dirname,'../Skywake-4.1.html'))
   assert.equal(createHash('sha256').update(base).digest('hex'),
     '522f79e17b682c973c103d85b52377d6c8d900ddab7d5f2cf364d41ff1c3f2ed')
-  assert.ok(base.includes(rules()))
+  // The only change allowed in the shared script prefix is removal of the
+  // full-screen SVG noise filter and the path that referenced it.
+  const reference=base.toString().split('\n').filter(line=>
+    !line.includes('<filter id="grain"')&&!line.includes('filter="url(#grain)"'))
+  assert.ok(reference.join('\n').includes(rules()))
 })
 
 test('a swept strike detects the front surface even if a frame skips the target',()=>{

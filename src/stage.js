@@ -41,7 +41,7 @@ function battlefield(s){
   const badge=tall?'':group(0,deck(s)?108:88,1,rectPlate(-22,-19,44,37,on?c:'#0f2637',c,10)+sign(0,9,letters[i],on?inkD:c,26))
   badges+=group(x,y,scale,badge,alive(e)?'':'opacity=".19"')
   return group(x,y,scale,(on?C(0,0,87,'#ffcc5d35',c,3)+compass(116,c,false):'')+
-  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}"><svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg></g>`,`data-foe-projection ${alive(e)?'':'opacity=".19"'}`)
+  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}"><svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg></g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
  }).join('')
  const art=svg(`0 0 ${w} ${h}`,`<g stroke-linejoin="round">${backdrop}${deck(s)?gangway(s,plan):''}${friends}${enemies}<g data-action></g></g>`,'tableau')+
   svg(`0 0 ${w} ${h}`,badges+(deck(s)?nameplates(s,plan)+deckLabels(s,plan):'')+'<g data-impact></g>','plates')
@@ -102,14 +102,19 @@ function paintPhase(r,o,t){
   const trap=o.op==='trap',red=trap?'#ff8e72':'#ffb341'
   if(!trap){
     const scale=r.plan?.scale||1
-    const lungeX=tall?Math.min(r.plan.w-92,x+65):x+128
-    r.monsters[o.i].setAttribute('transform',tr(strike*(lungeX-X)/scale,(strike*(a-Y-(tall?61:0))-arcHeight*24)/scale,-leap*21))
+    const slam=o.title.includes('Crush'),claw=o.title.includes('Claw')
+    r.monsters[o.i].setAttribute('transform',tr(strike*(claw?-54:12)/scale,((slam?39:-8)*strike-load*26)/scale,leap*(claw?-29:slam?12:19)))
   }
   for(let [i,d] of o.struck){
    const [u,b]=positions[i],j=r.actors[i].id
-   const impact=d?hit:hit*.23
+   const impact=hit*(d?Math.min(1.6,.32+d*.083):.17)
    pose(r.actors[i].parts,j,{x:-impact*41,y:-impact*[4,37,22,32,12,52,15,29][j],lean:3-impact*31,knee:hit*12,arm:54-leap*47,elbow:-18-hit*30,head:-impact*19,flow:24*hit,step:impact*25,off:115+hit*(j%2?54:-67)})
-   art+=trap?P(`M${u-52} 0l38 ${b-150} -24 0 42 100 19 -118 -18 0 28 ${-b+168}Z`,red+'88','none',1,`opacity="${leap}"`):arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
+   if(trap){
+    art+=o.title==='Tripwire'?P(`M${u-72} ${b}l72 ${-59*leap} 72 ${59*leap}`,'none',red,6):
+      runes(u,b-56,.78*leap,red,t*160)
+   }else if(o.title.includes('Crush'))art+=group(u,b-145+120*v,leap,E(0,0,81,24,'none',red,9))
+   else if(o.title.includes('Squall'))art+=seq(3,j=>group(u,b-45-j*29,leap,E(0,0,82-j*9,22,'none',red,4)))
+   else art+=arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
    if(!d)art+=ward(u+50,b-79,.92*leap,jewels[j])
    art+=flash(u,b-56,red,burst,d)
   }
@@ -120,8 +125,10 @@ function paintPhase(r,o,t){
   const melee=id===0||id===2||id===4||o.op==='return',cut=skill&&id===2?wave(t,.47,.77):0
   let q={lean:4-19*load+16*strike,head:8*load-9*strike,knee:load*12,flow:leap*20-load*10,arm:54-123*load-66*strike,elbow:-20-64*load,wrist:-48-77*load+64*wave(t,.32,.72),off:112+strike*51,step:leap*13}
   if(melee){
-   const aimX=tall?Math.max(85,X-86):X-126,aimY=tall?Y+86:Y
-   q.x=(aimX-x)*strike/r.scale-21*load;q.y=(aimY-a)*strike/r.scale-arcHeight*(id===2?46:id===4?66:14)
+   const travel=between(t,.06,.421)-between(t,.59,.97)
+   const [dx,dy]=o.road.delta(travel)
+   q.step=27*Math.sin(travel*8*Math.PI)
+   q.x=dx/r.scale;q.y=dy/r.scale-Math.abs(q.step)*.25
    if(skill&&id===0){
     Object.assign(q,{arm:53-40*strike,elbow:-20-33*strike,knee:load*14+strike*8})
     art=ward(x+q.x*r.scale+91,a+q.y*r.scale,1.21*leap,c)
@@ -201,30 +208,64 @@ function paintNumbers(r,o,t){
   return `<text data-damage="${d}" x="${x}" y="${top}" opacity="${1-between(k,.65,1)}" fill="${o.struck?'#ffc089':'#fffad3'}" stroke="#091425" stroke-width="9" paint-order="stroke" font-size="${d?56:37}" font-weight="800" text-anchor="middle">${d?'−'+d:'BLOCK'}</text>`
  }).join('')
 }
+function prepareCue(r,phase){
+ const defeated=[]
+ if(phase.ok&&phase.dmg&&phase.op!=='guard'){
+  for(const i of [phase.i,...(phase.chain||[])]){
+   const hp=Number(app.querySelector(`[data-live="foe${i}"]`)?.dataset.value)
+   if(hp>0&&hp<=(i===phase.i?phase.dmg:phase.arcDamage??5))defeated.push(i)
+  }
+ }
+ return Fleet.plan({...phase,defeated},r.positions)
+}
 function animateCompany(phases,done){
  cancelAnimationFrame(raf)
  const r=stageRig(),banner=document.createElement('span')
  busy=true
  app.setAttribute('aria-busy','true');app.querySelector('.play').inert=true
  banner.className='callout';(app.querySelector('.timeline')||app.querySelector('.field')).append(banner)
- let startTime=null,step=0,applied=false
+ let previous,elapsed=0,step=0,applied=false,o
  function frame(t){
-  const o=phases[step]
-  if(!o||motion.matches){
+  if(!phases[step]||motion.matches){
    busy=false;app.removeAttribute('aria-busy');done();return
   }
-  if(startTime==null){
-   startTime=t;applied=false
-   if(o.op==='walk'||o.op==='strike'||o.op==='skill'||o.op==='return')app.querySelector('[data-action]').before(r.actors[o.n].node)
-   banner.textContent=o.title+(o.ok?'':' · Miss')}
-  const ms=['skill','element'].includes(o.op)?1040:['aim','snip','riposte'].includes(o.op)?510:720
-  const p=clamp((t-startTime)/ms)
-  if(Fleet.frame(t,o,p,ms)){
+  if(!o){
+   o=prepareCue(r,phases[step])
+   previous=t;elapsed=0;applied=false
+   if(['walk','strike','skill','return'].includes(o.op))app.querySelector('[data-action]').before(r.actors[o.n].node)
+   app.querySelector('.field').classList.toggle('inTransit',!!o.road)
+   banner.dataset.duration=o.ms
+   banner.textContent=o.title+(o.ok?'':' · Miss')
+  }
+  // Recover from a slow compositor frame without skipping the wind-up.
+  elapsed+=Math.max(0,Math.min(t-previous,34))
+  previous=t
+  const held=Math.min(o.pause,Math.max(0,elapsed-contact*o.ms))
+  const p=clamp((elapsed-held)/o.ms)
+  if(Fleet.frame(t,o,p,o.ms)){
    if(o.op==='walk'&&p===1)r.positions[o.n]=r.plan.seats[o.to]
    paintNumbers(r,o,p)
-  }else{atRest(r,t);paintPhase(r,o,p)}
+  }else{
+   atRest(r,t);paintPhase(r,o,p)
+   for(const i of o.defeated){
+    const fall=between(p,.5,1)
+    if(!fall)continue
+    r.monsters[i].setAttribute('transform',tr(18*fall,55*fall,110*fall)+' scale('+(1-between(fall,.7,1))+')')
+    if(p===1)r.monsters[i].style.visibility='hidden'
+   }
+  }
+  if(!o.ok&&p>=contact&&p<.94){
+   const incoming=['foe','trap'].includes(o.op)
+   const self=incoming||o.op==='riposte'||o.op==='snip'
+   const [x,y]=self?r.positions[o.n]:r.spots[o.i]
+   if(incoming&&!Fleet.available()){
+    const unit=r.actors[o.n]
+    pose(unit.parts,unit.id,{lean:-29*wave(p,.35,.85),arm:70,off:139})
+   }
+   r.fx.insertAdjacentHTML('beforeend',sign(x,Math.max(47,y-(self?104:24)-30*p),incoming?'DODGE':'MISS','#ecfff9',35,'data-miss stroke="#102033" stroke-width="8" paint-order="stroke"'))
+  }
   if(!applied&&p>=contact){syncHit(o,phases.slice(step+1));applied=true}
-  if(p===1){step++;startTime=null}
+  if(p===1){step++;o=null}
   raf=requestAnimationFrame(frame)
  }
  raf=requestAnimationFrame(frame)

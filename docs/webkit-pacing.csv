@@ -1,0 +1,49 @@
+revision,webkit,mode,renderer,run,action,first_ms,callbacks,longest_ms,p95_ms,damage_ms,unlock_ms
+before,27.2,lit,Apple GPU,1,Rimeglass,20,19,667,667,703,1122
+before,27.2,lit,Apple GPU,1,Step,17,4,718,718,,809
+before,27.2,lit,Apple GPU,2,Rimeglass,17,30,610,17,640,1119
+before,27.2,lit,Apple GPU,2,Step,18,10,619,619,,798
+before,27.2,lit,Apple GPU,3,Rimeglass,16,31,607,18,626,1121
+before,27.2,lit,Apple GPU,3,Step,16,12,587,587,,802
+before,27.2,lit,Apple GPU,4,Rimeglass,16,31,586,17,613,1113
+before,27.2,lit,Apple GPU,4,Step,19,12,587,587,,800
+before,27.2,light,Apple GPU,1,Rimeglass,17,32,580,17,613,1122
+before,27.2,light,Apple GPU,1,Step,16,13,580,580,,799
+before,27.2,light,Apple GPU,2,Rimeglass,17,33,580,17,606,1130
+before,27.2,light,Apple GPU,2,Step,16,12,586,586,,799
+before,27.2,light,Apple GPU,3,Rimeglass,18,31,584,18,613,1120
+before,27.2,light,Apple GPU,3,Step,17,12,591,591,,804
+before,27.2,light,Apple GPU,4,Rimeglass,21,22,719,33,761,1123
+before,27.2,light,Apple GPU,4,Step,20,3,810,810,,1473
+before,27.2,flat,unreported,1,Rimeglass,19,28,651,18,685,1125
+before,27.2,flat,unreported,1,Step,19,8,653,653,,796
+before,27.2,flat,unreported,2,Rimeglass,20,29,634,17,678,1115
+before,27.2,flat,unreported,2,Step,20,11,602,602,,794
+before,27.2,flat,unreported,3,Rimeglass,19,31,597,17,630,1110
+before,27.2,flat,unreported,3,Step,19,10,627,627,,799
+before,27.2,flat,unreported,4,Rimeglass,19,31,597,18,635,1119
+before,27.2,flat,unreported,4,Step,18,12,578,578,,786
+after,27.2,lit,Apple GPU,1,Rimeglass,13,68,18,18,564,1197
+after,27.2,lit,Apple GPU,1,Step,12,46,19,18,,816
+after,27.2,lit,Apple GPU,2,Rimeglass,15,68,18,18,563,1185
+after,27.2,lit,Apple GPU,2,Step,15,46,19,18,,825
+after,27.2,lit,Apple GPU,3,Rimeglass,14,68,19,18,564,1172
+after,27.2,lit,Apple GPU,3,Step,26,43,105,47,,1004
+after,27.2,lit,Apple GPU,4,Rimeglass,14,54,128,125,595,2553
+after,27.2,lit,Apple GPU,4,Step,20,46,18,17,,821
+after,27.2,light,Apple GPU,1,Rimeglass,19,68,18,18,562,1187
+after,27.2,light,Apple GPU,1,Step,12,45,19,18,,797
+after,27.2,light,Apple GPU,2,Rimeglass,13,68,19,18,563,1186
+after,27.2,light,Apple GPU,2,Step,12,46,19,18,,818
+after,27.2,light,Apple GPU,3,Rimeglass,14,68,18,18,563,1185
+after,27.2,light,Apple GPU,3,Step,15,46,18,18,,819
+after,27.2,light,Apple GPU,4,Rimeglass,16,68,19,18,565,1194
+after,27.2,light,Apple GPU,4,Step,14,46,25,19,,819
+after,27.2,flat,unreported,1,Rimeglass,10,68,19,17,547,1164
+after,27.2,flat,unreported,1,Step,13,46,19,18,,791
+after,27.2,flat,unreported,2,Rimeglass,12,68,18,18,564,1155
+after,27.2,flat,unreported,2,Step,13,46,19,17,,788
+after,27.2,flat,unreported,3,Rimeglass,13,68,18,17,564,1154
+after,27.2,flat,unreported,3,Step,13,46,18,17,,791
+after,27.2,flat,unreported,4,Rimeglass,13,68,18,18,563,1156
+after,27.2,flat,unreported,4,Step,14,46,18,18,,791

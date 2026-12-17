@@ -80,7 +80,6 @@ function landscape(){
  ${grad('clouds','ffce79 f59055 414767 14324a')}
  <radialGradient id="sun"><stop stop-color="#fffad4"/><stop offset=".36" stop-color="#ffdb72"/><stop offset=".68" stop-color="#ff9052" stop-opacity=".6"/><stop offset="1" stop-color="#ff8546" stop-opacity="0"/></radialGradient>
  <radialGradient id="lamp"><stop stop-color="#fffbbb"/><stop offset=".28" stop-color="#ffbb34" stop-opacity=".65"/><stop offset="1" stop-color="#ff843c" stop-opacity="0"/></radialGradient>
- <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/></filter>
  <g id="airship">${zephyr()}</g>
  </defs>
  <path d="M0 0H1600V1000H0Z" fill="url(#sky)"/>
@@ -101,6 +100,5 @@ function landscape(){
  ${seq(19,i=>{let x=i%2?1240+rnd(220):681+rnd(145),y=i%2?161+rnd(150):590+rnd(81);return group(x,y,.23+rnd(83)/100,P('M-17 -6Q-3 -5 0 1Q3 -7 18 -10Q6 -4 0 6Z','#1b3544'))})}
  <g transform="translate(769 205) rotate(-7 330 210) scale(1.05)"><use class="float" href="#airship"/></g>
  ${seq(36,i=>group(rnd(1600),rnd(970),.29+rnd(80)/100,P('M0 -6L1 -1L4 0L1 1L0 6L-1 1L-4 0L-1 -1Z','#fff2ab'),`class="glim" style="animation-delay:-${rnd(47)/10}s"`))}
- <path d="M0 0H1600V1000H0Z" filter="url(#grain)" opacity=".105" style="mix-blend-mode:overlay"/>
  </svg>`
 }

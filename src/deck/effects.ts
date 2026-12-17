@@ -83,6 +83,71 @@ export class Effects {
     }
   }
 
+  // Local effects keep a lower berth's trap out of the row above it.
+  // On a miss, let the projected blow travel past the dodging shoulder.
+  private hazard(p:Phase,t:number,target:Vector3){
+    const c=target.clone().add(forward)
+    const wind=span(t,.13,.5),release=span(t,.5,.81)
+    const glow=hump(t,.13,.81)
+    if(!glow)return
+    if(!p.ok)c.x+=50*wind
+    const at=(x:number,y:number,z=0)=>c.clone().add(V(x,y,z))
+    const radial=(r:number,angle:number)=>at(r*Math.cos(angle),r*Math.sin(angle))
+    if(p.title.includes('Claw')){
+      // Three offset diagonal cuts converge from above the outside shoulder.
+      for(let j=-1;j<2;j++){
+        const sweep=span(t-j*.019,.27,.54)
+        const x=89-136*sweep-20*release+j*17
+        this.streak(at(x, x-j*17),at(x+52*glow,x-j*17+64*glow),5*glow)
+      }
+    }else if(p.title.includes('Crush')){
+      const y=95-150*wind*wind
+      this.ring(at(0,y),66*glow,1.56)
+      for(let j=-2;j<=2;j++){
+        this.streak(at(j*27,y),at(j*27,y+37*glow),6*glow)
+        this.spark(at(j*27,-65+42*release),12*Math.sin(release*Math.PI),-j*.26)
+      }
+      if(release)this.ring(at(0,-69),34+64*release,1.57)
+    }else if(p.title.includes('Squall')){
+      // Two intertwined horizontal gusts sweep through the station.
+      for(let j=0;j<2;j++){
+        const base=(j?Math.PI:0)+t*18
+        const point=(k:number)=>at((1-wind)*65+63*Math.cos(base+k*.42),
+          49-9*k-45*release,54*Math.sin(base+k*.42))
+        for(let i=0;i<10;i++)this.streak(point(i),point(i+1),(2+i*.34)*glow)
+      }
+    }else if(p.title==='Tripwire'){
+      for(const side of [-1,1]){
+        const end=at(82*side,-70),knot=at(-side*58*release,-70+67*(wind-release))
+        this.spark(end,10*glow)
+        this.streak(end,knot,3*glow)
+        this.spark(knot,6*glow,side*.77)
+      }
+    }else if(p.title==='Firework'){
+      if(!release){
+        const lift=at((1-wind)*46,wind*78-78)
+        this.streak(at(46,-78),lift,3)
+        this.spark(lift,14*glow,.54)
+      }else for(let j=0;j<12;j++){
+        const a=Math.PI*j/6+.12
+        const r=(j%2?70:94)*Math.sqrt(release)
+        this.streak(radial(r*.58,a),radial(r,a),glow*4)
+        this.spark(radial(r,a),glow*7,a)
+      }
+    }else if(p.title==='Mirror burst'){
+      for(let j=0;j<7;j++){
+        const angle=t*3+j*.898
+        this.spark(radial(71-52*wind+67*release,angle),13*glow,-angle)
+      }
+    }else if(p.op==='burn'){
+      for(let j=0;j<10;j++)
+        this.spark(at(44*Math.sin(j*17),-52+((t*3+j*.3)%1)*100),7*glow,.5*Math.sin(t*23+j))
+    }else{
+      // Bell toll and fatigue pulse out from the marked berth.
+      for(let j=0;j<2;j++)this.ring(at(0,0),glow*(j*22+62*wind),-.34)
+    }
+  }
+
   draw(actor:Hero,p:Phase,t:number,seconds:number,targets:Vector3[],caster:Vector3,rich:boolean){
     if(this.last!==p){
       this.last=p
@@ -113,10 +178,10 @@ export class Effects {
         this.spark(center.clone().add(V(Math.cos(angle)*44,Math.sin(angle)*44,1)),7*swing,angle)
       }
     }else{
-      if(melee&&t>.13&&t<.84){
+      if(melee&&t>.32&&t<.66){
         const tip=skill&&id===0?actor.arms[0].tool.localToWorld(V(0,23,12)):hand
         this.history.unshift(tip)
-        this.history.length=Math.min(7,this.history.length)
+        this.history.length=Math.min(5,this.history.length)
         for(let i=1;i<this.history.length;i++)this.streak(this.history[i-1],this.history[i],(8-i)*.73)
         if(id===0&&skill){
           const shield=actor.arms[0].tool.localToWorld(V(0,0,15))
@@ -127,11 +192,16 @@ export class Effects {
           this.streak(second,target,3*hump(t,.44,.77))
         }
       }
-      if(trap||p.op==='burn'||enemy&&p.title.includes('Squall')||id===1&&skill){
-        if(t<.51)for(const to of targets)for(let i=-1;i<2;i++){
-          const a=to.clone().add(V(i*22,300*(1-span(t,.12,.5)),0))
-          this.streak(a,a.clone().add(V(19*i,105,4)),4)
-          this.spark(a,9,i*.2)
+      if(trap||enemy||p.op==='burn'){
+        for(const to of targets)this.hazard(p,t,to)
+      }else if(id===1&&skill){
+        const u=span(t,.12,.5),glow=hump(t,.06,.69)
+        for(let j=0;j<5;j++){
+          const a=t*7+j*Math.PI*.4
+          const v=target.clone().add(forward).add(V(94*Math.cos(a),99*Math.sin(a),0).multiplyScalar(1-u))
+          v.y+=122*(1-u)
+          this.spark(v,glow*14,a)
+          this.streak(v,v.clone().add(V(29*Math.cos(a),50,0)),3*glow)
         }
       }else if(!enemy&&!melee){
         const u=span(t,.225,.5)

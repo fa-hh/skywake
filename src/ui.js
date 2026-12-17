@@ -164,6 +164,9 @@ function endView(){
  ${line}<p>${modes[s.mode].name} · ${s.moves} moves · ${s.wins} battles won</p>${s.dice.length?rolls(s):''}
  <div class="row">${btn('home','Main menu')}${btn('new','New voyage'+ico('arrow'),'gold')}</div></section>`
 }
+function turnControl(){
+ return (pocket.matches&&app.querySelector('.deckKeys [data-order=endTurn]'))||app.querySelector('.advanceTurn')
+}
 function draw(focus=''){
  const old=document.activeElement,wasKey=old!==document.body&&old?.matches(':focus-visible')
  document.body.className='p-'+page+(page==='game'?' '+(g.pass?'pass':g.phase):'')
@@ -172,7 +175,7 @@ function draw(focus=''){
  idle()
  if(focus)app.querySelector(focus)?.focus({preventScroll:true})
  else if(wasKey){
-   let target=app.querySelector('.advanceTurn')||app.querySelector('.gold:enabled,.tile[tabindex="0"],.moves button,.items button:enabled,h1')
+   let target=turnControl()||app.querySelector('.gold:enabled,.tile[tabindex="0"],.moves button,.items button:enabled,h1')
    if(target){if(target.tagName==='H1')target.tabIndex=-1;target.focus({preventScroll:true})}
  }
 }
@@ -254,16 +257,18 @@ function move(...a){
   const keep=['step','aim','snip','riposte','target','swap','remove','collect','drink','tea'].includes(op)
   draw()
   if(!keep||op==='collect')window.scrollTo(0,0)
-  if(g.waiting&&!key)app.querySelector('.advanceTurn')?.scrollIntoView({block:'nearest'})
+  if(g.waiting&&!key)turnControl()?.scrollIntoView({block:'nearest'})
   if(key){
-   const el=app.querySelector('.advanceTurn,.aimpoint[aria-pressed=true]:enabled,.tile[tabindex="0"],.items button:enabled,.gold:enabled')
+   const el=turnControl()||app.querySelector('.aimpoint[aria-pressed=true]:enabled,.tile[tabindex="0"],.items button:enabled,.gold:enabled')
    el?.focus();el?.scrollIntoView({block:'nearest'})
   }
  }
  if(op==='move'&&!motion.matches)return animateSail(from,g.pos,walker,finishUI)
  if(before==='battle'&&g.fx.length&&!motion.matches){
   const board=app.querySelector('.modern .theatre')
-  if(board&&pocket.matches)app.querySelector('.timeline').scrollIntoView({block:'start'})
+  if(board&&pocket.matches){
+   if(app.querySelector('.timeline').getBoundingClientRect().top<0)window.scrollTo(0,0)
+  }
   else app.querySelector('.field').scrollIntoView({block:'nearest'})
   return animateCompany(g.fx,finishUI)
  }
@@ -278,6 +283,11 @@ function chooseHex(i,key=false){
 function handle(el,key){
  let op=el.dataset.do,n=Number(el.dataset.i)
  if(busy||!el.isConnected||el.matches(':disabled'))return
+ if(op==='quick'){
+  const control=app.querySelector('#orders [data-do="'+el.dataset.order+'"]')
+  if(control)return handle(control,key)
+  return
+ }
  if(modal.open)modal.close()
  if(!['strike','guard','skill','go','ready','take','drink','sound'].includes(op))chime([523],.095)
  switch(op){

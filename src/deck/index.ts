@@ -2,10 +2,11 @@ import {
   Scene, OrthographicCamera, WebGLRenderer, HemisphereLight, DirectionalLight, PointLight,
   Mesh, PlaneGeometry, ShadowMaterial, PCFShadowMap, CanvasTexture, MeshBasicMaterial,
 } from 'three'
-import { Workshop, V, tilt, deckPoint, type Phase, type Layout, type Pair, gold, joint, show } from './shop'
+import { Workshop, V, ease, tilt, deckPoint, type Phase, type Layout, type Pair, gold, joint, show } from './shop'
 import { recruit, type Hero } from './crew'
 import { hatch, type Monster } from './foes'
-import { stance, hover, spring } from './motion'
+import { course } from './path'
+import { stance, hover, spring, reach, hitWeight } from './motion'
 import { ship } from './planks'
 import { Effects } from './effects'
 
@@ -48,6 +49,8 @@ class Display{
   triangles=0
   frames=0
   recoil:number[]=[]
+  falls:number[]=[]
+  private fallen=new Set<number>()
   constructor(){
     const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'high-performance'})
     if(!gl)throw Error('WebGL 2 unavailable')
@@ -86,6 +89,7 @@ class Display{
     this.camera.updateProjectionMatrix()
     this.resize()
     this.feet=l.positions.slice()
+    this.fallen.clear()
     const signature=JSON.stringify([l.w,l.units.map(h=>h.id),l.enemies.map(e=>[e.type,e.boss]),preference])
     if(signature===this.key)return
     this.key=signature
@@ -134,28 +138,44 @@ class Display{
       const hit=p?.struck?.find(([n])=>n===i)
       const active=!incoming&&p?.n===i&&p.op!=='burn'?p:undefined
       const dest=active&&moving?deckPoint(l.seats[active.to!],l):nests[p?.i??0]
-      stance(unit,homes[i],dest,active,t,time,hit?kick*(hit[1]?1:.24):0,!l.units[i].alive,l.w)
+      stance(unit,homes[i],dest,active,t,time,hit?kick*hitWeight(hit[1]):0,!l.units[i].alive,l.w)
       show(unit.root,l.units[i].alive?1:.69)
+      unit.chest.scale.setScalar(l.w===1100?1.13:1)
+      if(incoming&&!p.ok&&p.n===i){
+        const dodge=ease(t,.28,.49)-ease(t,.57,.84)
+        unit.chest.rotation.z+=.51*dodge
+        unit.hip.position.x-=11*dodge
+      }
       const shadow=this.shade[i]
       shadow.position.copy(unit.root.position)
       shadow.position.y=2.3
       if(active&&moving&&t===1)this.feet[i]=l.seats[active.to!]
     })
     this.recoil=[]
+    this.falls=[]
     this.enemies.forEach((e,i)=>{
-      const alive=l.enemies[i].alive
-      const hurt=p&&!incoming&&p.dmg&&(p.i===i||p.chain?.includes(i))
-      hover(e,nests[i],bodies[p?.n??0],p?.op==='foe'&&p.i===i?p:undefined,t,time,hurt?kick:0,!alive)
+      const alive=l.enemies[i].alive&&!this.fallen.has(i)
+      const damage=p&&!incoming&&p.ok?(p.i===i?p.dmg:p.chain?.includes(i)?p.arcDamage??5:0):0
+      const fall=p?.defeated?.includes(i)?Math.max(0,(t-.5)*2):0
+      const shock=damage?kick*hitWeight(damage):0
+      hover(e,nests[i],p?.op==='foe'&&p.i===i?p:undefined,t,time,shock,fall)
+      if(damage&&damage>=10&&seconds>0){
+        const stagger=ease(seconds,0,.135)-ease(seconds,.155,.38)
+        e.body.rotation.z+=stagger*.32
+        e.root.position.y-=stagger*13
+      }
       this.recoil.push(e.root.position.x-nests[i].x)
+      this.falls.push(fall)
       const scale=(l.tall?.92:1.04)*(e.boss?1.06:1)
-      show(e.root,alive?scale:.00001)
+      show(e.root,alive?scale*(1-ease(fall,.72,1)):.00001)
+      if(fall===1)this.fallen.add(i)
       const halo=this.circles[i]
       halo.position.copy(e.root.position)
       halo.position.z-=5
       halo.rotation.x=-tilt
-      show(halo,l.target===i&&alive&&p?.op!=='foe'?scale:.00001)
+      show(halo,l.target===i&&alive&&!fall&&p?.op!=='foe'?scale:.00001)
       const shadow=this.shade[i+this.crew.length]
-      shadow.visible=alive
+      shadow.visible=alive&&fall<.91
       shadow.position.copy(e.root.position)
       shadow.position.y=2.3
     })
@@ -233,9 +253,26 @@ export function frame(time:number,p?:Phase,t=0,duration=720){
     return false
   }
 }
+// Playback metadata is computed from a snapshot. It never enters the
+// command log, which already contains the result before frame one.
+export function plan(p:Phase,positions:Pair[]){
+  const id=layout.units[p.n].id
+  const walk=p.op==='walk'
+  const road=walk||reach(p,id)?course(layout,positions,p,id):undefined
+  let ms=['skill','element'].includes(p.op)?1040:['aim','snip','riposte'].includes(p.op)?510:720
+  if(road){
+    const travel=Math.max(road.projected,road.length*.74)
+    if(walk)ms=Math.max(ms,Math.min(1220,Math.round(travel*1.35)))
+    else ms=Math.max(ms,id===0?1220:id===2?1010:1080,Math.min(1920,Math.round(travel*1.94)))
+  }
+  if(p.defeated?.length)ms=Math.max(980,ms)
+  const damage=Math.max(p.dmg??0,...(p.struck??[]).map(([,d])=>d))
+  const pause=p.defeated?.length?66:p.ok&&damage>=10?48:0
+  return {...p,road,ms,pause}
+}
 export function stats(){
   const gl=view?.renderer.getContext()
-  return {mode:mode(),available:available(),frames:view?.frames,recoil:view?.recoil,calls:view?.calls,triangles:view?.triangles,
+  return {mode:mode(),available:available(),frames:view?.frames,falls:view?.falls,recoil:view?.recoil,calls:view?.calls,triangles:view?.triangles,
     geometries:view?.renderer.info.memory.geometries,textures:view?.renderer.info.memory.textures,
     size:[canvas.width,canvas.height],lost:gl?.isContextLost()??failed}
 }

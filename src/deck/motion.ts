@@ -1,4 +1,5 @@
 import type { Vector3 } from 'three'
+import { approach, Course } from './path'
 import { V, link, hump, ease, span, sides, type Phase } from './shop'
 import type { Hero } from './crew'
 import type { Monster } from './foes'
@@ -8,6 +9,8 @@ import type { Monster } from './foes'
 export function spring(seconds:number, speed=19, damping=7){
   return seconds>0 ? Math.sin(seconds*speed)*Math.exp(-seconds*damping)*1.62 : 0
 }
+export const hitWeight=(damage:number)=>damage?Math.min(1.65,.32+.083*damage):.16
+
 export function reach(p:Phase,id:number) {
   return p.op==='return'||(['strike','skill'].includes(p.op)&&[0,2,4].includes(id))
 }
@@ -17,21 +20,41 @@ const style=[
   [-1.46,1.33,.68],[-.97,1.1,1.14],[-1.03,1.02,0],[-1.21,.96,.53],
 ]
 
-function footwork(a:Hero, distance:number, pace:number, gait:number, lean:number, bend:number, lift:number, heading:Vector3){
+type Run={road:Course, count:number, phase:number, duration:number}
+function gait(road:Course,u:number,walk:boolean,id:number):Run{
+  // Stride length is independent of the distance and direction of the run.
+  const length=walk?48:[98,88,77,82,92,86,86,86][id]
+  const count=Math.max(2,Math.ceil(road.length/length))
+  const phase=u*count
+  const duration=Math.min(.5,(walk?21:23)*count/Math.max(1,road.length))
+  return {road,count,phase,duration}
+}
+
+// Lock the supporting sole in world space. During swing interpolate between
+// the previous and next landing, then solve the two-bone leg to the ankle.
+function footwork(a:Hero,run:Run|undefined,lean:number,bend:number,lift:number){
   const turn=-a.root.rotation.y
-  const forward=heading.clone().applyAxisAngle(V(0,1,0),turn)
-  const bob=Math.abs(Math.sin(pace*Math.PI))*gait
-  a.hip.position.set(lean*5,42-bend*11-4*bob+lift,0)
+  const bob=run?Math.abs(Math.sin(run.phase*Math.PI)):0
+  a.hip.position.set(lean*5,42-bend*11-3*bob+lift,0)
   for(const [index,s] of sides.entries()){
     const {boot,thigh,shin,knee}=a.legs[index]
-    // Alternate stance and swing. During stance the boot travels back one
-    // stride relative to the hip so it stays put on the deck.
-    const u=(pace+index)%2
-    const swing=u>=1
-    const stride=(swing?ease(u,1,2)-.5:.5-u)*distance*gait
-    const up=(swing?Math.sin((u-1)*Math.PI)*14:0)*gait
-    boot.position.set(s*17,6+up+lift,s*5)
-    boot.position.addScaledVector(forward,stride)
+    let up=0
+    boot.position.set(s*17,6+lift,s*5)
+    if(run){
+      const {road,count,phase,duration}=run
+      const k=Math.floor((phase-index)/2)*2+index
+      const start=Math.max(0,k),end=Math.min(count,k+2)
+      const u=span(phase,k<0?0:start+duration,k+2>count?count:end-duration)
+      const anchor=road.at(start/count).lerp(road.at(end/count),u)
+      // During the airborne swing pull the heel under the hip. The support
+      // foot stays pinned through both travel and direction changes.
+      const offset=anchor.sub(a.root.position)
+      up=18*Math.sin(Math.PI*u)
+      offset.multiplyScalar(1-.7*up/18)
+      offset.add(V(s*17,0,s*5).applyAxisAngle(V(0,1,0),.34))
+      offset.applyAxisAngle(V(0,1,0),turn)
+      boot.position.set(offset.x,6+up+lift,offset.z)
+    }
     boot.rotation.set(-up*.017,s*.15,0)
     const hip=V(s*12,0,0).add(a.hip.position)
     const ankle=boot.position.clone().add(V(0,6,-2))
@@ -53,90 +76,87 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   const drive=p?ease(t,.18,.5)-ease(t,.57,.98):0
   const through=p?ease(t,.25,.51)-ease(t,.66,.97):0
   const breath=Math.sin(time*.0029+id)*.035
-  const dir=dest.clone().sub(home)
-  dir.y=0
-  const length=dir.length()
-  dir.normalize()
-  let travel=0, gait=0, phase=0, rise=0, bend=load*.64, lean=.04, twist=.34
-  let stride=Math.min(38,length/2)
+  let rise=0, bend=load*.64, lean=.04, twist=.34
+  let run:Run|undefined
   let [upper,lower,angle]=style[id]
   let off=-1.24, second=.64, other=2.1
+  root.position.copy(home)
   if(walk){
     const push=p.title.startsWith('Squall')
-    const long=length>255
-    // A long diagonal crosses several body lengths. Spring off the rear
-    // foot, carry momentum through the gap, then plant the lead boot.
-    if(push||long){
-      const air=span(t,.17,.76)
-      const take=ease(t,.03,.24), land=ease(t,.69,.97)
-      travel=.065*take+.87*air+.065*land
-      rise=(push?75:157)*air*(1-air)
-      bend=.67*hump(t,0,.24)+.9*hump(t,.69,1)
-      gait=hump(t,.06,.96)
-      phase=take+.57*air+.43*land
-      stride=38
-    }else{
-      travel=ease(t,.035,.965)
-      const count=Math.ceil(length/42)
-      stride=length/count
-      phase=travel*count
-      gait=ease(t,0,.13)-ease(t,.87,1)
-      bend=.4*hump(t,.71,.99)
-    }
-    const swing=Math.sin(phase*Math.PI)*gait
-    twist+=(Math.atan2(dir.x,dir.z)-.34)*gait
-    lean=(push?-.44:.26)*gait
+    const road=p.road||new Course([home,dest])
+    const travel=ease(t,.035,.965)
+    run=gait(road,travel,true,id)
+    root.position.copy(road.at(travel))
+    const direction=road.at(travel+.06).sub(road.at(travel-.06))
+    const weight=ease(t,0,.14)-ease(t,.86,1)
+    const swing=Math.sin(run.phase*Math.PI)*weight
+    twist+=(Math.atan2(direction.x,direction.z)-.34)*weight
+    lean=(push?-.44:.26)*weight
+    bend=.4*hump(t,.71,.99)
     upper+=swing*.61
     off+=swing*.67
   }else if(p&&melee){
-    const charge=ease(t,.105,.46)-ease(t,.585,.98)
-    const close=[115,86,94,85,81,91,89,87][id]
-    // A lateral stance keeps the blade's contact legible even for a
-    // cross-deck approach viewed from above.
-    const stop=dest.clone().add(V(-close,0,0))
-    const edge=stop.x < -width/2+85
-    stop.x=Math.max(-width/2+83,stop.x)
-    if(edge)stop.z+=145
-    else stop.z+=32
-    stop.y=0
-    dir.copy(stop).sub(home).normalize()
-    root.position.lerpVectors(home,stop,charge)
-    phase=charge*4
-    rise=12*(hump(t,.115,.45)+hump(t,.61,.955))
-    gait=hump(t,.08,.48)+hump(t,.58,.99)
-    const strike=ease(t,.255,.5)-ease(t,.58,.93)
-    lean=-.43*load+.48*strike
-    twist-=.19*strike
-    if(edge)lean-=.24*strike
-    upper+=2.6*load+1.24*strike
-    lower-=.83*strike
-    angle+=1.96*load-.59*strike-.78*recovery+(edge?.74:.18)*strike
+    const road=p.road||new Course([home,approach(dest,id,width)])
+    const edge=dest.x-road.at(1).x<62
+    const retreat=t>.5
+    const end=id===0?.428:id===2?.391:.415
+    const u=retreat?1-span(t,.59,.97):span(t,.06,end)
+    // Keep speed almost constant along the path. Ease just the launch and
+    // braking portions instead of concentrating travel into the middle.
+    const charge=u-Math.sin(2*Math.PI*u)*.086
+    run=gait(road,charge,false,id)
+    root.position.copy(road.at(charge))
+    const pump=Math.sin(run.phase*Math.PI)
+    const attack=ease(t,.32,.5)-ease(t,.57,.79)
+    const prep=hump(t,.14,.475)
+    const moving=hump(t,.055,end)+hump(t,.59,.98)
+    lean=(retreat?-.19:.26)*moving+.44*attack-.27*prep
+    twist-=.18*attack
+    upper+=.52*pump+.96*attack
+    off-=.49*pump
+    lower-=.54*attack
+    bend=.3*moving+.44*hump(t,.41,.61)
+    angle+=edge?.8*attack:.18*attack
     if(p.op==='return'){
-      upper-=1.1*load
-      angle-=2.7*load
-      twist+=.89*load
-    }else if(id===0&&skill){
-      // Iron wake leads with the shield.
-      twist+=.54*strike
-      off+=2.9*strike
-      second+=1.1*strike
-      other+=1.1*strike
-      upper-=1.08*strike
-      bend+=.62*strike
+      upper-=1.1*prep
+      angle-=2.7*prep
+      twist+=.89*prep
+    }else if(id===0){
+      // Brin winds up over his shoulder. Iron wake plants both feet and
+      // turns the shield into the blow instead of leading with the sword.
+      if(skill){
+        twist+=.56*attack
+        off+=2.9*attack
+        second+=1.1*attack
+        other+=1.1*attack
+        upper-=1.1*attack
+        bend+=.48*attack
+      }else{
+        const cleave=ease(t,.39,.514)-ease(t,.57,.74)
+        upper+=2.6*prep+.25*attack
+        angle+=1.8*prep-.78*cleave-.53*recovery
+        twist+=.68*prep-.36*cleave
+      }
     }else if(id===2){
-      const cross=skill?hump(t,.41,.8):0
-      twist-=1.75*cross
-      off+=2.78*cross
+      const cross=skill?hump(t,.47,.68):0
+      bend+=.43*prep
+      upper+=.62*prep+.5*attack
+      angle-=.58*prep+.32*attack+.95*cross
+      twist+=.72*prep-1.6*cross
+      off+=2.84*cross
       other-=2.7*cross
-      angle-=.95*cross
-      rise+=skill?18*hump(t,.16,.59):0
+      lean+=.24*attack-.37*cross
     }else if(id===4){
-      rise=(skill?42:16)*hump(t,.14,.56)
-      if(skill)twist+=Math.PI*2*ease(t,.12,.52)
-      upper+=.74*strike
-      angle-=.43*strike
-      bend+=.61*hump(t,.45,.74)
+      const hook=ease(t,.38,.5)-ease(t,.55,.69)
+      const vault=hump(t,.25,.465)
+      rise=(skill?29:9)*vault
+      if(skill)twist+=Math.PI*2*ease(t,.21,.485)
+      else twist-=.51*prep
+      upper+=1.2*hook-1.43*prep
+      angle-=1.52*prep+.56*hook
+      bend+=.67*hump(t,.42,.65)
     }
+    if(edge)lean-=.25*attack
   }else if(parry){
     bend=.88*drive
     lean=-.23*drive
@@ -204,17 +224,16 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
       bend=.45*drive
     }
   }
-  if(!melee)root.position.lerpVectors(home,dest,travel)
   root.rotation.y=twist
   if(down){bend=1.6;lean=.74}
   root.position.x-=hit*15
   lean-=hit*.58
   bend+=hit*.75
-  footwork(a,stride,phase,gait,lean,bend,rise,dir)
+  footwork(a,run,lean,bend,rise)
   a.chest.rotation.set(breath,-.13*load,-lean)
   a.head.rotation.set(-.14+breath-hit*.28,.14+load*.25,lean*.41-hit*.18)
   const lag=p?spring((t-.52)*.85,17,5):0
-  a.cape.rotation.set(.24+.67*gait+.48*load+hit*.33+lag*.3,-.32+breath*2,.15*recovery+lag*.22)
+  a.cape.rotation.set(.24+(run?.28*Math.abs(Math.sin(run.phase*Math.PI)):0)+.48*load+hit*.33+lag*.3,-.32+breath*2,.15*recovery+lag*.22)
   a.tail.rotation.set(0,.35+breath*3+drive*.48,-.1+breath*4+load*.71)
   for(const [i,s] of sides.entries()){
     const arm=arms[i], u=i?upper:off, l=i?lower:second
@@ -225,22 +244,31 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   }
 }
 
-export function hover(e:Monster,home:Vector3,target:Vector3,p:Phase|undefined,t:number,time:number,hit:number,down:boolean){
-  const claw=p?.title.includes('Claw'), crash=p?.title.includes('Crush')
-  const flap=Math.sin(time*.005+e.type)
-  const load=p?hump(t,0,.34):0, strike=p?ease(t,.21,.5)-ease(t,.56,.97):0
-  const close=target.clone().add(V(57,17,0))
-  e.root.position.lerpVectors(home,close,(claw||crash)?strike:0)
-  e.root.position.x+=hit*23
-  e.root.position.y+=flap*4+load*(crash?35:13)+hit*8
-  if(down)e.root.position.y-=25
-  e.body.rotation.set(.15+load*.45,-.34+load*.47,-.19*load+.51*hit+.42*strike+(down?1.15:0))
-  e.skull.rotation.set(-.2-.34*load+.17*strike,-.11,flap*.04)
-  e.jaw.rotation.x=.14+load*.88+strike*.45
+// Attacks project from the enemy's own airspace. Each creature has a
+// distinct posture, wing beat, and follow-through. No body crosses the crew.
+export function hover(e:Monster,home:Vector3,p:Phase|undefined,t:number,time:number,hit:number,fall:number){
+  const beetle=e.type===0,rook=e.type===1
+  const flap=Math.sin(time*(beetle?.003:rook?.008:.0045)+e.type)
+  const load=p?hump(t,0,.38):0, strike=p?ease(t,.24,.5)-ease(t,.54,.88):0
+  const claw=p?.title.includes('Claw'),crush=p?.title.includes('Crush')
+  const rake=claw?strike:0, slam=crush?strike:0, gale=p&&!claw&&!crush?strike:0
+  const fold=ease(fall,.04,.68)
+  const spin=beetle?1.58:rook?-1.26:2.5
+  // Coalbacks brace and tuck. Rooks wheel into a bank. Phantoms coil
+  // sideways and unwind like a spring before launching their attack.
+  const brace=beetle?load:0,bank=rook?load:0,coil=!beetle&&!rook?load:0
+  const stagger=hit*(beetle?.86:rook?1.16:1)
+  e.root.position.copy(home)
+  e.root.position.x+=stagger*21-44*rake-9*slam+12*gale+32*coil-21*bank
+  e.root.position.y+=flap*(beetle?2:6)+load*(crush?29:13)+24*bank-23*brace+stagger*7-34*slam-57*fold+13*hump(fall,.59,.9)
+  e.body.rotation.set(.15+load*.41-.5*slam,-.34+load*.47-.67*rake+fold+coil*.88,flap*.04-.74*bank+.41*coil+.48*stagger+.65*rake-.2*slam+spin*fold)
+  e.skull.rotation.set(-.2-.34*load+.22*strike+.53*fold,-.11,flap*.04)
+  e.jaw.rotation.x=.14+load*.88+strike*.45+fold*.61
   for(const [i,s] of sides.entries()){
     const {wing,tip,claw:talon}=e.fins[i]
-    wing.rotation.set(.18,s*(.18+.36*flap+hit*.63),s*(flap*.17+load*.58-strike*.58))
-    tip.rotation.set(0,s*flap*.24,s*(flap*.19+.45*load))
-    talon.rotation.z=s*(.25+load*1.52-strike*(claw?1.5:.76))
+    const beat=flap*(beetle?.07:rook?.51:.23)
+    wing.rotation.set(.18+slam*.82+brace*.85,s*(.18+beat+stagger*.53),s*(beat+.55*load-.86*slam+gale*.89-1.48*fold))
+    tip.rotation.set(0,s*beat,s*(beat+.45*load+fold))
+    talon.rotation.z=s*(.25+load*1.52-rake*(i?1.8:.3)-.73*slam+fold)
   }
 }

@@ -55,6 +55,8 @@ node tests/campaign.cjs
 
 The first command measures actual animation pacing and checks graphics fallback. The next two use a controlled clock for impact order and input guarding. The last plays a four-player fair to its ending using visible controls. Add `--matrix` to that last command for all 20 real-time campaigns. The archived `Skywake-4.1.html` supplies the reference rules. Keep it unchanged.
 
+Run `node tests/review.cjs` to replay the two review saves through their documented checkpoints in all three graphics modes. Use `node tests/shortcuts.cjs` for compact input and `node tests/dialog-pacing.cjs` for real-time WebKit dialog timing. Keep recording and other browser loads off while measuring.
+
 Read [the verification notes](docs/verification.md) for the exact replay and measurement definitions.
 
 

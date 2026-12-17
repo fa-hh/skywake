@@ -29,7 +29,7 @@ async function probe(type,width,height){
       bars[k]=parseFloat(panel.querySelector('.bar>div').style.width)
       labels[k]=[...document.querySelectorAll(`[data-hp="${k}"]`)].map(e=>parseInt(e.textContent))
      }
-     return {hp,bars,labels,fx:[...document.querySelectorAll('[data-impact] text[data-damage]')].map(e=>Number(e.dataset.damage)),phase:document.querySelector('.callout')?.textContent,
+     return {hp,bars,labels,fx:[...document.querySelectorAll('[data-impact] text[data-damage]')].map(e=>Number(e.dataset.damage)),duration:Number(document.querySelector('.callout')?.dataset.duration),phase:document.querySelector('.callout')?.textContent,
      time:performance.now(),displaced:Fleet.stats().recoil.map(v=>Math.abs(v)>.001)}
     }
     const pre=get()
@@ -59,7 +59,8 @@ async function probe(type,width,height){
     const affected=foe?o.struck.map(([i,d])=>['hero'+i,d]):!['walk','guard'].includes(o.op)?[['foe'+o.i,o.dmg],...(o.chain||[]).map(i=>['foe'+i,o.arcDamage??5])]:[]
     const hit=frames.findIndex(f=>f.fx.length)
     if(!o.ok||!affected.length){assert.equal(hit,-1);if(!o.ok)assert.deepEqual(before.hp,frames.at(-1).hp);continue}
-    const duration=['skill','element'].includes(o.op)?1040:720
+    const duration=frames[0].duration
+    assert.ok(duration>=720 && duration<=1920)
     assert(hit>0,title)
     const time=frames[hit].time-frames[0].time
     assert(time>=duration*.5&&time<duration*.5+17,`${time} vs ${duration*.5}`)

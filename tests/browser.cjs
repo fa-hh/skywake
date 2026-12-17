@@ -32,10 +32,11 @@ async function open(browser,width,height,opts={}) {
     else await button.click()
     await p.waitForFunction(()=>!busy)
   }
-  async function load(){
+  async function load(name='rocket-garden'){
+    const fixture=fs.readFileSync(path.join(__dirname,'fixtures',name+'.json'))
     await press('saves')
     await press('import')
-    await p.locator('#import').setInputFiles({name:'Rocket-Garden.json',mimeType:'application/json',buffer:fixture})
+    await p.locator('#import').setInputFiles({name:name+'.json',mimeType:'application/json',buffer:fixture})
     await press('restore')
     assert.equal(await p.evaluate(()=>pack(g)),fixture.toString())
   }

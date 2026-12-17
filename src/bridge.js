@@ -62,7 +62,7 @@ function berthControls(s,plan){
 function walkFrame(r,o,t){
  const [x,y]=r.plan.seats[o.from],[u,b]=r.plan.seats[o.to],a=r.actors[o.n],k=r.scale
  const p=between(t,.1,.91),v=p*p*(3-2*p),h=wave(t,.08,.91),sway=Math.sin(p*Math.PI*4)
- const left=u<x?-1:1,ax=x+(u-x)*v+left*h*8,ay=y+(b-y)*v-h*29-Math.abs(sway)*8
+ const [dx,dy]=o.road.delta(v),left=u<x?-1:1,ax=x+dx,ay=y+dy-Math.abs(sway)*8
  a.node.setAttribute('transform',unitTransform(ax-unitInset[a.id],ay,k))
  pose(a.parts,a.id,{lean:4+14*left*h,head:-9*left*h,knee:9*wave(t,0,.24)+9*wave(t,.76,1),step:sway*27,arm:46+sway*34,off:115-sway*46,flow:24*h})
  for(let i of [-1,1]){
@@ -71,8 +71,10 @@ function walkFrame(r,o,t){
   a.parts['boot'+i].setAttribute('transform',tr(0,26,i*25+knee*46))
  }
  const c=jewels[a.id]
- r.fx.innerHTML=P(`M${x} ${y}Q${(x+u)/2} ${(y+b)/2-56} ${u} ${b}`,'none',c,4,`stroke-dasharray="7 9" opacity="${h}"`)+
-  seq(5,i=>group(x+(u-x)*i/4,y+(b-y)*i/4,13*wave(t,.18*i,.18*i+.28),E(0,0,1.3,.44,c)))+
+ r.fx.innerHTML=seq(9,i=>{
+  const [dx,dy]=o.road.delta(i/8)
+  return group(x+dx,y+dy,10*wave(t,.09*i,.09*i+.28),E(0,0,1.3,.44,c))
+ })+
   group(u,b,wave(t,.64,1),`<ellipse rx="68" ry="25" fill="none" stroke="${c}" stroke-width="5"/>`)
  if(t===1){r.positions[o.n]=r.plan.seats[o.to];a.node.setAttribute('transform',unitTransform(u-unitInset[a.id],b,k))}
 }
@@ -212,6 +214,23 @@ function actionOrders(s){
  <small>Gear skips the next round. Riposte returns one damaging foe hit this round. Block cancels it. Repeated blocks weaken 9 → 4 → 0, then cost HP. Hit to reset.</small>
  </div></section>`
 }
+// Small-screen shortcuts dispatch the existing desk commands. Keep a single
+// source for eligibility, targeting, rolls and all save-affecting actions.
+function deckShortcuts(s){
+ const f=s.battle,h=hero(s),gear=affinity(h)
+ const key=(op,name,hint,extra='',off=false)=>btn('quick',name+'<small>'+hint+'</small>',extra,
+   'data-order="'+op+'" '+(off?'disabled':''))
+ const hit=op=>deckPreview(s,op).dmg+' dmg'
+ const block=deckPreview(s,'guard')
+ const row=s.waiting?btn('quick','End turn '+ico('arrow',17),'gold','data-order="endTurn"'):
+   (s.used||f.side?'':key('chooseStep','Step','Move','sideKey')+
+    key('aim','Aim',sideOptions(s).find(v=>v.op==='aim').chance+'%','sideKey'))+
+   key('strike','Strike',hit('strike'),'gold')+
+   key('guard','Block',block.strain?'−'+block.strain+' HP':'Stop '+block.ward)+
+   key('skill','Class','2 Focus','',h.focus<2)+
+   (gear==null?'':key(gear===1?'anchor':'element','Gear',f.cooled[s.turn]>=f.round?'Wait':hit('element'),'',f.cooled[s.turn]>=f.round))
+ return '<div class="deckKeys" role="group" aria-label="Battle shortcuts">'+row+'</div>'
+}
 function bridgePanel(s){
  const f=s.battle
  const titles=fair(s)?`Floor ${s.floor+1} · ${floorOf(s).title}`:s.pos===gate?'Final battle':sites.includes(s.pos)?'Beacon guardians':'Deck ambush'
@@ -222,6 +241,7 @@ function bridgePanel(s){
  <div class="capline">${label('flag',titles)}<span data-style="${paceName(s)}">Turn ${s.number} · ${paceName(s)}</span></div>
  ${battlefield(s)}<div class="foelist">${targets}</div>
  ${s.waiting?'':`<div class="odds" aria-live="polite"><b>${letters[f.target]} · ${current(s).name}</b><span>Strike ${deckPreview(s,'strike').chance}% · Class ${deckPreview(s,'skill').chance}%${affinity(hero(s))!=null?' · Gear '+deckPreview(s,'element').chance+'%':''}</span></div>`}
+ ${deckShortcuts(s)}
  <div class="predictions">${intentRows(s)}</div>
  ${rolls(s)}</section>${actionOrders(s)}</div></div>`
 }
