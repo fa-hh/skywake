@@ -18,7 +18,7 @@ npm test
 git diff --check
 ```
 
-Open `Skywake-5.html` directly in a browser to play your changes. Send a pull request with the relevant source, tests and regenerated HTML. Explain how to try it, what you checked and any known limits. Include a small and a large viewport capture for layout changes.
+Open `Skywake-6.html` directly in a browser to play your changes. Send a pull request with the relevant source, tests and regenerated HTML. Explain how to try it, what you checked and any known limits. Include a small and a large viewport capture for layout changes.
 
 ## Where things live
 
@@ -30,6 +30,8 @@ Open `Skywake-5.html` directly in a browser to play your changes. Send a pull re
 | `engine.js` | Stories, world map, original rules, action log and save replay |
 | `tactics.js`, `initiative.js` | Night fair, equipment, Focus, shared queue, stations, weapons and research |
 | `fair-combat.js`, `fair-rooms.js` | Combat revision, Plate, pair hints and receipts, fair choices, stock, artifacts and separate room randomness |
+| `voyage-six.js` | Encounter selector, lane offers, intent snapshots, boss defenses and setup actions |
+| `deck/tempest.ts`, `menagerie.js` | Jointed 3D and Illustrated enemies, bestiary, interrupt and support effects |
 | `classes.js` | Class profiles, loadout ratings, conditional attack bonuses and support effects |
 | `sky.js`, `cast.js`, `board.js` | SVG primitives, scenery, portraits, icons and hex chart |
 | `formation.js`, `deck/path.ts` | Shared positions, target centers and routes around the other combatants |
@@ -53,10 +55,13 @@ Saves record the starting configuration, seed, ordered actions and version marke
 | 5–6 | Classic deck and ratings. Format 6 records the first Step into Hold. |
 | 7 | First Hold index (−1 if unused) and class revision 1. Prior Aim, enemy and landing rules. |
 | 9 | Class revision 1 at `data[7]`. Combat and rooms have independent selectors at `data[8]` and `data[9]`. |
+| 10 | Format 9 fields plus the encounter revision at `data[10]`. New games use `voyageSix`. Keep `expedition` available for historical replays. |
 
 The reader rejects format 8. Format 9 uses `[1,0]` for stories and earlier combat-only fairs and `[1,1]` for new fairs. Never infer rooms from the mode alone. Unpack sets the rules **before** replaying commands. A trap roll and the stall stock use separate seed and floor streams, leaving battle draws intact. Persist a purchase, charge use or pending choice through the command log. Reject impossible selector combinations even on a valid checksum.
 
 A direct trade records one `transfer` with `slot * 16 + source * 4 + destination`. It changes neither the voyage rules nor the pending drop. Readers predating trades cannot replay that command, even in an older format. Run `node tests/previous.cjs` in a full Git checkout to compare continuations against `9c39ac69398e`, `3309ec2c0d28` and pre-integration trades against `b826358c0b51`.
+
+Compare format 9 to `e8802fb556dc` through an ending. Regenerate the seven format 10 fixtures with `node tests/voyage-six-fixtures.cjs tests/fixtures`. Check [the playtest steps](docs/playtest.md) before changing any thresholds.
 
 Use `ratings` for pre-combat values and `deckPreview` for an actual target. The accuracy cap belongs after target and situational modifiers.
 

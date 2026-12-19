@@ -1,6 +1,22 @@
-# Skywake 5 · Replay and measurements
+# Skywake 6 · Replay and measurements
 
-The offline file `Skywake-5.html` is 954,814 bytes. SHA-256 `13c4fa45a7258aa5e8bfe8041f1c2f2a9aad7c31ee1b25ddbf9988ecfb33affc`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+The offline file `Skywake-6.html` is 998,352 bytes. SHA-256 `648974c1bde2bb47e9d8898997ffbab4ebf952dac34840295ff855b61377514f`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+
+## The seven encounter saves
+
+Use **End turn** after each primary. For a live comparison, repeat with **Battle graphics → Illustrated**. On a phone, use **Actions ↓** for talents and Disrupt.
+
+| Import | Try this | Check |
+| --- | --- | --- |
+| [Constrict](../tests/fixtures/coilwyrm-constrict.json) | Brin uses Iron wake, Orris blocks. Reimport and use Disrupt instead. | Iron wake misses and B still attacks. Disrupt spends one Focus, shows a crossed ring and cancels B without a roll. |
+| [Cover](../tests/fixtures/riveter-cover.json) | Pip uses Strip rivets then Strike. Block as Brin. | Cover clears. Rivet shot misses, then Keel sweep pushes. |
+| [Decoy](../tests/fixtures/lurewing-decoy.json) | Yva uses Ground link then Arc chain. | Both foes link, decoys clear and the weapon move is unavailable this turn. |
+| [Wreck lane](../tests/fixtures/room-route-choice.json) | Choose Wreck, reload and enter. | The published lineup is Lurewing, Riveter and Coilwyrm. |
+| [Static wake](../tests/fixtures/stormheart-staticWake.json) | Strike as Tao then Brin. Pause before ending Brin’s turn. | At 29/47 the shell turns violet and evasion changes. Static wake still targets both Rigging berths. Block as Orris to watch cover and decoy resolve. |
+| [Double surge](../tests/fixtures/stormheart-doubleSurge.json) | Strike as Orris then Block as Tao. | At 9/44 the core turns orange. Double surge still targets Helm and Rigging. |
+| [Heartbreak](../tests/fixtures/stormheart-heartbreak.json) | Block twice. | The forecast and the attack both cover all eight berths. |
+
+For a quick check of all eight class skills, import [Iron wake](../tests/fixtures/iron-wake.json) and [Encore](../tests/fixtures/encore.json). Choose Class and End turn four times in each. Both saves use format 9.
 
 ## Predict a full round at Rocket Garden
 

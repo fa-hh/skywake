@@ -1,4 +1,4 @@
-# Skywake 5 · Choosing a crew
+# Skywake 6 · Choosing a crew
 
 Start a **New voyage** or **Night fair** and choose **Compare all** at recruitment. Each cell under Strike or Class shows direct damage and base hit chance. The two Guard numbers are damage stopped per enemy hit and per trap hit. They apply before any equipment, position or temporary ward.
 
@@ -13,11 +13,26 @@ Start a **New voyage** or **Night fair** and choose **Compare all** at recruitme
 | Tao · Tracker | 28 | 6 · 96% | 11 · 89% | 0 / 1 | **First blood** adds 2 to Strike against a full-health foe. Tao makes a reliable opener but loses the bonus after the first wound. |
 | Una · Bard | 32 | 5 · 89% | 8 · 86% | 1 / 0 | **Chorus** gives the crew 2 protection against the next foe this round on a Strike hit. It keeps stronger wards and expires at round end. |
 
+## Talents
+
+In a new voyage these moves compete with Step, Aim and the other secondaries. A class skill is still a primary. On a phone choose **Actions ↓** to read the cost before committing.
+
+| Hero | Talent | Why use it | Cost or limit |
+| --- | --- | --- | --- |
+| Brin | Shelter | Add 4 crew ward against the next damaging foe | −2 primary damage |
+| Orris | Foretell | Another hero gains 12 points to hit this foe, useful before Lunge | Expires after next round |
+| Nix | Lunge | Move to a free berth and add 4 primary damage | −8 points to hit, no Step traits |
+| Pip | Strip rivets | Clear cover and prime a +3 Flux hit | 1 Focus |
+| Kit | Cut the line | Interrupt a special without spending the primary | −3 primary damage |
+| Yva | Ground link | Link two enemies for Stormwire and clear their decoys | No weapon move this turn |
+| Tao | Pin the quarry | Add 4 to a teammate’s next hit after existing Quarry | 1 Focus, expires after next round |
+| Una | Hold a note | Transfer 1 Focus to a teammate below the cap | Una gives up 1 Focus |
+
 ## From a rating to a roll
 
 A weapon move uses the hero’s Strike accuracy plus 2 points for Frost, minus 2 for Storm or unchanged for Ember. Equipment adds its hit bonus to each primary attack. Gear ratings can exceed 100 before combat adjustments.
 
-Coalback subtracts 0 points, Cloud rook 6 and Reef phantom 3. Bosses subtract another 4. A successful Aim in a new voyage adds 10 points against the selected foe and links it. Format-7 voyages still use +20 hit and +2 damage. Rigging adds 10 points and Nix can earn 12 from Footwork. The game caps the result at 100 after those adjustments. The roll succeeds at or below the percentage on the action. Aim, Riposte and Snip have independent odds.
+Coilwyrm subtracts 0 points, Riveter 1, Lurewing 5 and Stormheart 3. Surging costs another 5 points until linked. On earlier voyages Coalback subtracts 0 points, Cloud rook 6 and Reef phantom 3. Bosses subtract another 4. A successful Aim in a new voyage adds 10 points against the selected foe and links it. Format-7 voyages still use +20 hit and +2 damage. Rigging adds 10 points and Nix can earn 12 from Footwork. The game caps the result at 100 after those adjustments. The roll succeeds at or below the percentage on the action. Aim, Riposte and Snip have independent odds.
 
 Open **Crew gear** with the diamond. Base includes the selected weapon type and unconditional class effects. Boost includes items and crew upgrades. The live target panel includes position, target, setup and research conditions. Worn armor reduces both enemy and trap damage. Block fatigue bypasses protection.
 

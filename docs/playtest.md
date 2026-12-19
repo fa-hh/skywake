@@ -1,5 +1,23 @@
 # A repeatable Skywake playtest
 
+## Check the live encounters
+
+Start from the [seven replays](verification.md). The first command checks presentation with ordinary imports. The second records the same commands and the two cast saves. Both use a live browser clock. Capture overhead affects pacing. Treat the controlled frame tests separately.
+
+```sh
+SIX=1 MEDIA=out/stills node tests/highlights.cjs
+SIX=1 CAST=1 RECORD=1 MEDIA=out/video node tests/highlights.cjs
+node tests/voyage-six-browser.cjs
+node tests/talents.cjs
+node tests/phase-reload.cjs
+node tests/voyage-six-matrix.cjs out/results.csv 256
+node tests/campaign.cjs '{"width":320,"height":568,"config":[0,3,1,13,4,5,6,7],"pace":1,"quality":"lit","browser":"chromium","motion":"reduced","six":true,"route":1}'
+```
+
+Record the selected berth IDs and current defense before and after each threshold. The combat payload owns the scheduled area. Recomputing it from the new color at impact changes a forecast the player acted on. In reduced motion, check the updated card, Intel, log and save instead of waiting for a visual cue.
+
+The matrix uses six crews, two lanes and three policies on each seed. Its basic and counter policies both reached the win ceiling. Compare primaries spent, HP and interrupts before drawing conclusions about a counter. These are scripted strategies with different draw sequences once inputs diverge.
+
 ## Choose a question
 
 Write down the change, how a player would notice it and what must stay identical. For example, can someone predict which heroes Crosswind will push, protect one and explain the result? Pin the base and candidate by commit and HTML SHA-256. Use the same input sequence, crew, seed, browser, viewport and graphics setting for both. Compare a new rule to its expected outcome on the candidate. Only compare builds on saves both readers support.
@@ -16,7 +34,7 @@ npm ci
 npx playwright install chromium webkit
 npm run build
 npm run check
-git diff --exit-code -- Skywake-5.html
+git diff --exit-code -- Skywake-6.html
 npm test
 node tests/previous.cjs
 node tests/fair-rooms.cjs
