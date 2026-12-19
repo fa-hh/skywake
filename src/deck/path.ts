@@ -110,6 +110,13 @@ export function course(l:Layout,positions:Pair[],p:Phase,id:number){
   const target=deckPoint(l.spots[p.i],l).add(V(0,69,69/Math.tan(tilt)))
   const aim=metric(p.op==='walk'?deckPoint(l.seats[p.to!],l):approach(target,id,l.w))
   if(p.op==='skill'&&id===0)aim.x+=14
+  // A low guard shortens the projected reach of the shield or blade.
+  // Choose the final plant before routing so both feet follow the longer run.
+  if(p.op==='skill'||p.op==='strike'){
+    if(p.form===2&&id===0)aim.x+=14
+    if(p.form===1&&id===2)aim.x+=12
+    if(p.form===2&&id===4)aim.x+=12
+  }
   const obstacles=positions.filter((_,i)=>i!==p.n).map(v=>metric(deckPoint(v,l)))
   l.spots.forEach((v,i)=>{
     if(i!==p.i&&l.enemies[i].alive)obstacles.push(metric(deckPoint(v,l)).add(V(0,0,65)))

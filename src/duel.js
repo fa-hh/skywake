@@ -114,3 +114,17 @@ function flourish(id,q,t,skill,landed){
   q.head+=11*pluck
  }
 }
+
+// Convert the shared pose (radians, positive Y up) to SVG joint angles.
+function articulate(id,form,q,t){
+ const a=Fleet.phrase(id,t,form),deg=180/Math.PI
+ q.lean+=a.lean*deg
+ q.knee+=a.knee*16
+ q.y-=a.lift
+ q.arm-=a.arm*deg*.82
+ q.elbow-=a.elbow*deg+a.grip*.85
+ q.wrist-=a.hand*deg+a.grip*1.25
+ q.off+=a.off*deg*.71
+ q.flow+=a.yaw*22
+ q.head-=a.lean*26
+}

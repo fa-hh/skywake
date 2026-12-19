@@ -127,9 +127,11 @@ function elementFrame(r,o,t){
  const bolt=(x1,y1,x2,y2)=>P(`M${x1} ${y1}L${(x1+x2)/2+17} ${(y1+y2)/2-24}l-27 50L${x2} ${y2}`,'none',c,7,`opacity="${pulse}"`)
  let art=''
  if(o.op==='element'){
-  pose(parts,id,{y:-18*strike,lean:-22*warm+17*strike,knee:14*warm,arm:54-108*warm-68*strike,elbow:-18-64*warm,wrist:-48-35*warm+40*strike,off:113+62*strike,flow:21*strike})
+  const q={y:-18*strike,lean:-22*warm+17*strike,knee:14*warm,arm:54-108*warm-68*strike,elbow:-18-64*warm,wrist:-48-35*warm+40*strike,off:113+62*strike,flow:21*strike,head:0}
+  if(o.form)articulate(id,o.form,q,t)
+  pose(parts,id,q)
   art=runes(x+72,y-88,.54*strike,c,t*360)
-  const xx=x+72+(X-x-72)*u,yy=y-88+(Y-y+88)*u-28*Math.sin(Math.PI*u)
+  const xx=x+72+(X-x-72)*u,yy=y-88+(Y-y+88)*u-(28+Fleet.loft(id,o.form))*4*u*(1-u)
   art+=group(xx,yy,pulse,seq(9,i=>C(-i*8,i%2?7:-7,15-i*1.35,c+'9a'))+compass(31,c)+C(0,0,10,iceD))
   if(z===2)art+=bolt(x+65,y-75,xx,yy)
  }

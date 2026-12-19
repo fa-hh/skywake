@@ -2,6 +2,7 @@ import { Quaternion, type Vector3 } from 'three'
 import { approach, Course } from './path'
 import { V, link, hump, ease, span, sides, type Phase } from './shop'
 import type { Hero } from './crew'
+import { phrase, windup } from './phrasing'
 import type { Monster } from './foes'
 
 // Closed-form impulse response of a damped spring, sampled in seconds. A slow
@@ -297,6 +298,15 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   twist+=mass*(.22*transfer-.16*land+.11*trail)
   angle-=mass*(.27*brake+.23*trail)
   if(skill&&melee&&id!==0)twist*=1-.88*(ease(t,.41,.49)-ease(t,.52,.65))
+  const accent=phrase(id,t,p?.form)
+  lean+=accent.lean
+  bend+=accent.knee
+  twist+=accent.yaw
+  rise+=accent.lift
+  upper+=accent.arm
+  lower+=accent.elbow
+  angle+=accent.hand
+  off+=accent.off
   root.rotation.y=twist
   if(down){bend=1.6;lean=.74}
   root.position.x-=hit*15
@@ -316,7 +326,7 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
     arm.tool.rotation.y=i?(id===6?-.24:0)*carry:id===0&&skill?-drive*1.41:0
     arm.tool.rotation.z=(i?angle:other)-s*(u+l)
   }
-  handle(a,p,dest,t)
+  handle(a,p,dest,t,accent.grip)
 }
 
 // Bend toward a hand target in chest space. The upper and lower arms keep
@@ -339,7 +349,7 @@ function grip(a:Hero,i:number,goal:Vector3,mix:number,axis?:Vector3){
   }
 }
 
-function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number){
+function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number,shift:number){
  const attack=p?.op==='strike'||p?.op==='skill'
  const skill=p?.op==='skill'
  const cast=attack?ease(t,.02,.18)-ease(t,.43,.85):0
@@ -355,7 +365,7 @@ function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number){
    const x=-20-39*pull+6*springBack
    const nock=V(x,0,0)
    if(cast){
-    grip(a,1,V(55,35+5*springBack,23),cast,V(1,.03+.09*springBack,.18))
+    grip(a,1,V(55,35+5*springBack+shift,23),cast,V(1,.03+.09*springBack+shift*.021,.18))
     grip(a,0,local(nock),cast*(1-ease(t,.205,.28)))
    }
    for(const [j,s] of sides.entries())link(bow.cords[j],nock,V(1,s*45,0),1.25)
@@ -369,24 +379,24 @@ function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number){
  if(id===7)moving.rotation.z=.064*pick
  if(!attack)return
  if(id===3){
-   grip(a,1,V(48-9*springBack,30+7*springBack,24),cast,V(1,(skill?.34:.07)+.35*springBack,.2))
-   grip(a,0,V(11,17,26),cast)
+   grip(a,1,V(48-9*springBack,30+7*springBack+shift,24),cast,V(1,(skill?.34:.07)+.35*springBack+shift*.021,.2))
+   grip(a,0,V(11,17+shift*.73,26),cast)
  }else if(id===7){
-   grip(a,1,V(27,21,30),cast,V(1,.63,.1))
-   grip(a,0,local(V(-11,9*pick,15)),cast)
+   grip(a,1,V(27,21+shift*.61,30),cast,V(1,.63+shift*.037,.1))
+   grip(a,0,local(V(-11,9*pick*(p.form===2?-1:1),15)),cast)
  }else if(id===1||id===5){
    const wand=id===1
-   const tip=V(1,(wand?1.65:1.04)-release*(wand?1.03:.91),.22)
-   grip(a,1,V(46,27+(wand?12:21)*cast-9*release,19),cast,tip)
-   grip(a,0,V(6,wand?25:47,31),cast,V(1,.27,.15))
+   const tip=V(1,shift*.061+(wand?1.65:1.04)-release*(wand?1.03:.91),.22)
+   grip(a,1,V(46,27+shift+(wand?12:21)*cast-9*release,19),cast,tip)
+   grip(a,0,V(6,(wand?25:47)-shift,31),cast,V(1,.27,.15))
  }else if(id===0||id===2||id===4){
    const strike=ease(t,id===0?.369:.389,.492)-ease(t,.525,.668)
    const miss=p.ok?0:30
-   const aim=chest.worldToLocal(dest.clone().add(V(0,miss,9)))
-   const point=V(id===0?57:60,25+(id===4?8:0),16)
+   const aim=chest.worldToLocal(dest.clone().add(V(0,miss+shift,9)))
+   const point=V(id===0?57:60,25+(id===4?8:0)+shift*.55,16)
    const angle=aim.clone().sub(point)
    if(id===0&&skill){
-    grip(a,0,V(21,27,19),strike,V(0,.1,-1))
+    grip(a,0,V(21,27+shift*.6,19),strike,V(0,.1+shift*.013,-1))
    }else{
     grip(a,1,point,strike,angle)
     if(id===2&&skill){
@@ -422,6 +432,10 @@ export function hover(e:Monster,home:Vector3,p:Phase|undefined,t:number,time:num
   if(rook)e.root.position.x-=bank*9
   if(e.type===2)e.root.position.y+=9+6*flap+coil*7
   e.body.rotation.set(.15+load*.41-.5*slam,-.34+load*.47-.67*rake+fold+coil*.88,flap*.04-.74*bank+.41*coil+.48*stagger+.65*rake-.2*slam+spin*fold)
+  const {turn,wind,strike:follow}=windup(p?.form,t)
+  e.body.rotation.y+=turn*(beetle?.65:.42)
+  e.body.rotation.z+=turn*(rook?.58:.35)
+  e.root.position.y+=(wind-follow)*(beetle?7:22)
   e.skull.rotation.set(-.2-.34*load+.22*strike+.53*fold,-.11,flap*.04)
   e.jaw.rotation.x=.14+load*.88+strike*.45+fold*.61
   for(const [i,s] of sides.entries()){
@@ -440,6 +454,7 @@ export function hover(e:Monster,home:Vector3,p:Phase|undefined,t:number,time:num
       wing.rotation.z+=s*(.22+coil*.64)
       wing.rotation.y+=s*(.28+coil*.8)
     }
+    wing.rotation.z+=turn*.6
     tip.rotation.set(0,s*beat,s*(beat+.45*load+fold))
     talon.rotation.z=s*(.25+load*1.52-rake*(i?1.8:.3)-.73*slam+fold)
   }

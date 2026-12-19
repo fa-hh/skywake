@@ -102,7 +102,7 @@ function paintPhase(r,o,t){
  let art=''
  if(o.op==='foe'||o.op==='trap'){
   const trap=o.op==='trap',red=trap?'#ff8e72':'#ffb341'
-  if(!trap&&r.monsters[o.i].dataset.design)animatePaper(r.monsters[o.i],r.clock||0,t)
+  if(!trap&&r.monsters[o.i].dataset.design)animatePaper(r.monsters[o.i],r.clock||0,t,o.form)
   else if(!trap){
     const scale=r.plan?.scale||1
     const slam=o.title.includes('Crush'),claw=o.title.includes('Claw')
@@ -110,7 +110,7 @@ function paintPhase(r,o,t){
     const bank=type===1?-31:type===2?24:0
     const brace=wave(t,0,.42)
     const shape=type===0?[1+.16*brace,1-.28*brace]:type===1?[1+.12*brace,1]:[1-.43*brace,1+.12*brace]
-    r.monsters[o.i].setAttribute('transform',tr((strike*(claw?-54:12)+[13,-24,34][type]*brace)/scale,((slam?39:-8)*strike+[20,-32,-21][type]*brace)/scale,bank*brace+leap*(claw?-29:slam?12:19))+' scale('+shape.join(' ')+')')
+    r.monsters[o.i].setAttribute('transform',tr((strike*(claw?-54:12)+[13,-24,34][type]*brace)/scale,((slam?39:-8)*strike+[20,-32,-21][type]*brace)/scale,bank*brace+leap*(claw?-29:slam?12:19)-Fleet.windup(o.form,t).turn*32)+' scale('+shape.join(' ')+')')
   }
   if(!o.ok){
    const dodge=smoothStep(t,.28,.49)-smoothStep(t,.57,.84)
@@ -125,7 +125,7 @@ function paintPhase(r,o,t){
       runes(u,b-56,.78*leap,red,t*160)
    }else if(o.title.includes('Crush'))art+=group(u,b-145+120*v,leap,E(0,0,81,24,'none',red,9))
    else if(/Squall|Crosswind/.test(o.title))art+=seq(3,j=>group(u,b-45-j*29,leap,E(0,0,82-j*9,22,'none',red,4)))
-   else art+=arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
+   else if(!o.enemyId)art+=arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
    if(!d)art+=ward(u+50,b-79,.92*leap,jewels[j])
    art+=flash(u,b-56,red,burst,d)
   }
@@ -146,16 +146,19 @@ function paintPhase(r,o,t){
     art=ward(x+q.x*r.scale+91,a+q.y*r.scale,1.21*leap,c)
    }else{
     q.wrist+=id===4?96*strike:0;q.off-=cut*180;q.lean-=cut*27
-    art=arc(X-41,Y-(o.ok?0:63),-102+171*v,wave(t,.29,.69),c)
+    const rising=o.form===2
+    art=arc(X-41,Y-(o.ok?0:63),rising?112-205*v:o.form===1?-162+206*v:-102+171*v,wave(t,.29,.69),c,rising?-1:1)
     if(cut)art+=arc(X-20,Y,90-156*between(t,.47,.77),1.2*cut,c,-1)
     if(id===4&&skill)art+=runes(X,Y,hit,c,t*650)
    }
   }else{
-   const toss=wave(t,.22,.61),u=x+82+(X+(o.ok?0:68)-x-82)*v,b=a+(Y-(o.ok?0:42)-a)*v
+   const toss=wave(t,.22,.61),u=x+82+(X+(o.ok?0:68)-x-82)*v
+   const loft=Fleet.loft(id,o.form)
+   const b=a+(Y-(o.ok?0:42)-a)*v-4*loft*v*(1-v)
    if(id===1||id===5){
     q.y=-leap*(id===1?38:61);q.wrist=-78-31*load+82*strike
     art=runes(x+110,a+q.y,.61*leap,c,270*t)
-    if(skill&&id===1)art+=seq(5,j=>group(X-75+j*37,-82+v*(Y+82),toss,P('M-3 -5L-28 -138L13 -5Z',c)+compass(28,iceD)))+seq(positions.length,i=>group(positions[i][0],positions[i][1]-120-hit*30,hit,P('M-5 -18H5V-5H18V5H5V18H-5V5H-18V-5H-5Z','#baffb5')))
+    if(skill&&id===1)art+=seq(5,j=>group(X+(o.ok?0:105)-75+j*37-(o.form===1?155:0)*(1-v),Y+(1-v)*(o.form===2?136:-82-Y),toss,P('M-3 -5L-28 -138L13 -5Z',c)+compass(28,iceD)))+seq(o.ok?positions.length:0,i=>group(positions[i][0],positions[i][1]-120-hit*30,hit,P('M-5 -18H5V-5H18V5H5V18H-5V5H-18V-5H-5Z','#baffb5')))
     else art+=group(u,b,toss,compass(44,c)+C(0,0,13,iceD))
     if(id===5){
      const lightning=(u,b,d,h)=>P(`M${u} ${b}L${(u+d)/2-15} ${(b+h)/2+18}l32 -26L${d} ${h}`,'none',iceD,5,`opacity="${wave(t,.3,.76)}"`)
@@ -165,16 +168,21 @@ function paintPhase(r,o,t){
    }else if(id===7){
     Object.assign(q,{arm:54-43*leap,wrist:-54+58*strike,off:113-99*leap,lean:5+19*leap})
     art=seq(6,i=>group(u-i*35,b+Math.sin(7*t+i)*33,toss,C(0,0,9,i%2?iceD:c)+P('M7 0V-31L19 -21','none',c,5)))
-    if(skill)art+=positions.map(([m,l])=>runes(m,l-72,.69*hit,c,t*170)).join('')
+    if(skill&&o.ok)art+=positions.map(([m,l])=>runes(m,l-72,.69*hit,c,t*170)).join('')
    }else{
     const kick=wave(t,.25,.49)
     Object.assign(q,{x:-33*kick,lean:3-26*kick,arm:53-55*leap,elbow:-20+18*leap-19*kick,wrist:-14+13*leap-37*kick,off:id===6?116-112*load:113+leap*40})
-    if(id===3&&skill)art=group(u,b-78*Math.sin(v*Math.PI),toss,C(0,0,23,inkD,brass,4)+runes(0,0,.37,c,540*t))+runes(X,Y,hit,c,t*270)
-    else art=group(u,b,toss,P('M-155 0L0 -6L31 0L0 6Z',c)+C(0,0,9,iceD))
-    if(id===6&&skill)art+=runes(X,Y,leap,c,180*t)
+    if(id===3&&skill)art=group(u,b-78*Math.sin(v*Math.PI),toss,C(0,0,23,inkD,brass,4)+runes(0,0,.37,c,540*t))+(o.ok?runes(X,Y,hit,c,t*270):'')
+    else{
+     const slope=Math.atan2(Y-a-(id===6?13:0)*4*(1-2*v)-4*loft*(1-2*v),X-x-82)
+     art=group(u,b-(id===6?52*v*(1-v):0),toss,
+      '<g transform="rotate('+slope*180/Math.PI+')">'+P('M-119 0L0 -6L18 0L0 6Z',c)+C(0,0,9,iceD)+'</g>')
+    }
+    if(id===6&&skill&&o.ok)art+=runes(X,Y,leap,c,180*t)
    }
   }
   if(o.op==='strike'||skill)flourish(id,q,t,skill,o.ok)
+  if(o.form)articulate(id,o.form,q,t)
   const relax=smoothStep(t,.77,1)
   const rest={lean:3,head:0,knee:0,flow:0,arm:53,elbow:-20,wrist:restGrip[id],off:116,step:0}
   for(const key in rest)q[key]+=(rest[key]-q[key])*relax
@@ -291,6 +299,7 @@ function animateCompany(phases,done){
    cueArea(r,o)
    banner.dataset.phase=step
    banner.dataset.duration=o.ms
+   banner.dataset.form=o.form||0
    banner.dataset.op=o.op
    banner.textContent=o.op==='interrupt'?'Interrupt · '+letters[o.i]+' '+o.title:o.title
   }
@@ -299,7 +308,9 @@ function animateCompany(phases,done){
   elapsed+=Math.max(0,Math.min(t-previous,80))
   previous=t
   const held=Math.min(o.pause,Math.max(0,elapsed-contact*o.ms))
-  const p=clamp((elapsed-held)/o.ms)
+  const raw=clamp((elapsed-held)/o.ms)
+  // Even a dropped frame must show the exact pose where damage registers.
+  const p=!applied&&raw>=contact?contact:Fleet.poseTime(raw,o.form)
   if(['enemySupport','interrupt','phaseShift'].includes(o.op)){
    stageSpecial(r,o,p,t)
   }else if(o.op==='siphon'){

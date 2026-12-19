@@ -2,6 +2,7 @@ import { Group, Vector3 } from 'three'
 import { Workshop, V, gold, ivory, joint, link, show, span, hump, type Phase } from './shop'
 import { flight, fragment, sweep } from './physics'
 import { type Hero, colors } from './crew'
+import { loft } from './phrasing'
 import { reach } from './motion'
 
 const palette=[0xff8127,0x88fcff,0xd584ff,0xffdd85,0xf85b68,0x80ffc5]
@@ -197,9 +198,10 @@ export class Effects {
       }else if(id===1&&skill){
         const u=span(t,.12,.5),glow=hump(t,.06,.69)
         for(let j=0;j<5;j++){
-          const a=t*7+j*Math.PI*.4
+          const a=t*(p.form===2?-10:7)+j*Math.PI*.4
           const v=target.clone().add(forward).add(V(94*Math.cos(a),99*Math.sin(a),0).multiplyScalar(1-u))
-          v.y+=122*(1-u)
+          v.y+=(p.form===2?-68:122)*(1-u)
+          v.x+=(p.form===1?-124:0)*(1-u)+(p.ok?0:101)
           this.spark(v,glow*14,a)
           this.streak(v,v.clone().add(V(29*Math.cos(a),50,0)),3*glow)
         }
@@ -208,7 +210,7 @@ export class Effects {
         if(t>=.225){
           if(!this.origin)this.origin=hand.clone()
           const bomb=id===3&&skill
-          const height=spell?62:bomb?95:id===6?13:id===7?48:26
+          const height=(spell?62:bomb?95:id===6?13:id===7?48:26)+loft(id,p.form)
           const aim=target.clone()
           if(!p.ok)aim.add(V(83,43,-35))
           const at=flight(this.origin,aim,height,32,u)

@@ -9,6 +9,8 @@ import { hatch, type Monster } from './foes'
 import { course } from './path'
 import { stance, hover, spring, reach, hitWeight } from './motion'
 import { ship } from './planks'
+import { duration } from './phrasing'
+export { phrase, poseTime, loft, windup } from './phrasing'
 import { Effects } from './effects'
 
 type Quality='lit'|'light'|'flat'
@@ -277,7 +279,7 @@ export function plan(p:Phase,positions:Pair[]){
   if(p.defeated?.length)ms=Math.max(980,ms)
   const damage=Math.max(p.dmg??0,...(p.struck??[]).map(([,d])=>d))
   const pause=p.defeated?.length?66:p.ok&&damage>=10?48:0
-  return {...p,road,ms,pause}
+  return {...p,road,ms:duration(p,id,ms),pause}
 }
 export function stats(){
   const gl=view?.renderer.getContext()

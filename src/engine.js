@@ -222,7 +222,21 @@ function action(s,a){
  }
  return record(s,a)
 }
+// Replaying a save reconstructs this presentation history. Neither the
+// counters nor their keys are stored in the simulated voyage or its log.
+const swingCounts=new WeakMap(),swingForms=new WeakMap()
 function record(s,a){
+ for(const cue of s.fx||[]){
+  if(swingForms.has(cue))continue
+  const foe=cue.op==='foe'||cue.op==='enemySupport'||cue.op==='siphon'
+  if(!foe&&!['strike','skill','element','return'].includes(cue.op))continue
+  let counts=swingCounts.get(s)
+  if(!counts){counts=new Map();swingCounts.set(s,counts)}
+  const key=foe?'foe/'+cue.i:cue.op+'/'+cue.n
+  const form=counts.get(key)||0
+  swingForms.set(cue,form)
+  counts.set(key,(form+1)%3)
+ }
  s.actions.push(a)
  if(s.actions.length===maxSteps&&s.phase!=='end')finish(s,'limit')
  return s

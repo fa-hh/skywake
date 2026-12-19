@@ -10,11 +10,13 @@ const {outputFiles}=buildSync({
     "export {course} from './src/deck/path.ts'",
     "export {stance,hover,spring,hitWeight} from './src/deck/motion.ts'",
     "export {recruit} from './src/deck/crew.ts'",
+    "export {forge,perform} from './src/deck/tempest.ts'",
+    "export {poseTime,duration} from './src/deck/phrasing.ts'",
     "export {hatch} from './src/deck/foes.ts'"
   ].join('\n'),resolveDir:path.join(__dirname,'..')},
   write:false,bundle:true,platform:'node',format:'cjs'
 })
-const {Scene,Box3,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch}=
+const {Scene,Box3,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch,forge,perform,poseTime,duration}=
   new Function('module','require',outputFiles[0].text+'\nreturn module.exports')({exports:{}},require)
 
 const {rules}=require('../scripts/build.cjs')
@@ -202,8 +204,8 @@ test('all eight resting rigs fit the rails and finish a strike in their idle pos
           assert.ok(Math.abs(x)<tall.span/2,'edge clipping, class '+id)
         }
       }
-      for(const op of ['strike','skill','element']){
-        const end=draw({op,element:0,title:op},1)
+      for(const form of [0,1,2])for(const op of ['strike','skill','element']){
+        const end=draw({op,form,element:0,title:op},1)
         for(let j=0;j<end.length;j++)for(let k=0;k<16;k++){
           assert.ok(Math.abs(end[j][k]-rest[j][k])<.001,'idle mismatch '+id+' '+op)
         }
@@ -222,8 +224,8 @@ test('weapons reach the attack plane and return without stretching the elbow',t=
    const shop=new Workshop(new Scene()),unit=recruit(shop,id)
    const home=deckPoint(pos[0],plan)
    unit.chest.scale.setScalar(plan===wide?1.06:1)
-   for(const op of ['strike','skill'])for(const [i,dest] of goals.entries()){
-    const p={op,n:0,i,ok:true}
+   for(const form of [0,1,2])for(const op of ['strike','skill'])for(const [i,dest] of goals.entries()){
+    const p={op,n:0,i,ok:true,form}
     const melee=[0,2,4].includes(id)
     if(melee)p.road=course(l,pos,p,id)
     for(const phase of [.05,.19,.225,.32,.5,.61,.8,.99,1]){
@@ -245,11 +247,71 @@ test('weapons reach the attack plane and return without stretching the elbow',t=
       const [x,y]=toHUD(tip,l),[u,v]=l.spots[i]
       const gap=Math.hypot(u-x,v-y)
       assert.ok(gap<(shield?70:38),[plan.w,op,id,i,gap].join('/'))
-      if(i===0)t.diagnostic([plan.w,id,op,'contact to target center',gap.toFixed(1)].join(' / '))
+      if(i===0&&form===0)t.diagnostic([plan.w,id,op,'contact to target center',gap.toFixed(1)].join(' / '))
      }
     }
    }
    shop.dispose()
   }
+ }
+})
+
+test('three distinct preparations and recoveries with one contact per attack',()=>{
+ const forms=[0,1,2]
+ const compare=(draw,label)=>{
+  for(const t of [.22,.672]){
+   const poses=forms.map(form=>draw(form,t))
+   const distances=poses.map((a,i)=>a.distanceTo(poses[(i+1)%3]))
+   assert.ok(Math.min(...distances)>2,label+' '+t+' '+distances)
+  }
+  for(const t of [0,1]){
+   const poses=forms.map(form=>draw(form,t))
+   for(const pos of poses)assert.ok(pos.distanceTo(poses[0])<.001,label+' rest '+t)
+  }
+ }
+ for(const form of forms){
+  for(const hz of [15,30,60]){
+   const times=Array.from({length:hz+1},(_,i)=>poseTime(i/hz,form))
+   assert.equal(times.filter(t=>t>=.5).length,Math.floor(hz/2)+1)
+   assert.ok(times.every((n,i)=>i===0||n>times[i-1]))
+   assert.equal(poseTime(.5,form),.5)
+  }
+ }
+ for(let id=0;id<8;id++){
+  const unit=recruit(new Workshop(new Scene()),id)
+  for(const op of ['strike','skill','element']){
+   const base=op==='strike'?720:1040
+   assert.equal(new Set(forms.map(form=>duration({op,form},id,base))).size,3)
+   compare((form,t)=>{
+    stance(unit,V(),V(412,69,105),{n:0,i:0,ok:true,op,form,element:0},t,0,0,false,1100)
+    return unit.arms[1].tool.localToWorld(V(48,6,9))
+   },id+' '+op)
+  }
+ }
+ for(const design of ['coilwyrm','riveter','lurewing','stormheart']){
+  const e=forge(new Workshop(new Scene()),design,1)
+  compare((form,t)=>{
+   perform(e,V(),{op:'foe',form},t,375,0,0)
+   return e.body.localToWorld(V(64,39,20))
+  },design)
+ }
+})
+
+test('reloading before each attack reproduces every pose without consuming a roll',()=>{
+ const sim=new Function(rules()+'\nreturn {swingForms,action,unpack,pack}')()
+ for(const name of ['brass','silk']){
+  const s=sim.unpack(require('node:fs').readFileSync(__dirname+'/fixtures/'+name+'-rounds.json','utf8'))
+  const sequence=s.party.map(()=>[])
+  for(let turn=0;turn<12;turn++){
+   const h=s.turn
+   const other=sim.unpack(sim.pack(s))
+   for(const state of [s,other])sim.action(state,['strike'])
+   const list=state=>state.fx.map(o=>sim.swingForms.get(o))
+   assert.deepEqual(list(other),list(s))
+   assert.equal(other.draws,s.draws)
+   assert.equal(sim.pack(other),sim.pack(s))
+   sequence[h].push(list(s)[0])
+  }
+  for(const attacks of sequence)assert.deepEqual(attacks.sort(),[0,1,2])
  }
 })

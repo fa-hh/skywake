@@ -50,37 +50,38 @@ function paperCreature(design,phase){
   pair(()=>'<ellipse rx="87" ry="36" transform="rotate(48)" fill="none" stroke="'+gold+'" stroke-width="4"/>')+
   C(0,0,38,ink,gold,5)+part('pupil',line('M-34 0Q0 -47 34 0Q0 47 -34 0',hue)+P('M0 -21L11 0L0 21L-10 0Z',ink)+C(-8,-9,6,pearl))
 }
-function animatePaper(node,time,p=0){
+function animatePaper(node,time,p=0,form=0){
+ const {wind:curl,strike,turn}=Fleet.windup(form,p)
  const j=node.bones??=Object.fromEntries([...node.querySelectorAll('[data-joint]')].map(n=>[n.dataset.joint,n]))
  const set=(piece,pose)=>j[piece].setAttribute('transform',pose)
  const clock=time/1000,wind=between(p,0,.24)-between(p,.28,.46),hit=between(p,.26,.47)-between(p,.5,.89)
  const index=skyCreatures.indexOf(node.dataset.design)
  const a=Math.sin(clock*[2,3,4,1.8][index])
- node.setAttribute('transform',tr(12*wind-18*hit,[3,0,8,4][index]*a,[4,0,10,0][index]*a-7*hit))
+ node.setAttribute('transform',tr(12*wind-18*hit,[3,0,8,4][index]*a-(curl-.8*strike)*[10,0,26,12][index],[4,0,10,0][index]*a-7*hit-turn*[14,5,31,16][index]))
  if(index===0){
   for(let i=0;i<18;i++){
-   const k=i*.59+.22*a,v=Math.max(0,i-11)/7
-   const x=i<12?(70-2*i)*Math.cos(k)*(1-.29*wind):43-60*v+16*Math.sin(5*v+.4*a)-23*v*hit
-   const y=i<12?34+22*Math.sin(k)-i:30-72*v+24*v*wind+5*v*a
+   const k=i*.59+.22*a+.78*turn,v=Math.max(0,i-11)/7
+   const x=i<12?(70-2*i)*Math.cos(k)*(1-.29*wind):43-60*v+16*Math.sin(5*v+.4*a)-23*v*hit+turn*26*Math.sin(Math.PI*v)
+   const y=i<12?34+22*Math.sin(k)-i:30-72*v+24*v*wind+5*v*a-24*v*turn
    set('vertebra'+i,tr(x,y,27*i))
-   if(i===17)set('head',tr(x,y,8*a-16*hit))
+   if(i===17)set('head',tr(x,y,8*a-16*hit-27*turn))
   }
   set('jaw',tr(0,11*wind+4*hit))
  }else if(index===1){
   for(const s of [-1,1]){
    set('pipe'+s,tr(0,4*s*a-8*wind))
-   set('arm'+s,tr(33,0,4*s*a-54*wind+23*hit)+' translate(-33)')
+   set('arm'+s,tr(33,0,4*s*a-54*wind+23*hit-52*s*turn)+' translate(-33)')
   }
  }else if(index===2){
   for(const s of [-1,1]){
-   set('fan'+s,tr(0,0,11*a+24*wind-12*hit)+' scale('+(1-.39*wind+.06*Math.sin(clock*6))+' 1)')
-   set('sail'+s,tr(0,0,14*Math.cos(clock*5)+9*hit))
+   set('fan'+s,tr(0,0,11*a+24*wind-12*hit-26*s*turn)+' scale('+(1-.39*wind+.06*Math.sin(clock*6)-.31*turn*s)+' 1)')
+   set('sail'+s,tr(0,0,14*Math.cos(clock*5)+9*hit-37*s*turn))
   }
  }else{
   const open=(+node.dataset.phase-1)/2
-  set('wheel',tr(0,0,clock*(14+open*23)+36*wind-21*hit))
+  set('wheel',tr(0,0,clock*(14+open*23)+36*wind-21*hit-77*turn))
   set('pupil','scale(1 '+(1-.8*wind+.25*hit)+')')
-  for(let i=0;i<8;i++)set('ray'+i,tr(0,-43-4*Math.sin(i+3*clock)-11*wind+8*hit-(open*7),(open*32)+33*wind-16*hit))
+  for(let i=0;i<8;i++)set('ray'+i,tr(0,-43-4*Math.sin(i+3*clock)-11*wind+8*hit-(open*7)-(i%2?12:-12)*turn,(open*32)+33*wind-16*hit))
  }
 }
 
@@ -91,6 +92,7 @@ function signatureStroke(r,o,p){
  const node=r.monsters[o.i],key=node?.dataset.design
  if(!key||o.op!=='foe'||!r.plan)return ''
  const [x,y]=r.spots[o.i]
+ const side=[0,1,-1][o.form||0]
  const u=smoothStep(p,.17,.5),k=wave(p,.07,.87),tail=smoothStep(p,.5,.82)
  const c={coilwyrm:'#69ffca',riveter:'#ffc259',lurewing:'#ffa4df',stormheart:stormColors[o.phase??(+node.dataset.phase-1)]}[key]
  const edge='#130e2f'
@@ -100,19 +102,20 @@ function signatureStroke(r,o,p){
  const hits=o.struck?.length?o.struck.map(([i])=>i):[o.n]
  let art=''
  if(key==='lurewing'){
-  for(const s of [-1,1])art+=ghost(x-74*k,y+s*65*k,k*.83)
+  for(const s of [-1,1])art+=ghost(x-74*k+s*side*39*k,y+s*65*k,k*.83)
  }
  if(key==='riveter'){
-  for(const s of [-1,1])art+=group(x+s*59,y-4-55*wave(p,0,.49),k,
+  for(const s of [-1,1])art+=group(x+s*59,y-4-(55+side*s*32)*wave(p,0,.49),k,
    P('M-16 -8H16V10H-16Z',edge,c,4)+P('M-8 -22L0 -30L8 -22','none',c,5))
  }
  for(const i of hits){
   const [tx,ty]=r.positions[i]
   const end=tx+(o.ok?0:64),top=ty-71-(o.ok?0:47)
-  const a=x+(end-x)*u,b=y+(top-y)*u
+  const bend=f=>Math.sin(f*Math.PI)*side*(key==='riveter'?60:87)
+  const a=x+(end-x)*u,b=y+(top-y)*u-bend(u)
   if(key==='coilwyrm'){
    const path=seq(19,j=>{
-    const f=j/18*u,dx=x+(end-x)*f,dy=y+(top-y)*f+Math.sin(f*13-p*21)*29*Math.sin(Math.PI*f)
+    const f=j/18*u,dx=x+(end-x)*f,dy=y+(top-y)*f-bend(f)+Math.sin(f*13-p*21)*29*Math.sin(Math.PI*f)
     return (j?'L':'M')+dx+' '+dy
    })
    art+=stroke(path,8)+group(a,b,k,P('M-22 0L6 -11L24 0L6 11Z',c,edge,3))
@@ -125,7 +128,7 @@ function signatureStroke(r,o,p){
   }else{
    const path=seq(11,j=>{
     const f=j/10,dy=j%2?13*Math.cos(23*p+j):0
-    return (j?'L':'M')+(x+(a-x)*f)+' '+(y+(b-y)*f+dy)
+    return (j?'L':'M')+(x+(a-x)*f)+' '+(y+(b-y)*f+dy-bend(f)*u)
    })
    art+=stroke(path,8)+P(path,'none','#fffde8',3)
    if(p>.28)art+=group(a,b,k,compass(61,c,false))
@@ -142,6 +145,7 @@ function brokenTell(r,index,t){
   sign(0,62-21*u,'BREAK','#9effe1',34,outline))
 }
 function timelineEffects(fx,watched){
+ fx=fx.map(o=>({...o,form:swingForms.get(o)||0}))
  const cut=watched.filter(v=>v.cancel&&!fx.some(o=>o.op==='interrupt'&&o.i===v.i)).map(v=>v.i)
  if(!cut.length)return fx
  const source=fx.find(v=>v.ok&&['skill','strike','snip','element'].includes(v.op))
@@ -203,7 +207,7 @@ function stageSpecial(r,o,p,t){
  const pose=cut?Math.min(p,.25)*(1-smoothStep(p,.46,.74)):p
  if(!Fleet.frame(t,o,p,o.ms)){
   atRest(r,t)
-  if(source.dataset.design)animatePaper(source,t,pose)
+  if(source.dataset.design)animatePaper(source,t,pose,o.form)
   if(cut&&p>=contact)source.setAttribute('transform',tr(39*recoil(p),-11*recoil(p),26*recoil(p)))
  }
  const grow=smoothStep(p,.06,.45),fade=1-smoothStep(p,.77,1)
@@ -225,7 +229,7 @@ function stageSpecial(r,o,p,t){
   const cover=o.cue==='buildCover',c=cover?'#ffcd70':'#ffb3ed'
   const k=smoothStep(p,.2,.5)
   for(const i of o.targets){
-   const [u,v]=r.spots[i],a=x+(u-x)*k,b=y+(v-y)*k-58*Math.sin(Math.PI*k)
+   const [u,v]=r.spots[i],a=x+(u-x)*k,b=y+(v-y)*k-[58,96,-44][o.form||0]*Math.sin(Math.PI*k)
    const sigil=cover?P('M-41 -20L-18 -38H18L41 -20V28H-41Z',edge,c,5)+
     P('M-28 -11H28M-28 9H28M0 -29V-11M-15 -11V9M13 -11V9M0 9V26','none',c,5):
     P('M0 9Q-57 -70 -56 -6Q-39 24 -14 14L-28 34L0 19L28 34L14 14Q39 24 56 -6Q57 -70 0 9Z',edge,c,5)+C(0,6,9,c)

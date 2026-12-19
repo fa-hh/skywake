@@ -1,10 +1,11 @@
 import { Workshop, joint, sides, gold, iron, ivory, sun, V, ease } from './shop'
 import type { Vector3 } from 'three'
+import { windup } from './phrasing'
 import type { Phase } from './shop'
 
 // Each moving part is attached to a joint in the same instanced workshop as
 // the crew. The clock and recoil are display inputs only.
-type Motion=(clock:number,wind:number,snap:number,fold:number,hit:number)=>void
+type Motion=(clock:number,wind:number,snap:number,fold:number,hit:number,turn:number)=>void
 const deep=0x10334b, teal=0x0f9690, foam=0x77ffd4, copper=0xaa4324, scarlet=0xff6725
 const violet=0x502376, rose=0xff5d96, arc=0x7ceeff
 type Parent=ReturnType<typeof joint>
@@ -34,20 +35,20 @@ function wyrm(w:Workshop,body:Parent):Motion{
  m(head,'jewel',foam,-12,18,24,6,12,6,true)
  // The tail follows a travelling bend around a horizontal coil, then
  // climbs a sinusoidal spine into the hinged head.
- return (t,a,b,d,hit)=>{
+ return (t,a,b,d,hit,turn)=>{
   const point=(i:number)=>{
-   const u=i/12,spin=u*7.35+.24*Math.sin(t*2)+a*.43
+   const u=i/12,spin=u*7.35+.24*Math.sin(t*2)+a*.43+.78*turn
    if(i<=12)return V((70-u*22)*Math.cos(spin)*(1-.25*a),-36+16*u+9*Math.sin(spin),44*Math.sin(spin))
    const v=(i-12)/8
-   return V(23+24*Math.sin(v*4.9+t*.27)*Math.sin(v*Math.PI)-35*v-46*b*v,
-     -27+56*v+6*Math.cos(t*2)*v-24*a*v+7*b*v,39-28*Math.sin(v*3)+9*v)
+   return V(23+24*Math.sin(v*4.9+t*.27)*Math.sin(v*Math.PI)-35*v-46*b*v+turn*29*Math.sin(Math.PI*v),
+     -27+56*v+6*Math.cos(t*2)*v-24*a*v+7*b*v+turn*24*v,39-28*Math.sin(v*3)+9*v)
   }
   scales.forEach((s,i)=>{
    s.position.copy(point(i))
    s.quaternion.setFromUnitVectors(V(0,1,0),point(i+1).sub(point(i)).normalize())
   })
   head.position.copy(point(20)).add(V(-6,7,0))
-  head.rotation.set(-.21,-.19+.23*a,.1-.29*b+hit*.3)
+  head.rotation.set(-.21,-.19+.23*a,.1-.29*b+hit*.3+turn*.48)
   jaw.rotation.z=.13+.63*a+.23*b+d*.5
  }
 }
@@ -81,12 +82,12 @@ function riveter(w:Workshop,body:Parent):Motion{
   m(hammer,'cuff',ivory,0,-31,0,9,14,9)
   return {jack,hammer,chimney}
  })
- return (t,a,b,d,hit)=>{
+ return (t,a,b,d,hit,turn)=>{
   pistons.forEach(({jack,hammer,chimney},i)=>{
    const s=sides[i]
-   jack.rotation.z=s*(.11+.07*Math.sin(t*3+i*3)+a*.92-b*.49-d)
-   hammer.rotation.z=-jack.rotation.z+.11*s
-   hammer.position.y=8*a-14*b+hit*4
+   jack.rotation.z=s*(.11+.07*Math.sin(t*3+i*3)+a*.92-b*.49-d)+.91*turn
+   hammer.rotation.z=-jack.rotation.z+.11*s+.51*turn
+   hammer.position.y=8*a-14*b+hit*4+10*s*turn
    chimney.position.y=27+4*Math.sin(t*5+i*3)+10*a-11*b
   })
   body.position.y=-11-10*a+9*b
@@ -114,11 +115,11 @@ function lurewing(w:Workshop,body:Parent):Motion{
  m(body,'globe',ivory,0,16,9,19,17,13)
  m(body,'jewel',rose,0,-19,16,8,24,7,true)
  for(const s of sides)m(body,'globe',iron,s*8,18,22,5,7,4)
- return (t,a,b,d)=>{
+ return (t,a,b,d,_hit,turn)=>{
   wings.forEach(({wing,tail},i)=>{
    const s=sides[i]
-   wing.rotation.set(.16,s*(.26+.29*Math.sin(6*t)+.99*a-.42*b),s*(.12*Math.cos(6*t)-.46*a+.21*b-1.42*d))
-   tail.rotation.z=s*(.36*Math.sin(6*t-1)+.72*b)
+   wing.rotation.set(.16+.27*turn,s*(.26+.29*Math.sin(6*t)+.99*a-.42*b)+.68*turn,s*(.12*Math.cos(6*t)-.46*a+.21*b-1.42*d)+.46*turn)
+   tail.rotation.z=s*(.36*Math.sin(6*t-1)+.72*b)+.73*turn
   })
  }
 }
@@ -143,15 +144,16 @@ function heart(w:Workshop,body:Parent,phase:number):Motion{
   return {blade,plate}
  })
  const hoops=sides.map(()=>m(body,'ring',gold,0,0,6,84,38,53))
- return (t,a,b,d,hit)=>{
-  cage.rotation.z=t*(.23+.42*open)+a*.55-b*.38
+ return (t,a,b,d,hit,turn)=>{
+  cage.rotation.z=t*(.23+.42*open)+a*.55-b*.38+turn*1.35
   pupil.scale.y=1-.78*a+.27*b-.63*d
   pupil.position.x=-6-5*b+3*Math.sin(t*2)
-  hoops.forEach((ring,i)=>ring.rotation.set(.34*Math.sin(t),sides[i]*.32,sides[i]*(.84-.38*a+.46*b)))
+  hoops.forEach((ring,i)=>ring.rotation.set(.34*Math.sin(t),sides[i]*.32+turn*.83,sides[i]*(.84-.38*a+.46*b)))
   rays.forEach(({blade,plate},i)=>{
    blade.position.y=44+5*Math.sin(t*3+i)+12*a-8*b+(7*open)+10*hit
    blade.rotation.z=(.56*open)+.7*a-.39*b+d*1.36
-   plate.rotation.y=a*.8
+   blade.position.y+=(i%2?1:-1)*turn*12
+   plate.rotation.y=a*.8+turn*.62
   })
  }
 }
@@ -180,5 +182,9 @@ export function perform(e:Creature,home:Vector3,p:Phase|undefined,t:number,time:
  e.root.position.x+=[8,3,22,0][i]*gather-[5,10,24,9][i]*snap+hit*23
  e.root.position.y+=[3,0,8,4][i]*wave+[5,0,11,-4][i]*gather-55*fold+8*hit
  e.body.rotation.set((i===3?-.26:.14)+.24*gather,(i===2?-.08:-.19)+.23*snap,[.08,0,.17,0][i]*wave-.17*snap+.32*hit+fold*1.26)
- e.move(clock,gather,snap,fold,hit)
+ const {wind,strike,turn}=windup(p?.form,t)
+ e.body.rotation.y+=turn*[.49,.33,.32,.65][i]
+ e.body.rotation.z+=turn*[.26,.08,.54,.27][i]
+ e.root.position.y+=(wind-.8*strike)*[10,0,26,12][i]
+ e.move(clock,gather,snap,fold,hit,turn)
 }

@@ -102,7 +102,7 @@ export function ease(t:number,a:number,b:number){
 export const hump=(t:number,a:number,b:number)=>Math.sin(Math.PI*span(t,a,b))
 export const show=(part:Group, k:number)=>part.scale.setScalar(Math.max(.00001,k))
 export type Pair=[number,number]
-export type Phase={phase?:number,road?:import('./path').Course, defeated?:number[], op:string,title:string,n:number,i:number,ok:boolean,chain?:number[],struck?:Pair[],
+export type Phase={form?:number,phase?:number,road?:import('./path').Course, defeated?:number[], op:string,title:string,n:number,i:number,ok:boolean,chain?:number[],struck?:Pair[],
   protect?:number,from?:number,to?:number,dmg?:number,element?:number,arcDamage?:number}
 export type Layout={w:number,h:number,spots:Pair[],seats:Pair[],positions:Pair[],tall:boolean,
   units:{id:number,alive:boolean}[],enemies:{design?:import('./tempest').Design,stagePhase?:number,type:number,boss:boolean,alive:boolean}[],turn:number,target:number}
