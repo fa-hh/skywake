@@ -201,3 +201,9 @@ dialog:has(.baglist) .baglist{margin:5px auto;padding:3px}
  .predictions .forecast b{letter-spacing:-.2px}
  .predictions .forecast span{line-height:1.32}
 }
+
+.forecast.activeCue {
+ background-color:#462c32;
+ box-shadow:inset 3px 0 #ffca80;
+ color:#fff3cd;
+}

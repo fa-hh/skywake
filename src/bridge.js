@@ -164,7 +164,19 @@ function animateSail(from,to,id,done){
  }
  raf=requestAnimationFrame(sailFrame)
 }
-const intentArea=v=>v.support?v.protect.map(i=>letters[i]).join(' + '):v.all?'All heroes':v.rows?v.rows.map(i=>stations[i].name).join(' + '):v.area?stations[station(v.seat)].name:seatName(v.seat)
+function intentArea(v){
+ if(v.support)return v.protect.map(i=>letters[i]).join(' + ')
+ if(v.locked){
+  if(v.locked.length===8)return 'All berths'
+  if(v.shape==='column')return (columnOf(v.locked[0])?'Right':'Left')+' column'
+  if(v.shape==='nextRow'||v.shape==='threeRows'||v.shape==='phase'&&v.locked.length>1)
+   return [...new Set(v.locked.map(station))].map(i=>stations[i].name).join(' + ')
+  return v.locked.map(seatName).join(' + ')
+ }
+ return v.all?'All heroes':v.rows?v.rows.map(i=>stations[i].name).join(' + '):v.area?stations[station(v.seat)].name:seatName(v.seat)
+}
+const beatText=v=>v.beat?` · Beat ${v.beat}/${v.beats}`:''
+const beatWindow=v=>v.beat===1?'After the first hero. ':v.beat===2?'After the remaining heroes. ':''
 const actorText=(s,v)=>v.kind==='hero'?player(s,v.i):v.kind==='trap'?v.name:`${letters[v.i]} · ${s.battle.foes[v.i].name}`
 const inLine=s=>s.battle.line.filter((v,j)=>!j||v.kind==='hero'&&alive(s.party[v.i])||v.kind!=='hero'&&!inactive(s.battle,v))
 function timeline(s){
@@ -192,7 +204,7 @@ function threatLine(s){
  const live=deckForecast(s).filter(a=>!a.off)
  const foe=live.find(a=>a.v.kind==='foe'),trap=live.find(a=>a.v.kind==='trap')
  if(!foe&&!trap)return ''
- return `<div class="threatLine">${foe?`<b>Next · ${letters[foe.v.i]} ${foe.v.name} → ${foe.v.siphon?'up to +'+foe.v.heal+' HP':foe.dst}</b>`:''}${trap?`<strong>! Trap · ${trap.v.name} → ${trap.dst}</strong>`:''}</div>`
+ return `<div class="threatLine">${foe?`<b>Next · ${letters[foe.v.i]} ${foe.v.name}${beatText(foe.v)} → ${foe.v.siphon?'up to +'+foe.v.heal+' HP':foe.dst}</b>`:''}${trap?`<strong>! Trap · ${trap.v.name} → ${trap.dst}</strong>`:''}</div>`
 }
 function intentRows(s,detail=false){
  const f=s.battle
@@ -200,21 +212,23 @@ function intentRows(s,detail=false){
   if(v.siphon)return `<div data-threat="${letters[v.i]}" data-area="" class="forecast siphon ${off?'cancelled':''} foe">
    <b>${letters[v.i]} · Siphon</b><span>${off?'Cancelled':'Heal up to '+v.heal+' HP'}</span>
    ${detail&&!off?'<small>After hero turns. Interrupt with arc damage, a Short fuse hit on this foe, or defeat it.</small>':''}</div>`
-  const attrs=v.cue?` data-enemy-id="${v.enemyId}" data-cue="${v.cue}"`:''
+  const attrs=(v.cue?` data-enemy-id="${v.enemyId}" data-cue="${v.cue}"`:'')+
+   (v.intentId?` data-intent-id="${v.intentId}"`:'')+(v.variant?` data-variant="${v.variant}"`:'')+
+   (v.beat?` data-beat="${v.beat}"`:'')
   if(v.support)return `<div data-threat="${letters[v.i]}" data-area=""${attrs} class="forecast ${off?'cancelled':''} foe">
-   <b>${letters[v.i]} · ${v.name}</b><span>${off?'Cancelled':v.support==='cover'?'−3 to next hit':'−4 to next hit'}</span><em>${off?'':dst}</em>
-   ${detail&&!off?`<small>After hero turns. ${combatCues[v.cue].counter}</small>`:''}</div>`
-  return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}"${attrs} class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
-  ${detail&&!off?`<small>${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}${pushes(s,v)&&(f.anchor[j]||f.windward?.[j])?' · Push prevented':''}`).join(' · ')||'Clear · Attack will miss unless occupied'}${pushes(s,v)?' · Push on damage unless anchored':''}${v.channel?' · '+combatCues[v.cue].counter:''}</small>`:''}</div>`
+   <b>${letters[v.i]} · ${v.name}${beatText(v)}</b><span>${off?'Cancelled':v.support==='cover'?'−3 to next hit':'−4 to next hit'}</span><em>${off?'':dst}</em>
+   ${detail&&!off?`<small>${beatWindow(v)||'After hero turns. '}${combatCues[v.cue].counter}</small>`:''}</div>`
+  return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}"${attrs} class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}${beatText(v)}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
+  ${detail&&!off?`<small>${beatWindow(v)}${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}${pushes(s,v)&&(f.anchor[j]||f.windward?.[j])?' · Push prevented':''}`).join(' · ')||'Clear · Attack will miss unless occupied'}${pushes(s,v)?' · Push on damage unless anchored':''}${v.channel?' · '+(shapeCounter[v.shape]||combatCues[v.cue].counter):''}${v.bind?' Damage binds this row through the next round.':''}</small>`:''}</div>`
  }).join('')
 }
 function showIntel(){
  const s=g,f=s.battle
  pop('Round '+(f.round+1)+' · Intent',`<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  <div class="detailRisk">${intentRows(s,true)}</div>
- ${f.foes.filter(e=>alive(e)&&e.enemyId==='stormheart').map(e=>`<p><b>${stormPhases[stormPhase(e)]}</b> · ${stormDefenses[stormPhase(e)]} The marked rows stay locked for this round.</p>`).join('')}
+ ${f.foes.filter(e=>alive(e)&&e.enemyId==='stormheart').map(e=>`<p><b>${stormPhases[stormPhase(e)]}</b> · ${stormDefenses[stormPhase(e)]} The marked berths stay locked for this round.</p>`).join('')}
  ${f.foes.some(v=>alive(v)&&v.plate)?'<p><b>Coalback plate</b> · First direct hit loses 3 each round. Bypass it from Prow or with Flux or Quarry.</p>':''}
- <p>Damage above assumes the crew stays put. Row attacks hit both berths. ${s.encounterRules?'Disrupt spends 1 Focus and your primary to cancel the selected foe’s special. The announced attack stays locked until it resolves.':s.combatRules?`Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass${s.artifact===0?' or your Windward Seal':''}.`:'Squall pushes wounded heroes to a vacant spot.'} Traps resolve last on odd rounds.</p>
+ <p>Damage above assumes the crew stays put. Row attacks hit both berths. ${s.encounterRules?'Disrupt spends 1 Focus and your primary to cancel the selected foe’s next special. The announced attack stays locked until it resolves.':s.combatRules?`Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass${s.artifact===0?' or your Windward Seal':''}.`:'Squall pushes wounded heroes to a vacant spot.'} ${usesSequences(s)?'A staggered attack has two separate slots. Block absorbs damage from the next damaging slot. Disrupt cancels only one beat. ':''}Traps resolve last on odd rounds.</p>
  ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':f.windward?.[i]?' · Windward Seal':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
  ${btn('guide','Field guide','wide')}`)
 }

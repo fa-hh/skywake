@@ -1,5 +1,5 @@
 // The encounter revision affects only voyages commissioned with Skywake 6.
-const encounterRevision=1
+const encounterRevision=2
 const enemyFamilies={
  coilwyrm:{name:'Coilwyrm',type:0,evasion:0},
  riveter:{name:'Riveter',type:0,evasion:1},
@@ -13,9 +13,10 @@ const routeRewards=[
  [{label:'2 Spark tea',tea:2},{label:'1 extra gear drop',gear:true},{label:'7 gold',gold:7}]
 ]
 
-function voyageSix(conf,pace){
+function voyageSix(conf,pace,revision=encounterRevision){
+ expect([1,encounterRevision].includes(revision))
  const s=expedition(conf,pace)
- s.encounterRules=encounterRevision
+ s.encounterRules=revision
  return s
 }
 
@@ -96,13 +97,13 @@ function voyageIntent(s,i,heroes,j){
 function interruptSlot(s,v,reason){
  v.cancel=true
  tell(s,`${letters[v.i]} ${v.name} · Interrupted by ${reason}.`)
- s.fx.push({op:'interrupt',i:v.i,n:s.turn,title:v.name,enemyId:v.enemyId,cue:v.cue,ok:true})
+ s.fx.push({op:'interrupt',i:v.i,n:s.turn,title:v.name,enemyId:v.enemyId,cue:v.cue,ok:true,...intentPlayback(v)})
 }
 function voyageSupport(s,v){
  const f=s.battle
  const targets=v.protect.filter(i=>alive(f.foes[i]))
  for(const i of targets)f.foes[i][v.support==='cover'?'fortified':'decoy']=true
- s.fx.push({op:'enemySupport',i:v.i,n:s.turn,title:v.name,enemyId:v.enemyId,cue:v.cue,ok:true,targets})
+ s.fx.push({op:'enemySupport',i:v.i,n:s.turn,title:v.name,enemyId:v.enemyId,cue:v.cue,ok:true,targets,...intentPlayback(v)})
  tell(s,`${letters[v.i]} ${v.name} · ${targets.map(i=>letters[i]).join(', ')} gains ${v.support}.`)
 }
 function revealDecoy(s,i,why){

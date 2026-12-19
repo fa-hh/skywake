@@ -73,10 +73,30 @@ export function loft(id:number,form=0){
 
 // Lateral preparation, the snap itself and the settling counter-motion.
 // The middle beat has a different sign for left and right appendages.
-export function windup(form=0,t:number){
+// Bank before release, twist on contact, counterturn on recovery, lift and reach.
+// The rig and paper cutouts use the same local motion in deck coordinates.
+const accents:Record<string,[number,number,number,number,number]>={
+ columnSnare:[-.92,.45,-.43,12,16],
+ anchorBite:[.28,-.45,.19,-7,35],
+ drawAcross:[.86,-1,.46,22,12],
+ boltLine:[-.66,.49,-.13,0,9],
+ markingShot:[.54,-.27,.13,0,-12],
+ braceAfterShot:[-.18,.85,-.37,0,3],
+ diagonalDive:[.82,-.68,.37,35,41],
+ veilCast:[-.61,.24,-.44,-17,-8],
+ returnSweep:[-.98,.91,-.56,13,35],
+ offsetPulse:[.71,-.62,.29,17,10],
+ chargeProbe:[-.39,.36,-.17,-12,28],
+ coreRelease:[-1,1,-.38,29,6]
+}
+export function windup(form=0,t:number,variant?:string){
  const sign=form===1?1:form===2?-1:0
- const wind=sign*hump(t,.02,.43)
- const strike=sign*hump(t,.31,.66)
- const settle=sign*hump(t,.55,.95)
- return {wind,strike,settle,turn:wind-.71*strike+.36*settle}
+ const load=hump(t,.02,.43),swing=hump(t,.31,.66),finish=hump(t,.55,.95)
+ const wind=sign*load,strike=sign*swing,settle=sign*finish
+ const spin=wind-.71*strike+.36*settle
+ const move=variant&&accents[variant]
+ if(!move)return {wind,strike,settle,turn:spin,lift:0,reach:0}
+ const [bank,twist,returning,height,path]=move
+ return {wind,strike,settle,turn:bank*load+twist*swing+returning*finish+.29*spin,
+  lift:height*(load-.42*swing+.26*finish),reach:path*(swing-.36*load)}
 }

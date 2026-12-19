@@ -182,7 +182,9 @@ export function perform(e:Creature,home:Vector3,p:Phase|undefined,t:number,time:
  e.root.position.x+=[8,3,22,0][i]*gather-[5,10,24,9][i]*snap+hit*23
  e.root.position.y+=[3,0,8,4][i]*wave+[5,0,11,-4][i]*gather-55*fold+8*hit
  e.body.rotation.set((i===3?-.26:.14)+.24*gather,(i===2?-.08:-.19)+.23*snap,[.08,0,.17,0][i]*wave-.17*snap+.32*hit+fold*1.26)
- const {wind,strike,turn}=windup(p?.form,t)
+ const {wind,strike,turn,reach,lift}=windup(p?.form,t,p?.variant)
+ e.root.position.x-=reach
+ e.root.position.y+=lift
  e.body.rotation.y+=turn*[.49,.33,.32,.65][i]
  e.body.rotation.z+=turn*[.26,.08,.54,.27][i]
  e.root.position.y+=(wind-.8*strike)*[10,0,26,12][i]

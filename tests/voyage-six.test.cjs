@@ -15,7 +15,7 @@ return {voyageSix,expedition,action,unpack,pack,encode,runIntent,
 const { voyageSix, action, unpack, pack, runIntent, voyageIntent, deckPreview, hero } = game
 
 function inBattle(ids,pace=1,local=0,seed=13){
-  const s=voyageSix([0,3,local,seed,...ids],pace)
+  const s=voyageSix([0,3,local,seed,...ids],pace,1)
   if(s.pass)action(s,['ready'])
   action(s,['enter',0])
   return s
@@ -219,7 +219,7 @@ test('all eight class talents apply individual costs and can hand off payoffs',(
 
 test('routes preview stable seeded lineups and deliver exactly one delayed reward',()=>{
   const seed=13
-  const start=()=>voyageSix([0,3,1,seed,4,3,6,7],1)
+  const start=()=>voyageSix([0,3,1,seed,4,3,6,7],1,1)
   let room=start()
   while(room.phase!=='room')action(room,choose(room,'basic',0))
   if(room.pass)action(room,['ready'])

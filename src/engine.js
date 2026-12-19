@@ -228,11 +228,12 @@ const swingCounts=new WeakMap(),swingForms=new WeakMap()
 function record(s,a){
  for(const cue of s.fx||[]){
   if(swingForms.has(cue))continue
-  const foe=cue.op==='foe'||cue.op==='enemySupport'||cue.op==='siphon'
+  const foe=cue.op==='foe'||cue.op==='evade'||cue.op==='enemySupport'||cue.op==='siphon'
   if(!foe&&!['strike','skill','element','return'].includes(cue.op))continue
   let counts=swingCounts.get(s)
   if(!counts){counts=new Map();swingCounts.set(s,counts)}
-  const key=foe?'foe/'+cue.i:cue.op+'/'+cue.n
+  // Keep recurring moves independent of the three-round pattern cycle.
+  const key=foe?'foe/'+cue.i+'/'+(cue.variant||'regular'):cue.op+'/'+cue.n
   const form=counts.get(key)||0
   swingForms.set(cue,form)
   counts.set(key,(form+1)%3)
@@ -296,8 +297,8 @@ function unpack(text){
   if(o.data[9])s.roomRules=fairRoomRevision
  }
  if(o.version===10){
-  expect(o.data[10]===encounterRevision&&Boolean(s.roomRules)===fair(s))
-  s.encounterRules=encounterRevision
+  expect([1,encounterRevision].includes(o.data[10])&&Boolean(s.roomRules)===fair(s))
+  s.encounterRules=o.data[10]
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)

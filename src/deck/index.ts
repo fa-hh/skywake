@@ -125,7 +125,7 @@ class Display{
   }
   frame(time:number,p?:Phase,t=0,duration=720){
     const l=layout
-    const ritual=p&&['enemySupport','interrupt','phaseShift'].includes(p.op)
+    const ritual=p&&['enemySupport','interrupt','phaseShift','evade'].includes(p.op)
     if(p?.op==='phaseShift'&&p.phase!=null&&t>=.5&&l.enemies[p.i].stagePhase!==p.phase+1){
       // Change the display snapshot only. Keep the queue, moved feet and
       // already defeated actors intact through the change of materials.

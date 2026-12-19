@@ -24,7 +24,7 @@ function breakSiphon(s,i){
  return true
 }
 const damagingFoe=v=>v.kind==='foe'&&!v.siphon&&!v.support
-const pushes=(s,v)=>v.kind==='foe'&&v.move===1&&(!s.combatRules||v.name==='Crosswind'||v.cue==='sweep')
+const pushes=(s,v)=>v.kind==='foe'&&(v.push??(v.move===1&&(!s.combatRules||v.name==='Crosswind'||v.cue==='sweep')))
 
 function pairReceipts(s,actor,target,op){
  if(!s.combatRules)return

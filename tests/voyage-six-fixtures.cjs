@@ -7,7 +7,7 @@ const { api, choose } = require('./voyage-six-matrix.cjs')
 
 function findInitial(ids,cue){
   for(let seed=1;seed<64;seed++){
-    const s=api.voyageSix([0,3,0,seed,...ids],1)
+    const s=api.voyageSix([0,3,0,seed,...ids],1,1)
     api.action(s,['enter',0])
     const slot=s.battle.line.find(v=>v.cue===cue)
     if(slot){
@@ -29,7 +29,7 @@ function afterSupport(ids,cue,flag){
   return s
 }
 function findRoute(){
-  const s=api.voyageSix([0,3,1,13,4,3,6,7],1)
+  const s=api.voyageSix([0,3,1,13,4,3,6,7],1,1)
   while(s.phase!=='room')api.action(s,choose(s,'basic',0))
   if(s.pass)api.action(s,['ready'])
   api.action(s,['roomPick',0])
@@ -38,7 +38,7 @@ function findRoute(){
 function bossPhases(){
   const results={}
   for(let seed=1;seed<=64&&Object.keys(results).length<3;seed++){
-    const s=api.voyageSix([0,3,0,seed,0,1,6],1)
+    const s=api.voyageSix([0,3,0,seed,0,1,6],1,1)
     while(s.phase!=='end'&&s.actions.length<275){
       if(s.floor===3&&s.phase==='battle'&&!s.waiting){
         const intent=s.battle.line.find(v=>v.enemyId==='stormheart'&&!v.cancel)

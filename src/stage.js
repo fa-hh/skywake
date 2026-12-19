@@ -102,7 +102,7 @@ function paintPhase(r,o,t){
  let art=''
  if(o.op==='foe'||o.op==='trap'){
   const trap=o.op==='trap',red=trap?'#ff8e72':'#ffb341'
-  if(!trap&&r.monsters[o.i].dataset.design)animatePaper(r.monsters[o.i],r.clock||0,t,o.form)
+  if(!trap&&r.monsters[o.i].dataset.design)animatePaper(r.monsters[o.i],r.clock||0,t,o.form,o.variant)
   else if(!trap){
     const scale=r.plan?.scale||1
     const slam=o.title.includes('Crush'),claw=o.title.includes('Claw')
@@ -240,20 +240,36 @@ function paintNumbers(r,o,t){
 function cueArea(r,o){
  const field=app.querySelector('.field')
  field.querySelector('.telegraph')?.remove()
+ app.querySelector('.forecast.activeCue')?.classList.remove('activeCue')
+ const identity=o.intentId?` data-intent-id="${o.intentId}"`:''
+ const forecast=o.intentId?app.querySelector(`.predictions [data-intent-id="${o.intentId}"]`):null
+ forecast?.classList.add('activeCue')
+ r.fx.dataset.intentId=o.intentId||''
+ r.fx.dataset.variant=o.variant||''
+ r.fx.dataset.contact='pending'
  if(['siphon','enemySupport','interrupt','phaseShift'].includes(o.op)){
   const cue=app.querySelector('.theatre .threatLine b')
   if(cue)cue.textContent=o.op==='interrupt'?'Cut · '+o.title:o.op==='phaseShift'?'New defense · Same targets':'Now · '+o.title
+  if(o.intentId){
+   const recipients=o.op==='interrupt'?[o.i]:o.targets
+   const color=o.op==='interrupt'?'#82ffdc':o.cue==='buildCover'?'#ffd88e':'#ffb1f4'
+   const markers=recipients.map(i=>{
+    const [x,y]=r.spots[i]
+    return group(x,y,r.plan.scale,`<circle r="91" stroke="${color}" stroke-width="6" stroke-dasharray="14 12" fill="none" data-recipient="${i}"/>`)
+   }).join('')
+   r.fx.insertAdjacentHTML('beforebegin',`<g class="telegraph"${identity}>${markers}</g>`)
+  }
   field.classList.add('resolving')
   return
  }
- const incoming=o.op==='foe'||o.op==='trap'
+ const incoming=o.op==='foe'||o.op==='evade'||o.op==='trap'
  field.classList.toggle('resolving',incoming)
  if(!incoming||!r.plan||o.title==='Fatigue')return
  const trap=o.op==='trap',glyph=trap?'!':letters[o.i]
- const announced=app.querySelector(`.predictions [data-threat="${glyph}"]`)
+ const announced=forecast||app.querySelector(`.predictions [data-threat="${glyph}"]`)
  if(!announced?.dataset.area)return
  const area=o.area?.slice()||announced.dataset.area.split(' ').map(Number)
- if(area.length===1)area[0]=r.plan.seats.findIndex(([x,y])=>x===r.positions[o.n][0]&&y===r.positions[o.n][1])
+ if(area.length===1&&(!o.intentId||o.intercepted))area[0]=r.plan.seats.findIndex(([x,y])=>x===r.positions[o.n][0]&&y===r.positions[o.n][1])
  const line=app.querySelector('.theatre .threatLine')
  if(line){
   const cue=trap?line.querySelector('strong'):line.querySelector('b')
@@ -268,7 +284,7 @@ function cueArea(r,o){
   return group(u,b,1,rectPlate(-w/2,-r.plan.top+4,w,r.plan.pitch-9,color+'12',color,10)+
    group(0,-10,1,P('M-51 -8H51L0 6Z',color)),`data-threatened="${q}"`)
  }).join('')
- r.fx.insertAdjacentHTML('beforebegin',`<g class="telegraph">${focus}${marks}</g>`)
+ r.fx.insertAdjacentHTML('beforebegin',`<g class="telegraph"${identity}>${focus}${marks}</g>`)
 }
 function prepareCue(r,phase){
  const defeated=[]
@@ -278,7 +294,9 @@ function prepareCue(r,phase){
    if(hp>0&&hp<=(i===phase.i?phase.dmg:phase.arcDamage??5))defeated.push(i)
   }
  }
- return Fleet.plan({...phase,defeated},r.positions)
+ const plan=Fleet.plan({...phase,defeated},r.positions)
+ if(phase.timing&&phase.op!=='interrupt')plan.ms=phase.timing.durationMs
+ return plan
 }
 function animateCompany(phases,done){
  cancelAnimationFrame(raf)
@@ -301,6 +319,8 @@ function animateCompany(phases,done){
    banner.dataset.duration=o.ms
    banner.dataset.form=o.form||0
    banner.dataset.op=o.op
+   banner.dataset.intentId=o.intentId||''
+   banner.dataset.variant=o.variant||''
    banner.textContent=o.op==='interrupt'?'Interrupt · '+letters[o.i]+' '+o.title:o.title
   }
   // Allow a 15 Hz display to keep pace. Bound longer stalls so no gap can
@@ -311,7 +331,7 @@ function animateCompany(phases,done){
   const raw=clamp((elapsed-held)/o.ms)
   // Even a dropped frame must show the exact pose where damage registers.
   const p=!applied&&raw>=contact?contact:Fleet.poseTime(raw,o.form)
-  if(['enemySupport','interrupt','phaseShift'].includes(o.op)){
+  if(['enemySupport','interrupt','phaseShift','evade'].includes(o.op)){
    stageSpecial(r,o,p,t)
   }else if(o.op==='siphon'){
    // Resolve on the phantom itself. Keep every hero out of the attack pose.
@@ -345,8 +365,10 @@ function animateCompany(phases,done){
    r.fx.insertAdjacentHTML('beforeend',sign(x,Math.max(47,y-(self?104:24)-30*p),incoming?'DODGE':'MISS','#ecfff9',35,'data-miss stroke="#102033" stroke-width="8" paint-order="stroke"'))
   }
   if(!applied&&p>=contact){
+   if(o.op==='evade')banner.textContent=o.title+' · Clear'
    if(!o.ok)banner.textContent=o.title+' · Miss'
    syncHit(o,phases.slice(step+1));applied=true
+   r.fx.dataset.contact=!o.ok?'miss':o.op==='interrupt'?'break':o.op==='enemySupport'?'aid':o.op==='evade'?'clear':'resolved'
    r.fx.parentNode.querySelector('.telegraph')?.remove()
   }
   if(p===1){step++;o=null}

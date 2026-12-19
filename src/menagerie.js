@@ -50,14 +50,14 @@ function paperCreature(design,phase){
   pair(()=>'<ellipse rx="87" ry="36" transform="rotate(48)" fill="none" stroke="'+gold+'" stroke-width="4"/>')+
   C(0,0,38,ink,gold,5)+part('pupil',line('M-34 0Q0 -47 34 0Q0 47 -34 0',hue)+P('M0 -21L11 0L0 21L-10 0Z',ink)+C(-8,-9,6,pearl))
 }
-function animatePaper(node,time,p=0,form=0){
- const {wind:curl,strike,turn}=Fleet.windup(form,p)
+function animatePaper(node,time,p=0,form=0,variant){
+ const {wind:curl,strike,turn,lift,reach}=Fleet.windup(form,p,variant)
  const j=node.bones??=Object.fromEntries([...node.querySelectorAll('[data-joint]')].map(n=>[n.dataset.joint,n]))
  const set=(piece,pose)=>j[piece].setAttribute('transform',pose)
  const clock=time/1000,wind=between(p,0,.24)-between(p,.28,.46),hit=between(p,.26,.47)-between(p,.5,.89)
  const index=skyCreatures.indexOf(node.dataset.design)
  const a=Math.sin(clock*[2,3,4,1.8][index])
- node.setAttribute('transform',tr(12*wind-18*hit,[3,0,8,4][index]*a-(curl-.8*strike)*[10,0,26,12][index],[4,0,10,0][index]*a-7*hit-turn*[14,5,31,16][index]))
+ node.setAttribute('transform',tr(12*wind-18*hit-reach,[3,0,8,4][index]*a-lift-(curl-.8*strike)*[10,0,26,12][index],[4,0,10,0][index]*a-7*hit-turn*[14,5,31,16][index]))
  if(index===0){
   for(let i=0;i<18;i++){
    const k=i*.59+.22*a+.78*turn,v=Math.max(0,i-11)/7
@@ -92,7 +92,9 @@ function signatureStroke(r,o,p){
  const node=r.monsters[o.i],key=node?.dataset.design
  if(!key||o.op!=='foe'||!r.plan)return ''
  const [x,y]=r.spots[o.i]
- const side=[0,1,-1][o.form||0]
+ const side=[0,1,-1][o.form||0],move=o.variant
+ const arc={columnSnare:38,anchorBite:-26,drawAcross:96,boltLine:-52,markingShot:44,
+  diagonalDive:121,returnSweep:-83,offsetPulse:70,chargeProbe:0,coreRelease:-66}[move]
  const u=smoothStep(p,.17,.5),k=wave(p,.07,.87),tail=smoothStep(p,.5,.82)
  const c={coilwyrm:'#69ffca',riveter:'#ffc259',lurewing:'#ffa4df',stormheart:stormColors[o.phase??(+node.dataset.phase-1)]}[key]
  const edge='#130e2f'
@@ -111,7 +113,7 @@ function signatureStroke(r,o,p){
  for(const i of hits){
   const [tx,ty]=r.positions[i]
   const end=tx+(o.ok?0:64),top=ty-71-(o.ok?0:47)
-  const bend=f=>Math.sin(f*Math.PI)*side*(key==='riveter'?60:87)
+  const bend=f=>Math.sin(f*Math.PI)*(arc==null?side*(key==='riveter'?60:87):arc+22*side)
   const a=x+(end-x)*u,b=y+(top-y)*u-bend(u)
   if(key==='coilwyrm'){
    const path=seq(19,j=>{
@@ -119,11 +121,18 @@ function signatureStroke(r,o,p){
     return (j?'L':'M')+dx+' '+dy
    })
    art+=stroke(path,8)+group(a,b,k,P('M-22 0L6 -11L24 0L6 11Z',c,edge,3))
-   if(p>.34&&o.ok)art+=seq(2,j=>group(end,top+14+j*26,wave(p,.34,.87),
+   if(move==='anchorBite'){
+    for(const dir of [-1,1])art+=group(a,b+dir*(10+33*Math.sin(u*Math.PI)),k,
+     P('M-25 0L17 -7L23 9L-17 8L-26 20Z',c,edge,3),'transform-origin="0 0"')
+   }else if(p>=contact&&o.ok)art+=seq(2,j=>group(end,top+14+j*26,wave(p,.34,.87),
     stroke('M-66 -7Q-12 20 66 -10Q0 42 -66 -7',6)))
   }else if(key==='riveter'){
+   if(move==='boltLine')art+=stroke('M'+(a+71*k)+' '+(b-16)+'L'+a+' '+b,5)
+   if(move==='markingShot')art+=group(end,top,1-tail,C(0,0,42-16*u,'none',c,4)+P('M0 -47V-26M0 26V47M-47 0H-26M26 0H47','none',c,3))
    art+=group(a,b-67*Math.sin(u*Math.PI),k,group(0,0,1,P('M-20 -6H4V-17H14V17H4V6H-20Z',c,edge,4),`style="rotate:${p*610}deg"`))
   }else if(key==='lurewing'){
+   if(move==='diagonalDive')art+=ghost(a,b,k*.85)
+   if(move==='returnSweep')art+=group(a,b,k,stroke('M37 -56Q-61 0 37 56',9))
    for(const s of [-1,1])art+=group(a,b+s*56*Math.sin(Math.PI*u),k,P('M-19 0L0 -9L19 0L0 9Z',c,edge,3))
   }else{
    const path=seq(11,j=>{
@@ -131,7 +140,9 @@ function signatureStroke(r,o,p){
     return (j?'L':'M')+(x+(a-x)*f)+' '+(y+(b-y)*f+dy-bend(f)*u)
    })
    art+=stroke(path,8)+P(path,'none','#fffde8',3)
-   if(p>.28)art+=group(a,b,k,compass(61,c,false))
+   if(move==='chargeProbe')art+=group(a,b,k,C(0,0,12,edge,c,5))
+   else if(p>.28)art+=group(a,b,k,compass(move==='coreRelease'?80:54,c,false))
+   if(move==='coreRelease')art+=group(x,y,k,C(0,0,44+55*u,'none',c,7))
   }
  }
  return '<g data-tell="'+key+'" opacity="'+(1-tail)*smoothStep(p,.07,.19)+'">'+art+'</g>'
@@ -207,7 +218,7 @@ function stageSpecial(r,o,p,t){
  const pose=cut?Math.min(p,.25)*(1-smoothStep(p,.46,.74)):p
  if(!Fleet.frame(t,o,p,o.ms)){
   atRest(r,t)
-  if(source.dataset.design)animatePaper(source,t,pose,o.form)
+  if(source.dataset.design)animatePaper(source,t,pose,o.form,o.variant)
   if(cut&&p>=contact)source.setAttribute('transform',tr(39*recoil(p),-11*recoil(p),26*recoil(p)))
  }
  const grow=smoothStep(p,.06,.45),fade=1-smoothStep(p,.77,1)
@@ -220,6 +231,15 @@ function stageSpecial(r,o,p,t){
   art+=group(x,y,grow*fade,C(0,0,85,'none',aqua,5)+
    P('M-34 -40L34 28M34 -40L-34 28','none',edge,24)+P('M-34 -40L34 28M34 -40L-34 28','none',aqua,12))
   if(p>=contact)art+=brokenTell(r,o.i,p)
+ }else if(o.op==='evade'){
+  const reach=smoothStep(p,.13,.5),drift=between(p,.5,.98)
+  for(const seat of o.area){
+   const [u,v]=r.plan.seats[seat]
+   const path='M'+x+' '+y+' Q'+(u+x)/2+' '+Math.min(y,v-86)+' '+u+' '+(v-55)
+   art+=P(path,'none','#ffb981',6,'pathLength="1" stroke-dasharray="'+reach+' 1" opacity="'+(1-drift)+'"')
+   if(p>=contact)art+=group(u,v-55,1,E(0,0,38+25*drift,13+17*drift,'none',aqua,6*(1-drift))+
+    sign(0,-14-24*drift,'CLEAR',aqua,31,'data-clear="'+seat+'" stroke="#10162a" stroke-width="8" paint-order="stroke"'))
+  }
  }else if(phase){
   const c=stormColors[o.phase],k=wave(p,0,1)
   art=group(x,y,1,compass(81+24*k,c,false)+seq(8,i=>group(0,0,k,
@@ -233,6 +253,8 @@ function stageSpecial(r,o,p,t){
    const sigil=cover?P('M-41 -20L-18 -38H18L41 -20V28H-41Z',edge,c,5)+
     P('M-28 -11H28M-28 9H28M0 -29V-11M-15 -11V9M13 -11V9M0 9V26','none',c,5):
     P('M0 9Q-57 -70 -56 -6Q-39 24 -14 14L-28 34L0 19L28 34L14 14Q39 24 56 -6Q57 -70 0 9Z',edge,c,5)+C(0,6,9,c)
+   if(o.variant==='veilCast')for(const s of [-1,1])art+=group(a+s*(100-62*k),b+32*k,grow*fade*.68,sigil)
+   if(o.variant==='braceAfterShot')art+=group(a,b,grow*fade,P('M-54 -34V34H54V-34','none',c,6))
    art+=group(a,b,grow*fade,sigil,'data-aid="'+i+'"')
    if(p>=contact)art+=sign(u,v+62,cover?'Cover':'Decoy',c,31,'stroke="#10162a" stroke-width="8" paint-order="stroke"')
   }

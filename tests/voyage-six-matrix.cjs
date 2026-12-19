@@ -102,8 +102,8 @@ function choose(s,plan,route){
   return primary==='element'&&api.affinity(h)===1?[primary,s.turn]:[primary]
 }
 
-function simulate(seed,ids,plan,route,pace=0,local=0){
-  let s=api.voyageSix([0,3,local,seed,...ids],pace)
+function simulate(seed,ids,plan,route,pace=0,local=0,revision=1){
+  let s=api.voyageSix([0,3,local,seed,...ids],pace,revision)
   const result={win:0,finishFloor:0,finalHP:0,primaries:0,talents:0,interrupts:0,specials:0,traps:0,aims:0,skills:0,tonics:0,down:0}
   while(s.phase!=='end'){
     assert.ok(s.actions.length<400,`seed ${seed}, ${ids}, ${plan}, route ${route}`)
@@ -126,11 +126,11 @@ function simulate(seed,ids,plan,route,pace=0,local=0){
   return {s,result}
 }
 
-function matrix(count=256){
+function matrix(count=256,revision=2){
   const rows=[]
   const seeds=Array.from({length:count},(_,i)=>(Math.imul(i+1,0x9e3779b9)^0x6a179)>>>0)
   for(const seed of seeds)for(const [crew,ids] of Object.entries(crews))for(const route of [0,1])for(const plan of plans){
-    const {result}=simulate(seed,ids,plan,route)
+    const {result}=simulate(seed,ids,plan,route,0,0,revision)
     rows.push({seed,crew,heroes:ids.length,route,plan,...result})
   }
   return rows
@@ -138,10 +138,12 @@ function matrix(count=256){
 if(require.main===module){
   const count=Number(process.argv[3]||256)
   assert.ok(Number.isInteger(count)&&count>0)
-  const rows=matrix(count),keys=Object.keys(rows[0])
+  const revision=Number(process.argv[4]||2)
+  assert.ok([1,2].includes(revision))
+  const rows=matrix(count,revision),keys=Object.keys(rows[0])
   const csv=keys.join(',')+'\n'+rows.map(r=>keys.map(k=>r[k]).join(',')).join('\n')+'\n'
   if(process.argv[2])fs.writeFileSync(process.argv[2],csv)
   else process.stdout.write(csv)
-  console.log(`Matched ${count} seeds × ${Object.keys(crews).length} crews × 2 routes × 3 policies = ${rows.length} voyages.`)
+  console.log(`Revision ${revision}. Matched ${count} seeds × ${Object.keys(crews).length} crews × 2 routes × 3 policies = ${rows.length} voyages.`)
 }
 module.exports={api,choose,simulate,crews}

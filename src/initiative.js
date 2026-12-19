@@ -84,9 +84,28 @@ function schedule(s){
  if(s.encounterRules)f.shelter=0
  if(s.roomRules)Object.assign(f,{windward:[],artifactUsed:null})
  const addHero=i=>f.line.push({kind:'hero',i})
- const delayed=[]
+ const delayed=[],staggered=[]
+ let split
+ if(usesSequences(s)){
+  const patterns=foes.map((i,j)=>planSequence(s,i,heroes,j))
+  split=patterns.flat()
+  const lead=split[0]
+  if(lead?.beats===2){
+   addHero(heroes[0])
+   f.line.push(lead)
+  }
+ }
  const addFoe=(i,j)=>{
   const e=f.foes[i],victim=heroes[(f.round+j)%heroes.length],seat=f.seats[victim]
+  if(split){
+   for(const v of split.filter(slot=>slot.i===i)){
+    if(v.beat===1)continue
+    if(v.beat===2)staggered.push(v)
+    else if(v.support)delayed.push(v)
+    else f.line.push(v)
+   }
+   return
+  }
   if(e.enemyId){
    const intent=voyageIntent(s,i,heroes,j)
    if(intent.support)delayed.push(intent)
@@ -104,18 +123,18 @@ function schedule(s){
   const name=s.combatRules&&e.type===1&&move===1?'Crosswind':['Claw','Squall','Crush'][move]
   f.line.push({kind:'foe',i,seat,area,move,raw,chance,name})
  }
- heroes.slice(0,2).forEach(addHero)
+ heroes.slice(split?.[0]?.beats===2?1:0,2).forEach(addHero)
  if(heroes.length>2)addFoe(foes[0],0)
  heroes.slice(2).forEach(addHero)
  foes.forEach((v,j)=>{if(heroes.length<=2||j)addFoe(v,j)})
- f.line.push(...delayed)
+ f.line.push(...delayed,...staggered)
  if(fair(s)&&f.round%2===0){
   const t=floorOf(s)
   f.line.push({kind:'trap',seat:f.seats[heroes[(heroes.length-1+f.round)%heroes.length]],area:t.all,all:t.all,chance:t.risk,name:t.trap,raw:t.harm})
  }
  f.actor=foes[0]
 }
-const threatens=(v,q)=>!v.siphon&&!v.support&&(v.all||(v.rows?v.rows.includes(station(q)):v.area?station(v.seat)===station(q):v.seat===q))
+const threatens=(v,q)=>!v.siphon&&!v.support&&(v.locked?v.locked.includes(q):v.all||(v.rows?v.rows.includes(station(q)):v.area?station(v.seat)===station(q):v.seat===q))
 const inactive=(f,v)=>v.kind==='trap'?f.cut:!!v.cancel||!alive(f.foes[v.i])
 const risksAt=(f,q)=>f.line.filter(v=>v.kind!=='hero'&&!inactive(f,v)&&threatens(v,q))
 const openSeats=f=>berths.filter(n=>!f.seats.includes(n))
@@ -318,7 +337,7 @@ function runIntent(s,v){
   tell(s,`${label} · Recovered ${heal} HP.`)
   return
  }
-const {list:hitList,intercepted}=intentTargets(s,v)
+ const {list:hitList,intercepted}=intentTargets(s,v)
  if(intercepted){
   tell(s,'Research · Watchkeeper intercepted Claw.')
   if(s.combatRules&&s.party[f.escort.ally].id===1)f.daybreakGuard=true
@@ -329,10 +348,17 @@ const {list:hitList,intercepted}=intentTargets(s,v)
   f.cover=0
   if(s.encounterRules)f.shelter=0
  }
- if(!hitList.length){tell(s,`${label} · Empty target. Evaded.`);return}
+ if(!hitList.length){
+  // The slot spent no roll. Show only the vacated area, with no dodge or recoil.
+  if(v.intentId)s.fx.push({op:'evade',i:v.i,n:s.turn,title:label,ok:true,enemyId:v.enemyId,
+   cue:v.cue,phase:v.phase,area:berths.filter(q=>threatens(v,q)),...intentPlayback(v)})
+  tell(s,`${label} · Empty target. Evaded.`)
+  return
+ }
  const ok=roll(s,label,v.chance),struck=[]
  const fx={op:trap?'trap':'foe',i:trap?f.target:v.i,n:hitList[0],title:label,ok,struck}
- if(v.enemyId)Object.assign(fx,{enemyId:v.enemyId,cue:v.cue,phase:v.phase,area:berths.filter(q=>threatens(v,q))})
+ if(v.intentId&&intercepted)fx.intercepted=true
+ if(v.enemyId)Object.assign(fx,{enemyId:v.enemyId,cue:v.cue,phase:v.phase,area:berths.filter(q=>threatens(v,q)),...intentPlayback(v)})
  s.fx.push(fx)
  if(!ok)return
  for(const j of hitList){
@@ -341,7 +367,7 @@ const {list:hitList,intercepted}=intentTargets(s,v)
  }
  tell(s,`${label} · ${struck.map(([j,d])=>who(s.party[j])+' −'+d).join(', ')}`)
  if(trap)return
- if(v.cue==='constrict'&&struck.some(([,damage])=>damage>0)){
+ if((v.bind||v.cue==='constrict'&&!v.variant)&&struck.some(([,damage])=>damage>0)){
   const row=station(v.seat)
   f.bound[row]=f.round+1
   tell(s,`${stations[row].name} · Bound through round ${f.round+2}. Attacks from that row deal 2 less damage.`)
