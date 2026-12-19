@@ -500,3 +500,23 @@ dialog:has(.plateBook){width:min(920px,96vw)}
 }
 
 .battle .pilot .supplies button.tonic{min-height:44px}
+
+.modern .tactics:has(.talent){display:flex;flex-wrap:wrap}
+.modern .tactics .talent,.modern .primaries .disrupt{
+ flex:1 0 100%;grid-column:1/-1;display:grid;grid-template-columns:26% 1fr;
+ gap:8px;align-items:center;text-align:left;min-height:44px;padding:6px 9px;
+}
+.modern .tactics .talent{order:-1;background:#18384b;border-color:#6292a5;color:#93edff}
+.modern .primaries .disrupt{background:#1b3c40;color:#adffed;border-color:#67b9a2}
+.modern .talent small,.modern .primaries .disrupt small{font-weight:500;line-height:1.22}
+.modern .tactics:has(.talent) button:not(.talent){min-width:60px}
+.modern .tactics:has(.talent) [data-do=artifactPicker]{min-width:100px}
+@media(max-width:600px){
+ .modern .tactics:has(.talent) [data-do=artifactPicker]{flex-basis:100%}
+ .modern .tactics .talent,.modern .primaries .disrupt{grid-template-columns:33% 1fr}
+}
+@media(max-width:600px) and (max-height:610px){
+ .modern .theatre:has([data-enemy-id]) .field{width:clamp(258px,calc(100svh - 304px),100%)}
+ .modern .theatre:has([data-enemy-id]) .victim{gap:2px;padding-block:2px}
+ .modern .theatre:has([data-enemy-id]) .victim small{line-height:1.11}
+}

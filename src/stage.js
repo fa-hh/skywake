@@ -41,7 +41,7 @@ function battlefield(s){
   const badge=group(0,deck(s)?112:88,tall?1.32:1.15,rectPlate(-22,-19,44,37,on?c:'#0f2637',c,10)+sign(0,9,letters[i],on?inkD:c,26))
   badges+=group(x,y,scale,badge,alive(e)?'':'opacity=".19"')
   return group(x,y,scale,(on?C(0,0,87,'#ffcc5d35',c,3)+compass(116,c,false):'')+
-  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}" data-family="${e.type}" data-design="${design}" data-phase="${phase}">${design?paperCreature(design,phase):`<svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg>`}</g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
+  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}" data-family="${e.type}"${e.enemyId?` data-enemy-id="${e.enemyId}"`:''} data-design="${design}" data-phase="${phase}">${design?paperCreature(design,phase):`<svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg>`}</g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
  }).join('')
  const art=svg(`0 0 ${w} ${h}`,`<g stroke-linejoin="round">${backdrop}${deck(s)?gangway(s,plan):''}${friends}${enemies}<g data-action></g></g>`,'tableau')+
   svg(`0 0 ${w} ${h}`,badges+(deck(s)?nameplates(s,plan)+deckLabels(s,plan):'')+'<g data-impact></g>','plates')
@@ -82,7 +82,7 @@ function idleCompany(){
  app.querySelector('.field').addEventListener('illustrate',()=>atRest(r,0),{once:true})
  Fleet.mount(app.querySelector('.field'),{w:l.w,h:l.h,spots:r.spots,seats:l.seats,positions:r.positions,tall:l===deckPlans.tall,
   turn:g.turn,target:g.battle.target,units:g.party.map(p=>({id:p.id,alive:alive(p)})),
-  enemies:g.battle.foes.map(e=>({type:e.type,design:creatureDesign(e),stagePhase:creaturePhase(e),boss:e.boss,alive:alive(e)}))})
+  enemies:g.battle.foes.map(e=>({type:e.type,enemyId:e.enemyId,design:creatureDesign(e),stagePhase:creaturePhase(e),boss:e.boss,alive:alive(e)}))})
  function frame(t){
   if(busy||!r.fx.isConnected)return
   if(!Fleet.frame(t))atRest(r,t)
@@ -232,9 +232,9 @@ function paintNumbers(r,o,t){
 function cueArea(r,o){
  const field=app.querySelector('.field')
  field.querySelector('.telegraph')?.remove()
- if(o.op==='siphon'){
+ if(['siphon','enemySupport','interrupt','phaseShift'].includes(o.op)){
   const cue=app.querySelector('.theatre .threatLine b')
-  if(cue)cue.textContent='Now · '+o.title
+  if(cue)cue.textContent=o.op==='interrupt'?'Cut · '+o.title:o.op==='phaseShift'?'New defense · Same targets':'Now · '+o.title
   field.classList.add('resolving')
   return
  }
@@ -244,7 +244,7 @@ function cueArea(r,o){
  const trap=o.op==='trap',glyph=trap?'!':letters[o.i]
  const announced=app.querySelector(`.predictions [data-threat="${glyph}"]`)
  if(!announced?.dataset.area)return
- const area=announced.dataset.area.split(' ').map(Number)
+ const area=o.area?.slice()||announced.dataset.area.split(' ').map(Number)
  if(area.length===1)area[0]=r.plan.seats.findIndex(([x,y])=>x===r.positions[o.n][0]&&y===r.positions[o.n][1])
  const line=app.querySelector('.theatre .threatLine')
  if(line){
@@ -291,7 +291,8 @@ function animateCompany(phases,done){
    cueArea(r,o)
    banner.dataset.phase=step
    banner.dataset.duration=o.ms
-   banner.textContent=o.title
+   banner.dataset.op=o.op
+   banner.textContent=o.op==='interrupt'?'Interrupt · '+letters[o.i]+' '+o.title:o.title
   }
   // Allow a 15 Hz display to keep pace. Bound longer stalls so no gap can
   // skip the entire contact window. The first frame always starts at zero.
@@ -299,7 +300,9 @@ function animateCompany(phases,done){
   previous=t
   const held=Math.min(o.pause,Math.max(0,elapsed-contact*o.ms))
   const p=clamp((elapsed-held)/o.ms)
-  if(o.op==='siphon'){
+  if(['enemySupport','interrupt','phaseShift'].includes(o.op)){
+   stageSpecial(r,o,p,t)
+  }else if(o.op==='siphon'){
    // Resolve on the phantom itself. Keep every hero out of the attack pose.
    if(!Fleet.frame(t))atRest(r,t)
    const [x,y]=r.spots[o.i]
@@ -318,6 +321,7 @@ function animateCompany(phases,done){
     if(p===1)r.monsters[i].style.visibility='hidden'
    }
   }
+  if(o.setup!=null)paintSetup(r,o,p)
   if(o.op==='foe')r.fx.insertAdjacentHTML('afterbegin',signatureStroke(r,o,p))
   if(o.breaks&&p>=contact&&p<.95){
    for(const i of o.breaks)r.fx.insertAdjacentHTML('beforeend',brokenTell(r,i,p))

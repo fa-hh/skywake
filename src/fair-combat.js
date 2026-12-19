@@ -23,8 +23,8 @@ function breakSiphon(s,i){
  tell(s,letters[i]+' · Siphon interrupted.')
  return true
 }
-const damagingFoe=v=>v.kind==='foe'&&!v.siphon
-const pushes=(s,v)=>v.kind==='foe'&&v.move===1&&(!s.combatRules||v.name==='Crosswind')
+const damagingFoe=v=>v.kind==='foe'&&!v.siphon&&!v.support
+const pushes=(s,v)=>v.kind==='foe'&&v.move===1&&(!s.combatRules||v.name==='Crosswind'||v.cue==='sweep')
 
 function pairReceipts(s,actor,target,op){
  if(!s.combatRules)return

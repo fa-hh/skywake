@@ -100,7 +100,8 @@ function roomAction(s,op,n,len){
   r.bought=true
   tell(s,`Stall · Bought ${item.name} for ${item.cost} gold.`)
  }else{
-  expect(len===1&&r.result!==null)
+  expect(r.result!==null&&(s.encounterRules?len===2&&int(n,1):len===1))
+  if(s.encounterRules)s.route=n
   s.room=null
   s.phase='landing'
  }

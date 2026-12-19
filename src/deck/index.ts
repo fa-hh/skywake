@@ -123,6 +123,15 @@ class Display{
   }
   frame(time:number,p?:Phase,t=0,duration=720){
     const l=layout
+    const ritual=p&&['enemySupport','interrupt','phaseShift'].includes(p.op)
+    if(p?.op==='phaseShift'&&p.phase!=null&&t>=.5&&l.enemies[p.i].stagePhase!==p.phase+1){
+      // Change the display snapshot only. Keep the queue, moved feet and
+      // already defeated actors intact through the change of materials.
+      const fallen=[...this.fallen]
+      l.enemies[p.i].stagePhase=p.phase+1
+      this.mount({...l,positions:this.feet})
+      for(const i of fallen)this.fallen.add(i)
+    }
     const seconds=(t-.5)*duration*.001
     const contact=p?.ok && seconds>=0 && (p.dmg||p.struck?.length)
     const kick=contact?spring(seconds+.008)*(1-ease(t,.8,1)):0
@@ -137,7 +146,7 @@ class Display{
     this.spark.intensity=0
     this.crew.forEach((unit,i)=>{
       const hit=p?.struck?.find(([n])=>n===i)
-      const active=!incoming&&p?.n===i&&p.op!=='burn'?p:undefined
+      const active=!ritual&&!incoming&&p?.n===i&&p.op!=='burn'?p:undefined
       const dest=active&&moving?deckPoint(l.seats[active.to!],l):nests[p?.i??0]
       const quiet=p&&!active?time-t*duration:time
       unit.chest.scale.setScalar(l.w===1100?1.06:1)
@@ -160,7 +169,7 @@ class Display{
       const damage=p&&!incoming&&p.ok?(p.i===i?p.dmg:p.chain?.includes(i)?p.arcDamage??5:0):0
       const fall=p?.defeated?.includes(i)?Math.max(0,(t-.5)*2):0
       const shock=damage?kick*hitWeight(damage):0
-      const move=p?.op==='foe'&&p.i===i?p:undefined
+      const move=p&&p.i===i&&(p.op==='foe'||ritual)?p:undefined
       if('design' in e)perform(e,nests[i],move,t,time,shock,fall)
       else hover(e,nests[i],move,t,time,shock,fall)
       if(damage&&damage>=10&&seconds>0){
@@ -183,7 +192,7 @@ class Display{
       shadow.position.copy(e.root.position)
       shadow.position.y=2.3
     })
-    if(p){
+    if(p&&!ritual){
       const targets=incoming?(p.struck?.length?p.struck.map(([i])=>bodies[i]):[bodies[p.n]]):
         [nests[p.i],...(p.chain||[]).map(i=>nests[i])]
       const tint=this.effects.draw(this.crew[p.n],p,t,seconds,targets,bodies[p.protect??p.n],preference==='lit')

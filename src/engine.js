@@ -240,6 +240,7 @@ function pack(s){
  if(s.deckAt!=null){
   const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
   const first=firstWideStep(s.actions)
+  if(s.encounterRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules],10)
   if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0],9)
   if(s.classRules)return encode([...data,first,s.classRules],7)
   return first<0?encode(data,5):encode([...data,first],6)
@@ -250,7 +251,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -275,10 +276,14 @@ function unpack(text){
   expect(at===-1)
   s.classRules=1
  }
- if(o.version===9){
+ if(o.version>=9){
   expect(o.data[8]===combatRevision&&(o.data[9]===0||o.data[9]===fairRoomRevision&&fair(s)))
   s.combatRules=combatRevision
   if(o.data[9])s.roomRules=fairRoomRevision
+ }
+ if(o.version===10){
+  expect(o.data[10]===encounterRevision&&Boolean(s.roomRules)===fair(s))
+  s.encounterRules=encounterRevision
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)

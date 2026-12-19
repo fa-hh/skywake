@@ -124,7 +124,7 @@ function lurewing(w:Workshop,body:Parent):Motion{
 }
 
 function heart(w:Workshop,body:Parent,phase:number):Motion{
- const m=w.make.bind(w),hot=phase>1,c=hot?0xff7840:arc
+ const m=w.make.bind(w),open=(phase-1)/2,c=[arc,0xdf8eff,0xff7840][phase-1]
  const cage=joint(body)
  m(body,'facet',deep,0,0,0,41,43,37)
  m(body,'ring',gold,0,0,3,58,58,54)
@@ -144,13 +144,13 @@ function heart(w:Workshop,body:Parent,phase:number):Motion{
  })
  const hoops=sides.map(()=>m(body,'ring',gold,0,0,6,84,38,53))
  return (t,a,b,d,hit)=>{
-  cage.rotation.z=t*(hot?.53:.23)+a*.55-b*.38
+  cage.rotation.z=t*(.23+.42*open)+a*.55-b*.38
   pupil.scale.y=1-.78*a+.27*b-.63*d
   pupil.position.x=-6-5*b+3*Math.sin(t*2)
   hoops.forEach((ring,i)=>ring.rotation.set(.34*Math.sin(t),sides[i]*.32,sides[i]*(.84-.38*a+.46*b)))
   rays.forEach(({blade,plate},i)=>{
-   blade.position.y=44+5*Math.sin(t*3+i)+12*a-8*b+(hot?6:0)+10*hit
-   blade.rotation.z=(hot?.35:0)+.7*a-.39*b+d*1.36
+   blade.position.y=44+5*Math.sin(t*3+i)+12*a-8*b+(7*open)+10*hit
+   blade.rotation.z=(.56*open)+.7*a-.39*b+d*1.36
    plate.rotation.y=a*.8
   })
  }
@@ -167,6 +167,11 @@ export type Creature=ReturnType<typeof forge>
 export function perform(e:Creature,home:Vector3,p:Phase|undefined,t:number,time:number,hit:number,fall:number){
  const i=Object.keys(patterns).indexOf(e.design)
  const clock=time/1000
+ const cut=p?.op==='interrupt'
+ if(cut){
+  hit+=Math.sin(Math.PI*ease(t,.5,.89))*.94
+  t=Math.min(t,.25)*(1-ease(t,.46,.74))
+ }
  const gather=p?ease(t,0,.24)-ease(t,.28,.46):0
  const snap=p?ease(t,.26,.47)-ease(t,.5,.89):0
  const fold=ease(fall,.01,.81)

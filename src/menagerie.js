@@ -1,9 +1,10 @@
 // Art keys are independent of historical combat types and translated names.
+const stormColors=['#86f9ff','#ebacff','#ff823e']
 const skyCreatures=['coilwyrm','riveter','lurewing','stormheart']
 function creatureDesign(e){
- return skyCreatures.find(key=>[e.design,e.species,e.kind,e.family,e.id,e.type,e.name?.toLowerCase()].includes(key))||''
+ return skyCreatures.find(key=>key===(e.design||e.enemyId))||''
 }
-const creaturePhase=e=>e.stagePhase||e.phase||1
+const creaturePhase=e=>e.stagePhase||(e.enemyId==='stormheart'?stormPhase(e)+1:1)
 function paperCreature(design,phase){
  const ink='#0b162b',gold='#ffb43d',pearl='#fff6ca',sea='#58ffdb',teal='#087d7b'
  const line=(d,color)=>P(d,color,ink,4)
@@ -41,7 +42,7 @@ function paperCreature(design,phase){
    pair(()=>P('M5 -12Q4 -42 26 -49','none',gold,4)+C(26,-49,5,'#ff94d8'))+
    line('M-18 -6L0 50L18 -6Z','#552269')+C(0,-10,18,pearl,ink,4)+pair(()=>E(7,-12,4,7,ink))+jewel(0,18,1,'#ff88c2')
  }
- const hue=phase>1?'#ff7339':'#86f9ff'
+ const hue=stormColors[phase-1]
  return C(0,0,68,'#11213f',hue,4)+C(0,0,56,ink,gold,4)+
   part('wheel',seq(8,i=>'<g transform="rotate('+45*i+')">'+part('ray'+i,
    line(i%2?'M-13 12L-6 -23L16 -37L11 7Z':'M-20 1L0 -48L20 1L0 17Z',i%2?gold:'#49538a')+
@@ -76,10 +77,10 @@ function animatePaper(node,time,p=0){
    set('sail'+s,tr(0,0,14*Math.cos(clock*5)+9*hit))
   }
  }else{
-  const open=+node.dataset.phase>1
-  set('wheel',tr(0,0,clock*(open?31:14)+36*wind-21*hit))
+  const open=(+node.dataset.phase-1)/2
+  set('wheel',tr(0,0,clock*(14+open*23)+36*wind-21*hit))
   set('pupil','scale(1 '+(1-.8*wind+.25*hit)+')')
-  for(let i=0;i<8;i++)set('ray'+i,tr(0,-43-4*Math.sin(i+3*clock)-11*wind+8*hit-(open?6:0),(open?23:0)+33*wind-16*hit))
+  for(let i=0;i<8;i++)set('ray'+i,tr(0,-43-4*Math.sin(i+3*clock)-11*wind+8*hit-(open*7),(open*32)+33*wind-16*hit))
  }
 }
 
@@ -91,7 +92,7 @@ function signatureStroke(r,o,p){
  if(!key||o.op!=='foe'||!r.plan)return ''
  const [x,y]=r.spots[o.i]
  const u=smoothStep(p,.17,.5),k=wave(p,.07,.87),tail=smoothStep(p,.5,.82)
- const c={coilwyrm:'#69ffca',riveter:'#ffc259',lurewing:'#ffa4df',stormheart:+node.dataset.phase>1?'#ff8b49':'#a6faff'}[key]
+ const c={coilwyrm:'#69ffca',riveter:'#ffc259',lurewing:'#ffa4df',stormheart:stormColors[o.phase??(+node.dataset.phase-1)]}[key]
  const edge='#130e2f'
  const stroke=(d,width)=>P(d,'none',edge,width+4)+P(d,'none',c,width)
  const ghost=(x,y,k)=>group(x,y,k,P('M0 0Q-16 -44 -54 -43Q-58 6 -15 5L-29 28L0 15L29 28L15 5Q58 6 54 -43Q16 -44 0 0Z',edge,c,4)+
@@ -141,7 +142,7 @@ function brokenTell(r,index,t){
   sign(0,62-21*u,'BREAK','#9effe1',34,outline))
 }
 function timelineEffects(fx,watched){
- const cut=watched.filter(v=>v.cancel).map(v=>v.i)
+ const cut=watched.filter(v=>v.cancel&&!fx.some(o=>o.op==='interrupt'&&o.i===v.i)).map(v=>v.i)
  if(!cut.length)return fx
  const source=fx.find(v=>v.ok&&['skill','strike','snip','element'].includes(v.op))
  return fx.map(v=>v===source?{...v,breaks:cut}:v)
@@ -151,15 +152,15 @@ function timelineEffects(fx,watched){
 // The field notebook uses the same jointed plates as the Illustrated deck.
 // Keep the copy specific to what a player can see before a hit.
 const platesBook=[
- ['Coilwyrm','Watch the neck','The coils tighten before the jaws snap forward. Check both berths of the marked row.'],
- ['Riveter','Watch the hammers','The twin pistons rise before the smith drives a rivet home. Look for cover before choosing your next target.'],
- ['Lurewing','Follow the eyes','The spotted wings fold, then open into a fan of decoys. Check the target preview before spending Focus.'],
- ['Stormheart','Read the iris','The blue core turns to fire as the outer cage opens. Recheck Intel when the phase changes.']
+ ['Coilwyrm','Watch the neck','Constrict binds both berths on damage. Step out of the row or spend 1 Focus to Disrupt.'],
+ ['Riveter','Watch the hammers','Raised hammers signal cover. Hit from Prow to bypass it, or let Pip strip the rivets.'],
+ ['Lurewing','Follow the eyes','Folded wings open into decoys. Use Aim, Ground link or an arc to reveal the target.'],
+ ['Stormheart','Read the iris','Blue shell, violet evasion, then orange fury. Defenses change at once. Queued rows stay locked.']
 ]
 function fieldPlates(){
  pop('Sky bestiary',`<div class="plateBook">${platesBook.map(([title,hint,copy],i)=>
   `<section><button class="plateDemo" data-do="demo" data-i="${i}" aria-label="Show ${title} wind-up" aria-pressed="false">${svg('-138 -126 276 252',C(0,0,90,'#0c182b','#dfb570',2)+compass(106,'#976739',false)+
-    '<g data-design="'+skyCreatures[i]+'" data-phase="'+(i===3?2:1)+'">'+paperCreature(skyCreatures[i],i===3?2:1)+'</g>')}<span>Wind-up</span></button>
+    '<g data-design="'+skyCreatures[i]+'" data-phase="'+(i===3?3:1)+'">'+paperCreature(skyCreatures[i],i===3?3:1)+'</g>')}<span>Wind-up</span></button>
     <h3>${title}</h3><b>${hint}</b><p>${copy}</p></section>`).join('')}</div>
     ${btn('guide','Field guide','wide')}`)
  modal.querySelectorAll('.plateBook [data-design]').forEach((el,i)=>animatePaper(el,[100,0,850,0][i]))
@@ -179,10 +180,85 @@ function previewPlate(index){
  const tick=t=>{
   if(!modal.open||!button.isConnected)return
   const p=motion.matches?1:clamp((t-start)/(wind?350:760))
-  const pose=from+(to-from)*p
+  const pose=p===1?to:from+(to-from)*p
   button.pose=pose===1?0:pose
   animatePaper(subject,[100,0,850,0][index]+pose*970,pose)
   if(p<1)button.frame=requestAnimationFrame(tick)
  }
  tick(start)
+}
+
+// These cues have no hit roll. Never send them through the damage or miss
+// path. Support flows from the caster to the actual recipient indices.
+function stageSpecial(r,o,p,t){
+ const source=r.monsters[o.i],[x,y]=r.spots[o.i]
+ const phase=o.op==='phaseShift'
+ if(phase&&p>=contact&&+source.dataset.phase!==o.phase+1){
+  source.dataset.phase=o.phase+1
+  source.innerHTML=paperCreature('stormheart',o.phase+1)
+  source.bones=null
+  animatePaper(source,t,p)
+ }
+ const cut=o.op==='interrupt'
+ const pose=cut?Math.min(p,.25)*(1-smoothStep(p,.46,.74)):p
+ if(!Fleet.frame(t,o,p,o.ms)){
+  atRest(r,t)
+  if(source.dataset.design)animatePaper(source,t,pose)
+  if(cut&&p>=contact)source.setAttribute('transform',tr(39*recoil(p),-11*recoil(p),26*recoil(p)))
+ }
+ const grow=smoothStep(p,.06,.45),fade=1-smoothStep(p,.77,1)
+ const edge='#10162a',aqua='#8fffdc'
+ let art=''
+ if(cut){
+  const [u,v]=r.positions[o.n],k=smoothStep(p,.08,.5)
+  const path='M'+u+' '+(v-71)+' Q'+(u+x)/2+' '+Math.min(y,v-71)+' '+x+' '+y
+  art=P(path,'none',aqua,6,'pathLength="1" stroke-dasharray="'+k+' 1" opacity="'+(1-smoothStep(p,.5,.75))+'"')
+  art+=group(x,y,grow*fade,C(0,0,85,'none',aqua,5)+
+   P('M-34 -40L34 28M34 -40L-34 28','none',edge,24)+P('M-34 -40L34 28M34 -40L-34 28','none',aqua,12))
+  if(p>=contact)art+=brokenTell(r,o.i,p)
+ }else if(phase){
+  const c=stormColors[o.phase],k=wave(p,0,1)
+  art=group(x,y,1,compass(81+24*k,c,false)+seq(8,i=>group(0,0,k,
+   P('M-9 -78L0 -110L9 -78Z',c,edge,3),'transform-origin="0 0" style="rotate:'+(45*i+90*p)+'deg"')))
+  if(p>=contact)art+=sign(x,y+59,stormPhases[o.phase],c,32,'data-shift="'+o.phase+'" stroke="#10162a" stroke-width="8" paint-order="stroke"')
+ }else{
+  const cover=o.cue==='buildCover',c=cover?'#ffcd70':'#ffb3ed'
+  const k=smoothStep(p,.2,.5)
+  for(const i of o.targets){
+   const [u,v]=r.spots[i],a=x+(u-x)*k,b=y+(v-y)*k-58*Math.sin(Math.PI*k)
+   const sigil=cover?P('M-41 -20L-18 -38H18L41 -20V28H-41Z',edge,c,5)+
+    P('M-28 -11H28M-28 9H28M0 -29V-11M-15 -11V9M13 -11V9M0 9V26','none',c,5):
+    P('M0 9Q-57 -70 -56 -6Q-39 24 -14 14L-28 34L0 19L28 34L14 14Q39 24 56 -6Q57 -70 0 9Z',edge,c,5)+C(0,6,9,c)
+   art+=group(a,b,grow*fade,sigil,'data-aid="'+i+'"')
+   if(p>=contact)art+=sign(u,v+62,cover?'Cover':'Decoy',c,31,'stroke="#10162a" stroke-width="8" paint-order="stroke"')
+  }
+ }
+ r.fx.innerHTML='<g data-tell="'+o.enemyId+'" data-cue="'+o.cue+'" opacity="'+fade+'">'+art+'</g>'
+}
+
+// Lunge already has a course, and Cut the line already has an interrupt.
+// For the six other setups project the affected combatants without adding
+// commands or changing the saved timeline.
+function setupGesture(s,recipient){
+ const n=s.turn,f=s.battle,i=f.target,id=hero(s).id
+ const op=['guard','aim','','snip','','aim','aim','riposte'][id]
+ const targets=id===0?s.party.flatMap((h,j)=>alive(h)?[j]:[]):id===7?[recipient]:id===5?[i,f.foes.findIndex((e,j)=>j!==i&&alive(e))]:[i]
+ return {n,i,op,targets,setup:id,title:talent(s).name,ok:true}
+}
+function paintSetup(r,o,p){
+ const [x,y]=r.positions[o.n],id=o.setup,c=jewels[id],flight=smoothStep(p,.1,.52),peak=wave(p,.01,.98)
+ const ally=id===0||id===7
+ const art=o.targets.map((i,j)=>{
+  const [a,b]=(ally?r.positions:r.spots)[i],u=x+(a-x)*flight,v=y-78+(b+(ally?-74:0)-y+78)*flight-48*Math.sin(flight*Math.PI)
+  if(id===0)return ward(a+18,b-78,.61*peak,c)
+  if(id===7)return group(u,v,peak,C(0,0,14,c,inkD,4)+P('M12 0V-41L33 -30','none',c,7))
+  if(id===5){
+   const [m,l]=j?r.spots[o.i]:[x,y-78]
+   const end=m+(a-m)*flight,top=l+(b-l)*flight
+   return P('M'+m+' '+l+'L'+((m+end)/2-12)+' '+(l+top)/2+'l24 -9L'+end+' '+top,'none',c,peak*9)+C(end,top,12*peak,iceD)
+  }
+  if(id===3)return seq(6,k=>group(u,v,peak,group(35+56*flight,0,1,P('M-16 -7H12V7H-16Z',c,inkD,3)),`style="rotate:${k*60+100*p}deg"`))
+  return group(u,v,peak,id===6?C(0,0,29,'none',c,6)+P('M0 -46V46M-46 0H46','none',c,5):compass(43,c))
+ }).join('')
+ r.fx.insertAdjacentHTML('beforeend','<g data-setup="'+id+'">'+art+'</g>')
 }

@@ -15,20 +15,23 @@ const {rules}=require('../scripts/build.cjs')
 
 async function campaign(browser,scenario){
   const {width,height,config,pace,quality}=scenario
+  const entry=scenario.six?'voyageSix':'expedition'
   const {expedition,action,pack}=new Function('matchMedia',(scenario.legacy?legacy:rules())+
-    '\nreturn {expedition,action,pack}')(()=>({matches:true,addEventListener(){}}))
-  const {p,press,close}=await open(browser,width,height)
+    '\nreturn {expedition:'+entry+',action,pack}')(()=>({matches:true,addEventListener(){}}))
+  const {p,press,close}=await open(browser,width,height,scenario.motion==='reduced'?{reducedMotion:'reduce'}:{})
   const expected=expedition(config,pace)
   const began=Date.now()
   await p.goto(url)
-  await p.evaluate(({config,pace,quality,save})=>{
+  await p.evaluate(({config,pace,quality,save,six})=>{
     Fleet.quality(quality)
-    start(save?unpack(save):expedition(config,pace))
+    start(save?unpack(save):(six?voyageSix:expedition)(config,pace))
   },{...scenario,save:scenario.legacy?pack(expected):null})
   let handoffs=0,battles=0,steps=0,renderer,commands=0
   const reach=async(op,i)=>{commands++;await press(op,i)}
   while(expected.phase!=='end'){
-    const a=decide(expected), [op,i]=a
+    const a=decide(expected)
+    if(scenario.six&&a[0]==='roomLeave')a.push(scenario.route??0)
+    const [op,i]=a
     const battle=expected.phase==='battle' && !expected.pass
     if(battle){
       if(!renderer)renderer=await gpu(p)
