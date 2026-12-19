@@ -77,7 +77,7 @@ async function probe(p,mode,hz,gap,reduce){
   for(const mode of ['lit','flat'])for(const [hz,gap] of [[15,0],[30,0],[60,0],[30,410],[30,620]]){
    const out=await probe(p,mode,hz,gap,false)
    assert.deepEqual(out.checkpoints,base.checkpoints)
-   assert.deepEqual(out.warnings,[['A Claw',[0]],['B Squall · Miss',[2,5]],['Tripwire · Miss',[5]],
+   assert.deepEqual(out.warnings,[['A Claw',[0]],['B Squall',[2,5]],['Tripwire',[5]],
     ['A Crush',[0,3]],['B Claw',[2]],['C Squall',[1,4]],['Firework',[5]]])
    assert.equal(out.impacts.length,15)
    if(!ref){ref=out;console.log(JSON.stringify(out.warnings),out.impacts.length,'impacts')}

@@ -100,7 +100,7 @@ export class Course {
 
 export function approach(target:Vector3,id:number,width:number){
   // Leave the blade between attacker and target at maximum forward lean.
-  const reach=[118,90,118,88,112,86,87,82][id]
+  const reach=[129,90,135,88,127,86,87,82][id]
   const edge=target.x-reach<85-width/2
   return V(Math.max(80-width/2,target.x-reach),0,target.z+(edge?140:25))
 }
@@ -109,6 +109,7 @@ export function course(l:Layout,positions:Pair[],p:Phase,id:number){
   const home=metric(deckPoint(positions[p.n],l))
   const target=deckPoint(l.spots[p.i],l).add(V(0,69,69/Math.tan(tilt)))
   const aim=metric(p.op==='walk'?deckPoint(l.seats[p.to!],l):approach(target,id,l.w))
+  if(p.op==='skill'&&id===0)aim.x+=14
   const obstacles=positions.filter((_,i)=>i!==p.n).map(v=>metric(deckPoint(v,l)))
   l.spots.forEach((v,i)=>{
     if(i!==p.i&&l.enemies[i].alive)obstacles.push(metric(deckPoint(v,l)).add(V(0,0,65)))

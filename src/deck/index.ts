@@ -4,6 +4,7 @@ import {
 } from 'three'
 import { Workshop, V, ease, tilt, deckPoint, type Phase, type Layout, type Pair, gold, joint, show } from './shop'
 import { recruit, type Hero } from './crew'
+import { forge, perform, type Creature } from './tempest'
 import { hatch, type Monster } from './foes'
 import { course } from './path'
 import { stance, hover, spring, reach, hitWeight } from './motion'
@@ -36,7 +37,7 @@ class Display{
   private floor=new Mesh(new PlaneGeometry(4000,4000),new ShadowMaterial({opacity:.45,color:0x070d1d}))
   private workshop?:Workshop
   private crew:Hero[]=[]
-  private enemies:Monster[]=[]
+  private enemies:(Monster|Creature)[]=[]
   private shade:Mesh[]=[]
   private effects!:Effects
   private perches:ReturnType<typeof joint>[]=[]
@@ -90,14 +91,14 @@ class Display{
     this.resize()
     this.feet=l.positions.slice()
     this.fallen.clear()
-    const signature=JSON.stringify([l.w,l.units.map(h=>h.id),l.enemies.map(e=>[e.type,e.boss]),preference])
+    const signature=JSON.stringify([l.w,l.units.map(h=>h.id),l.enemies.map(e=>[e.type,e.boss,e.design,e.stagePhase]),preference])
     if(signature===this.key)return
     this.key=signature
     this.workshop?.dispose()
     const w=this.workshop=new Workshop(this.scene)
     this.perches=ship(w,l)
     this.crew=l.units.map(u=>recruit(w,u.id))
-    this.enemies=l.enemies.map(e=>hatch(w,e.type,e.boss))
+    this.enemies=l.enemies.map(e=>e.design?forge(w,e.design,e.stagePhase||1):hatch(w,e.type,e.boss))
     this.effects=new Effects(w)
     this.circles=l.spots.map(()=>{
       const group=joint(w.root)
@@ -139,9 +140,9 @@ class Display{
       const active=!incoming&&p?.n===i&&p.op!=='burn'?p:undefined
       const dest=active&&moving?deckPoint(l.seats[active.to!],l):nests[p?.i??0]
       const quiet=p&&!active?time-t*duration:time
+      unit.chest.scale.setScalar(l.w===1100?1.06:1)
       stance(unit,homes[i],dest,active,t,quiet,hit?kick*hitWeight(hit[1]):0,!l.units[i].alive,l.w)
       show(unit.root,l.units[i].alive?1:.69)
-      unit.chest.scale.setScalar(l.w===1100?1.06:1)
       if(incoming&&!p.ok&&p.n===i){
         const dodge=ease(t,.28,.49)-ease(t,.57,.84)
         unit.chest.rotation.z+=.51*dodge
@@ -159,7 +160,9 @@ class Display{
       const damage=p&&!incoming&&p.ok?(p.i===i?p.dmg:p.chain?.includes(i)?p.arcDamage??5:0):0
       const fall=p?.defeated?.includes(i)?Math.max(0,(t-.5)*2):0
       const shock=damage?kick*hitWeight(damage):0
-      hover(e,nests[i],p?.op==='foe'&&p.i===i?p:undefined,t,time,shock,fall)
+      const move=p?.op==='foe'&&p.i===i?p:undefined
+      if('design' in e)perform(e,nests[i],move,t,time,shock,fall)
+      else hover(e,nests[i],move,t,time,shock,fall)
       if(damage&&damage>=10&&seconds>0){
         const stagger=ease(seconds,0,.135)-ease(seconds,.155,.38)
         e.body.rotation.z+=stagger*.32
@@ -167,7 +170,7 @@ class Display{
       }
       this.recoil.push(e.root.position.x-nests[i].x)
       this.falls.push(fall)
-      const scale=(l.tall?.92:1.04)*(e.boss?1.06:1)
+      const scale=(l.tall?.92:1.04)*(l.enemies[i].boss?1.06:1)
       show(e.root,alive?scale*(1-ease(fall,.72,1)):.00001)
       if(fall===1)this.fallen.add(i)
       const halo=this.circles[i]

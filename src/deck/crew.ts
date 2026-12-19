@@ -129,10 +129,9 @@ function kit(w:Workshop,hand:Group,id:number,s:number){
     for(const d of sides){
       m(tool,'barrel',gold,7,16*d,0,3,37,3).rotation.z=-d*.43
       m(tool,'barrel',indigo,9,36*d,0,3,23,3).rotation.z=d*.72
-      m(tool,'barrel',ivory,-8,22*d,0,.8,50,.8).rotation.z=-d*.52
+      m(tool,'stud',c,2,45*d,0,3,3,3,true)
     }
-    m(tool,'box',ivory,12,0,0,66,2,2)
-    m(tool,'jewel',c,47,0,0,11,5,5,true)
+
   }else{
     m(tool,'facet',gold,-7,0,1,21,17,9)
     m(tool,'globe',0x9d4822,-7,0,6,18,14,6)
@@ -237,6 +236,32 @@ export function recruit(w:Workshop,id:number){
     m(hand,'facet',0x51384b,0,0,0,7.5,7.5,7.5)
     return {shoulder,elbow,hand,tool:kit(w,hand,id,s)}
   })
+  const grip=arms[1].tool
+  const bow=id===6?{
+    cords:sides.map(()=>m(grip,'barrel',ivory,0,0,0,1,1,1)),
+    arrow:joint(grip)
+  }:undefined
+  if(bow){
+    m(bow.arrow,'box',ivory,33,0,0,66,2,2)
+    m(bow.arrow,'jewel',c,68,0,0,11,5,5,true)
+    m(bow.arrow,'jewel',gold,9,0,0,9,5,3)
+  }
+  const moving=joint(grip)
+  if(id===1){
+    moving.position.x=51
+    m(moving,'ring',c,0,0,0,23,23,20,true)
+    m(moving,'stud',ivory,0,23,0,4,4,4)
+  }else if(id===3){
+    m(moving,'barrel',iron,41,0,0,8,19,8).rotation.z=1.57
+    m(moving,'barrel',c,50,0,0,9,4,9,true).rotation.z=1.57
+  }else if(id===5){
+    moving.position.x=64
+    m(moving,'jewel',ivory,0,0,0,8,8,8,true)
+  }else if(id===4){
+    m(moving,'cone',gold,32,12,0,6,16,5).rotation.z=1.3
+  }else if(id===7){
+    for(const y of [-5,0,5])m(moving,'box',c,10,y,14,55,1.3,1,true)
+  }
   const legs=sides.map(s=>{
     const boot=joint(root,s*16,6,0)
     boot.scale.x=breadth
@@ -247,6 +272,6 @@ export function recruit(w:Workshop,id:number){
     return {boot,thigh:m(root,'cuff',indigo,0,0,0,1,1,1),shin:m(root,'barrel',iron,0,0,0,1,1,1),
       knee:m(root,'facet',coat,0,0,0,10,10,10)}
   })
-  return {id,root,hip,chest,cape,neck,head,tail,arms,legs}
+  return {id,root,hip,chest,cape,neck,head,tail,arms,legs,bow,moving}
 }
 export type Hero=ReturnType<typeof recruit>

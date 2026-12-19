@@ -212,3 +212,44 @@ test('all eight resting rigs fit the rails and finish a strike in their idle pos
     shop.dispose()
   }
 })
+
+test('weapons reach the attack plane and return without stretching the elbow',t=>{
+ for(const plan of [wide,tall]){
+  const l={...plan,enemies:plan.spots.map(()=>({alive:true}))}
+  const pos=[plan.seats[0]]
+  const goals=l.spots.map(q=>deckPoint(q,plan).add(V(0,69,69/Math.tan(tilt))))
+  for(let id=0;id<8;id++){
+   const shop=new Workshop(new Scene()),unit=recruit(shop,id)
+   const home=deckPoint(pos[0],plan)
+   unit.chest.scale.setScalar(plan===wide?1.06:1)
+   for(const op of ['strike','skill'])for(const [i,dest] of goals.entries()){
+    const p={op,n:0,i,ok:true}
+    const melee=[0,2,4].includes(id)
+    if(melee)p.road=course(l,pos,p,id)
+    for(const phase of [.05,.19,.225,.32,.5,.61,.8,.99,1]){
+     stance(unit,home,dest,p,phase,0,0,false,plan.w)
+     unit.root.updateMatrixWorld(true)
+     for(const arm of unit.arms){
+      const local=node=>unit.chest.worldToLocal(node.getWorldPosition(V()))
+      const a=local(arm.shoulder),b=local(arm.elbow),c=local(arm.hand)
+      assert.ok(Math.abs(a.distanceTo(b)-24)<.0001)
+      assert.ok(Math.abs(c.distanceTo(b)-24)<.0001)
+     }
+     if(id===6&&phase===.19){
+      const hold=unit.arms[0].hand.getWorldPosition(V())
+      assert.ok(hold.distanceTo(unit.bow.arrow.getWorldPosition(V()))<.001,'hand must meet nock '+hold.distanceTo(unit.bow.arrow.getWorldPosition(V())))
+     }
+     if(melee&&phase===.5){
+      const shield=id===0&&op==='skill'
+      const tip=unit.arms[shield?0:1].tool.localToWorld(shield?V(0,0,18):V([78,0,56,0,42][id],0,0))
+      const [x,y]=toHUD(tip,l),[u,v]=l.spots[i]
+      const gap=Math.hypot(u-x,v-y)
+      assert.ok(gap<(shield?70:38),[plan.w,op,id,i,gap].join('/'))
+      if(i===0)t.diagnostic([plan.w,id,op,'contact to target center',gap.toFixed(1)].join(' / '))
+     }
+    }
+   }
+   shop.dispose()
+  }
+ }
+})

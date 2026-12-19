@@ -105,7 +105,7 @@ export type Pair=[number,number]
 export type Phase={road?:import('./path').Course, defeated?:number[], op:string,title:string,n:number,i:number,ok:boolean,chain?:number[],struck?:Pair[],
   protect?:number,from?:number,to?:number,dmg?:number,element?:number,arcDamage?:number}
 export type Layout={w:number,h:number,spots:Pair[],seats:Pair[],positions:Pair[],tall:boolean,
-  units:{id:number,alive:boolean}[],enemies:{type:number,boss:boolean,alive:boolean}[],turn:number,target:number}
+  units:{id:number,alive:boolean}[],enemies:{design?:import('./tempest').Design,stagePhase?:number,type:number,boss:boolean,alive:boolean}[],turn:number,target:number}
 export const tilt=.355
 export const deckPoint=(p:Pair,l:Layout)=>V(p[0]-l.w/2,0,(p[1]-l.h/2)/Math.sin(tilt))
 export const toHUD=(v:Vector3,l:Layout)=>[v.x+l.w/2,v.z*Math.sin(tilt)-v.y*Math.cos(tilt)+l.h/2]

@@ -13,9 +13,14 @@ function pose(r,n,q={}){
  set('head',`rotate(${head} 5 -61)`)
  set('ribbon',`rotate(${flow} -10 -54) scale(.8 1)`)
  set('tail',tr(0,-67+knee,flow*.7)+' scale(.82 1)')
+ if(n===6&&r.string){
+  r.string.setAttribute('d','M-14 -64L'+(-18-(q.draw||0)*49)+' 0L-14 64')
+  set('shaft',tr(-49*(q.draw||0),0))
+  r.shaft.style.opacity=String(1-(q.loose||0))
+ }
  soles(r,knee,step,q.road,q.travel,q.scale)
  for(let i of [-1,1]){
-  const a=i===1?arm:off,b=i===1?elbow:78,w=i===1?wrist:n===2?150+flow:n===1?-19:-6
+  const a=i===1?arm:off,b=i===1?elbow:q.backElbow??78,w=i===1?wrist:q.backGrip??(n===2?150+flow:n===1?-19:-6)
   set('arm'+i,tr(i*[27,22,19,24,20,19,18,25][n],-43,a+(i===1?0:[-16,3,-27,4,9,-14,18,8][n])))
   set('elbow'+i,tr(32,0,b-a))
   set('hand'+i,tr(34,0,w-b-lean)+' scale(.89)')
@@ -44,4 +49,68 @@ function flash(x,y,c,p,damage){
 }
 function arc(x,y,a,s,c,flip=1){
  return `<g transform="${tr(x,y,a)} scale(${s} ${s*flip})">${P('M-43 -108Q163 -56 62 111Q103 -31 -43 -108Z',c+'b9')}${P('M-43 -108Q163 -56 62 111Q138 -41 -43 -108Z',iceD)}</g>`
+}
+
+// Anticipate, load and recover on the same contact clock as the deck rigs.
+// Angles are in the local frame of each arm. The feet still follow the road.
+function flourish(id,q,t,skill,landed){
+ const brace=wave(t,.03,.3),throwing=smoothStep(t,.13,.224)-smoothStep(t,.26,.56)
+ const press=smoothStep(t,.31,.49)-smoothStep(t,.53,.74)
+ const rebound=wave(t,.51,.73)-.38*wave(t,.73,.94)
+ const stop=wave(t,.22,.46)
+ const strength=[1.25,.78,.62,.9,.84,.42,.71,.64][id]
+ const tune=(key,value,u)=>q[key]+=(value-q[key])*u
+ q.lean+=strength*(-12*brace+8*press-6*rebound)
+ q.knee+=strength*(12*brace+8*press-5*rebound)
+ q.flow+=17*rebound
+ q.head-=10*press
+ if([0,2,4].includes(id)){
+  const miss=landed?0:-35
+  tune('arm',skill&&id===0?36:4,press)
+  tune('elbow',-8,press)
+  tune('wrist',miss+(id===4?-7:4),press)
+  q.wrist+=23*rebound
+  if(id===0&&skill){tune('off',-9,press);q.backElbow=78-86*press}
+  if(id===2&&skill){
+   const slash=wave(t,.45,.72)
+   q.backElbow=78-110*slash
+   q.backGrip=150-171*slash
+   tune('off',-13,slash)
+  }
+  if(id===4&&skill)q.y-=34*wave(t,.26,.48)
+ }else if(id===1){
+  q.off-=76*throwing
+  q.wrist+=38*throwing-17*rebound
+  q.knee+=12*stop
+ }else if(id===3){
+  q.x+=27*stop
+  q.y+=12*stop
+  q.lean-=11*stop
+  tune('arm',-8,throwing)
+  tune('elbow',-4,throwing)
+  tune('wrist',skill?-24:-2,throwing)
+  q.off-=54*throwing
+ }else if(id===5){
+  q.flow-=36*stop
+  q.arm-=52*brace
+  q.off-=116*press
+  q.wrist+=33*throwing
+ }else if(id===6){
+  const reach=smoothStep(t,.022,.17)-smoothStep(t,.42,.85)
+  q.draw=smoothStep(t,.022,.19)-smoothStep(t,.194,.23)
+  q.loose=smoothStep(t,.22,.23)-smoothStep(t,.82,.97)
+  q.x+=28*stop
+  tune('arm',0,reach)
+  tune('elbow',-4,reach)
+  tune('wrist',-5,reach)
+  q.off=116-95*reach+39*q.draw
+  q.backElbow=78-100*reach
+  q.lean+=8*reach-5*stop
+ }else if(id===7){
+  const pluck=Math.sin(t*(skill?37:19))*wave(t,.01,.9)
+  q.backElbow=78-77*press+31*pluck
+  q.off-=18*pluck
+  q.wrist+=21*pluck
+  q.head+=11*pluck
+ }
 }

@@ -1,4 +1,4 @@
-import type { Vector3 } from 'three'
+import { Quaternion, type Vector3 } from 'three'
 import { approach, Course } from './path'
 import { V, link, hump, ease, span, sides, type Phase } from './shop'
 import type { Hero } from './crew'
@@ -41,7 +41,7 @@ function gait(road:Course,u:number,walk:boolean):Run{
 function footwork(a:Hero,run:Run|undefined,lean:number,bend:number,lift:number){
   const turn=-a.root.rotation.y
   const bob=run?Math.sin(run.phase*Math.PI)**2:0
-  a.hip.position.set(lean*4,55-bend*11-3*bob+lift,0)
+  a.hip.position.set(lean*11,55-bend*11-3*bob+lift,0)
   for(const [index,s] of sides.entries()){
     const {boot,thigh,shin,knee}=a.legs[index]
     let up=0
@@ -284,6 +284,19 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   bend+=knee*carry
   off+=free*carry
   twist+=yaw*carry
+  // Shift over the trailing leg before drive. A resisted stop at the
+  // leading foot, followed by a softer counter-rotation, absorbs momentum.
+  const attack=p?.op==='strike'||p?.op==='skill'
+  const transfer=attack?ease(t,.04,.16)-ease(t,.16,.29):0
+  const land=attack?hump(t,.365,.663):0
+  const brake=attack?spring(t-.5,21,8)*(1-ease(t,.75,.98)):0
+  const mass=[1.16,.63,.79,1,.75,.48,.8,.67][id]
+  const trail=attack?hump(t,.55,.88):0
+  lean+=mass*(-.155*transfer+.123*land-.16*brake)
+  bend+=mass*(.17*transfer+.23*land+.22*brake)
+  twist+=mass*(.22*transfer-.16*land+.11*trail)
+  angle-=mass*(.27*brake+.23*trail)
+  if(skill&&melee&&id!==0)twist*=1-.88*(ease(t,.41,.49)-ease(t,.52,.65))
   root.rotation.y=twist
   if(down){bend=1.6;lean=.74}
   root.position.x-=hit*15
@@ -299,9 +312,90 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
     const arm=arms[i], u=i?upper:off, l=i?lower:second
     arm.shoulder.rotation.set(0,-s*.15,s*(u+breath+hit*.63))
     arm.elbow.rotation.set(0,-s*.29,s*l)
+    arm.tool.rotation.x=0
     arm.tool.rotation.y=i?(id===6?-.24:0)*carry:id===0&&skill?-drive*1.41:0
     arm.tool.rotation.z=(i?angle:other)-s*(u+l)
   }
+  handle(a,p,dest,t)
+}
+
+// Bend toward a hand target in chest space. The upper and lower arms keep
+// their lengths, even when the off hand cannot reach a distant tool.
+function grip(a:Hero,i:number,goal:Vector3,mix:number,axis?:Vector3){
+  if(mix<=0)return
+  const arm=a.arms[i], side=sides[i]
+  const to=goal.clone().sub(arm.shoulder.position).clampLength(1,47.8)
+  const pole=V(.25*side,-.86,i?-.5:.5)
+  pole.addScaledVector(to,-pole.dot(to)/to.lengthSq()).normalize()
+  const elbow=to.clone().multiplyScalar(.5).addScaledVector(pole,Math.sqrt(576-to.lengthSq()*.25))
+  const along=V(side,0,0)
+  const upper=new Quaternion().setFromUnitVectors(along,elbow.normalize())
+  const lower=new Quaternion().setFromUnitVectors(along,to.sub(elbow.multiplyScalar(24)).normalize())
+  arm.shoulder.quaternion.slerp(upper,mix)
+  arm.elbow.quaternion.slerp(upper.invert().multiply(lower),mix)
+  if(axis){
+    const held=new Quaternion().setFromUnitVectors(V(1,0,0),axis.normalize())
+    arm.tool.quaternion.slerp(lower.invert().multiply(held),mix)
+  }
+}
+
+function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number){
+ const attack=p?.op==='strike'||p?.op==='skill'
+ const skill=p?.op==='skill'
+ const cast=attack?ease(t,.02,.18)-ease(t,.43,.85):0
+ const release=attack?ease(t,.15,.23)-ease(t,.25,.49):0
+ const springBack=attack?spring(t-.23,24,9)*(1-ease(t,.53,.9)):0
+ const pick=attack?Math.sin(t*(skill?37:19))*cast:0
+ const {id,bow,moving,arms,chest}=a
+ const socket=arms[1].tool
+ const local=(point:Vector3)=>chest.worldToLocal(socket.localToWorld(point.clone()))
+ if(bow){
+   // The string, nock and drawing hand share a point until loose.
+   const pull=attack?ease(t,.015,.19)-ease(t,.194,.23):0
+   const x=-20-39*pull+6*springBack
+   const nock=V(x,0,0)
+   if(cast){
+    grip(a,1,V(55,35+5*springBack,23),cast,V(1,.03+.09*springBack,.18))
+    grip(a,0,local(nock),cast*(1-ease(t,.205,.28)))
+   }
+   for(const [j,s] of sides.entries())link(bow.cords[j],nock,V(1,s*45,0),1.25)
+   bow.arrow.position.copy(nock)
+   bow.arrow.scale.setScalar(attack?1-ease(t,.223,.239)+ease(t,.78,.96):1)
+ }
+ if(id===1)moving.rotation.set(.41,cast*2.7,.67+cast*3.1)
+ if(id===3)moving.position.x=-11*springBack
+ if(id===4)moving.rotation.z=.51*cast
+ if(id===5)moving.scale.setScalar(.14+1.6*cast+.41*release)
+ if(id===7)moving.rotation.z=.064*pick
+ if(!attack)return
+ if(id===3){
+   grip(a,1,V(48-9*springBack,30+7*springBack,24),cast,V(1,(skill?.34:.07)+.35*springBack,.2))
+   grip(a,0,V(11,17,26),cast)
+ }else if(id===7){
+   grip(a,1,V(27,21,30),cast,V(1,.63,.1))
+   grip(a,0,local(V(-11,9*pick,15)),cast)
+ }else if(id===1||id===5){
+   const wand=id===1
+   const tip=V(1,(wand?1.65:1.04)-release*(wand?1.03:.91),.22)
+   grip(a,1,V(46,27+(wand?12:21)*cast-9*release,19),cast,tip)
+   grip(a,0,V(6,wand?25:47,31),cast,V(1,.27,.15))
+ }else if(id===0||id===2||id===4){
+   const strike=ease(t,id===0?.369:.389,.492)-ease(t,.525,.668)
+   const miss=p.ok?0:30
+   const aim=chest.worldToLocal(dest.clone().add(V(0,miss,9)))
+   const point=V(id===0?57:60,25+(id===4?8:0),16)
+   const angle=aim.clone().sub(point)
+   if(id===0&&skill){
+    grip(a,0,V(21,27,19),strike,V(0,.1,-1))
+   }else{
+    grip(a,1,point,strike,angle)
+    if(id===2&&skill){
+     const reverse=ease(t,.49,.572)-ease(t,.586,.708)
+     const second=V(20,24,18)
+     grip(a,0,second,reverse,aim.sub(second))
+    }
+   }
+ }
 }
 
 // Attacks project from the enemy's own airspace. Each creature has a

@@ -190,7 +190,7 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
 [aria-busy=true] .vacantPin{visibility:hidden}
 
 /* A detour round a blocked left berth can cross the station label. */
-.field.inTransit :is([data-plate],[data-station]){opacity:.18}
+.field.inTransit [data-warning]{visibility:hidden}
 .deckKeys{display:none}
 @media(max-width:600px){
  .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle,.modern .seeDeck{min-width:44px;min-height:44px}

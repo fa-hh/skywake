@@ -28,7 +28,7 @@ function battlefield(s){
  const plan=deckPlans[view]||{w:920,h:420,k:.78,scale:1,foes:foeSpots}
  const {w,h,k,scale}=plan,spots=plan.foes[f.foes.length]
  const tall=view==='tall'
- const backdrop=`<g transform="scale(${w/920} ${deck(s) ? .75 : h/420})">${fair(s)?midway(s.floor):`<g transform="scale(1.1 .86)">${airDeck(f.foes[0].type)}</g>`}</g>`
+ const backdrop=`<g transform="scale(${w/920} ${deck(s) ? .75 : h/420})">${fair(s)?midway(s.floor):`<g transform="scale(1.1 .86)">${airDeck(f.foes[0].type%3)}</g>`}</g>`
  const friends=s.party.map((p,i)=>{
   const [x,y]=deck(s)?plan.seats[f.seats[i]]:squadSpots[s.party.length][i],active=s.turn===i
   const halo=active&&!deck(s)?group(x,y,.93,E(0,0,105,19,'#7bfff34c')+`<ellipse rx="101" ry="17" stroke="#adfff4" stroke-width="4" fill="none"/>`+P('M-17 -182L0 -176L17 -182L0 -162Z','#a2ffeb',inkD,4)):''
@@ -36,11 +36,12 @@ function battlefield(s){
  }).join('')
  let badges=''
  const enemies=f.foes.map((e,i)=>{
+  const design=creatureDesign(e),phase=creaturePhase(e)
   const [x,y]=spots[i],on=f.target===i,c=on?'#ffe89a':'#d0d5da'
   const badge=group(0,deck(s)?112:88,tall?1.32:1.15,rectPlate(-22,-19,44,37,on?c:'#0f2637',c,10)+sign(0,9,letters[i],on?inkD:c,26))
   badges+=group(x,y,scale,badge,alive(e)?'':'opacity=".19"')
   return group(x,y,scale,(on?C(0,0,87,'#ffcc5d35',c,3)+compass(116,c,false):'')+
-  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}" data-family="${e.type}"><svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg></g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
+  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}" data-family="${e.type}" data-design="${design}" data-phase="${phase}">${design?paperCreature(design,phase):`<svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg>`}</g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
  }).join('')
  const art=svg(`0 0 ${w} ${h}`,`<g stroke-linejoin="round">${backdrop}${deck(s)?gangway(s,plan):''}${friends}${enemies}<g data-action></g></g>`,'tableau')+
   svg(`0 0 ${w} ${h}`,badges+(deck(s)?nameplates(s,plan)+deckLabels(s,plan):'')+'<g data-impact></g>','plates')
@@ -66,11 +67,12 @@ function stageRig(){
  return {actors,monsters,plan,positions:actors.map(a=>[+a.node.dataset.x,+a.node.dataset.y]),scale:plan?.k||.78,fx:app.querySelector('[data-impact]'),spots:(plan?.foes||foeSpots)[monsters.length]}
 }
 function atRest(r,t){
+ r.clock=t
  for(const [i,{parts,id}] of r.actors.entries()){
   const w=Math.sin(.0027*t*[1,.72,1.27,1.1,1.46,.68,.79,1.17][id]+i)
   pose(parts,id,{breathe:w*2,flow:w*5,head:w*2,arm:54+w*4,elbow:-18+w*5})
  }
- r.monsters.forEach((v,i)=>{const a=Math.sin(.003*t+i);v.setAttribute('transform',tr(0,-6*a,3*a))})
+ r.monsters.forEach((v,i)=>{if(v.dataset.design)return animatePaper(v,t);const a=Math.sin(.003*t+i);v.setAttribute('transform',tr(0,-6*a,3*a))})
 }
 function idleCompany(){
  cancelAnimationFrame(raf)
@@ -80,7 +82,7 @@ function idleCompany(){
  app.querySelector('.field').addEventListener('illustrate',()=>atRest(r,0),{once:true})
  Fleet.mount(app.querySelector('.field'),{w:l.w,h:l.h,spots:r.spots,seats:l.seats,positions:r.positions,tall:l===deckPlans.tall,
   turn:g.turn,target:g.battle.target,units:g.party.map(p=>({id:p.id,alive:alive(p)})),
-  enemies:g.battle.foes.map(e=>({type:e.type,boss:e.boss,alive:alive(e)}))})
+  enemies:g.battle.foes.map(e=>({type:e.type,design:creatureDesign(e),stagePhase:creaturePhase(e),boss:e.boss,alive:alive(e)}))})
  function frame(t){
   if(busy||!r.fx.isConnected)return
   if(!Fleet.frame(t))atRest(r,t)
@@ -100,7 +102,8 @@ function paintPhase(r,o,t){
  let art=''
  if(o.op==='foe'||o.op==='trap'){
   const trap=o.op==='trap',red=trap?'#ff8e72':'#ffb341'
-  if(!trap){
+  if(!trap&&r.monsters[o.i].dataset.design)animatePaper(r.monsters[o.i],r.clock||0,t)
+  else if(!trap){
     const scale=r.plan?.scale||1
     const slam=o.title.includes('Crush'),claw=o.title.includes('Claw')
     const type=+r.monsters[o.i].dataset.family
@@ -139,12 +142,12 @@ function paintPhase(r,o,t){
     art=ward(x+q.x*r.scale+91,a+q.y*r.scale,1.21*leap,c)
    }else{
     q.wrist+=id===4?96*strike:0;q.off-=cut*180;q.lean-=cut*27
-    art=arc(X-41,Y,-102+171*v,wave(t,.29,.69),c)
+    art=arc(X-41,Y-(o.ok?0:63),-102+171*v,wave(t,.29,.69),c)
     if(cut)art+=arc(X-20,Y,90-156*between(t,.47,.77),1.2*cut,c,-1)
     if(id===4&&skill)art+=runes(X,Y,hit,c,t*650)
    }
   }else{
-   const toss=wave(t,.22,.61),u=x+82+(X-x-82)*v,b=a+(Y-a)*v
+   const toss=wave(t,.22,.61),u=x+82+(X+(o.ok?0:68)-x-82)*v,b=a+(Y-(o.ok?0:42)-a)*v
    if(id===1||id===5){
     q.y=-leap*(id===1?38:61);q.wrist=-78-31*load+82*strike
     art=runes(x+110,a+q.y,.61*leap,c,270*t)
@@ -167,6 +170,7 @@ function paintPhase(r,o,t){
     if(id===6&&skill)art+=runes(X,Y,leap,c,180*t)
    }
   }
+  if(o.op==='strike'||skill)flourish(id,q,t,skill,o.ok)
   const relax=smoothStep(t,.77,1)
   const rest={lean:3,head:0,knee:0,flow:0,arm:53,elbow:-20,wrist:restGrip[id],off:116,step:0}
   for(const key in rest)q[key]+=(rest[key]-q[key])*relax
@@ -281,8 +285,9 @@ function animateCompany(phases,done){
    if(['walk','strike','skill','return'].includes(o.op))app.querySelector('[data-action]').before(r.actors[o.n].node)
    app.querySelector('.field').classList.toggle('inTransit',!!o.road)
    cueArea(r,o)
+   banner.dataset.phase=step
    banner.dataset.duration=o.ms
-   banner.textContent=o.title+(o.ok?'':' · Miss')
+   banner.textContent=o.title
   }
   // Allow a 15 Hz display to keep pace. Bound longer stalls so no gap can
   // skip the entire contact window. The first frame always starts at zero.
@@ -309,6 +314,11 @@ function animateCompany(phases,done){
     if(p===1)r.monsters[i].style.visibility='hidden'
    }
   }
+  if(o.op==='foe')r.fx.insertAdjacentHTML('afterbegin',signatureStroke(r,o,p))
+  if(o.breaks&&p>=contact&&p<.95){
+   for(const i of o.breaks)r.fx.insertAdjacentHTML('beforeend',brokenTell(r,i,p))
+   banner.textContent=o.title+' · Interrupted '+o.breaks.map(i=>letters[i]).join(', ')
+  }
   if(!o.ok&&p>=contact&&p<.94){
    const incoming=['foe','trap'].includes(o.op)
    const self=incoming||o.op==='riposte'||o.op==='snip'
@@ -320,6 +330,7 @@ function animateCompany(phases,done){
    r.fx.insertAdjacentHTML('beforeend',sign(x,Math.max(47,y-(self?104:24)-30*p),incoming?'DODGE':'MISS','#ecfff9',35,'data-miss stroke="#102033" stroke-width="8" paint-order="stroke"'))
   }
   if(!applied&&p>=contact){
+   if(!o.ok)banner.textContent=o.title+' · Miss'
    syncHit(o,phases.slice(step+1));applied=true
    r.fx.parentNode.querySelector('.telegraph')?.remove()
   }

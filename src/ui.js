@@ -40,7 +40,7 @@ options=(op,arr,val)=>`<div class="switch">${arr.map((t,i)=>pick(op,i,t,i===val?
 function home(){
  return `<div class="home"><div class="corner">${audioBtn()}</div><div class="intro">
  <div class="crest">${svg('0 0 300 102',group(150,51,1,compass(50)+mirror(P('M-42 -9L-148 -24L-129 -11L-44 -4ZM-43 0L-121 -4L-105 5L-43 6ZM-42 10L-96 12L-82 18L-40 15Z','#f6c972'))))}</div>
- <h1>Skywake</h1><div class="subtitle">The Drifting Isles · 5</div>
+ <h1>Skywake</h1><div class="subtitle">The Drifting Isles · 6</div>
  <div class="mainmenu">${saved?btn('resume',`${ico(saved.result?'help':'compass',24)}<span>${saved.result?'View ending':'Continue'}<small>${desc(saved)}</small></span>${ico('arrow')}`,'gold'):''}
  ${btn('new',ico('compass',23)+'New voyage'+ico('arrow'),saved?'':'gold')}
  ${btn('fair',ico('spark',23)+'Night fair'+ico('arrow'),'night')}
@@ -262,6 +262,7 @@ function move(...a){
  const op=a[0],before=g.phase,from=g.pos,walker=hero(g).id
  const key=document.activeElement?.matches(':focus-visible')&&document.activeElement!==document.body
  // Commit before drawing. A reload during a swing restores that action exactly once.
+ const watched=g.battle?.line?.filter(v=>v.kind==='foe'&&!v.cancel)||[]
  action(g,a);auto=storeRun();sel=g.pos
  if(g.result)chime(g.result==='won'?[392,494,587,784]:[330,294,220],.68)
  else if(g.phase==='battle')chime(before!=='battle'?[220,165,110]:op==='skill'?[294,440,587]:op==='guard'?[392,196]:[165,110],.23)
@@ -285,7 +286,7 @@ function move(...a){
    if(app.querySelector('.timeline').getBoundingClientRect().top<0)window.scrollTo(0,0)
   }
   else app.querySelector('.field').scrollIntoView({block:'nearest'})
-  return animateCompany(g.fx,finishUI)
+  return animateCompany(timelineEffects(g.fx,watched),finishUI)
  }
  finishUI()
 }

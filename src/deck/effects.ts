@@ -158,7 +158,7 @@ export class Effects {
     const melee=reach(p,id), spell=p.op==='element', trap=p.op==='trap'
     const swing=hump(t,.07,.95)
     const socket=actor.arms[1].tool
-    const hand=socket.localToWorld(V([72,52,48,42,37,48,50,45][id],0,0))
+    const hand=socket.localToWorld(V([78,52,56,52,42,68,48,45][id],0,0))
     const color=spell?palette[p.element!]:enemy||trap?palette[4]:colors[id]
     if(spell&&t<.39){
       const charge=hump(t,0,.39)
@@ -187,7 +187,7 @@ export class Effects {
           const shield=actor.arms[0].tool.localToWorld(V(0,0,15))
           this.ring(shield.add(forward),42*hump(t,.17,.82),-.33)
         }
-        if(id===2&&skill&&t>.44){
+        if(id===2&&skill&&t>.44&&p.ok){
           const second=actor.arms[0].tool.localToWorld(V(48,0,0))
           this.streak(second,target,3*hump(t,.44,.77))
         }
@@ -206,7 +206,7 @@ export class Effects {
       }else if(!enemy&&!melee){
         const u=span(t,.225,.5)
         if(t>=.225){
-          if(!this.origin)this.origin=hand
+          if(!this.origin)this.origin=hand.clone()
           const bomb=id===3&&skill
           const height=spell?62:bomb?95:id===6?13:id===7?48:26
           const aim=target.clone()

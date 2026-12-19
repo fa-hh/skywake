@@ -5,7 +5,7 @@ const path = require('node:path')
 const { createHash } = require('node:crypto')
 
 const root = path.resolve(__dirname, '..')
-const output = path.join(root, 'Skywake-5.html')
+const output = path.join(root, 'Skywake-6.html')
 const read = file => fs.readFileSync(path.join(root, file), 'utf8')
 const readScripts = names => names.map(name => read(`src/${name}.js`)).join('\n')
 // The classic scripts share one scope. Keep their evaluation order stable.
@@ -24,7 +24,7 @@ function build() {
     licenses += read(`${dir}/LICENSE`) + '\n'
   }
   for (const name of ['style', 'three', 'bridge', 'revision']) css += read(`src/${name}.css`) + '\n'
-  const views = readScripts(['board', 'actors', 'duel', 'company', 'formation', 'stage', 'panels', 'bridge', 'ui'])
+  const views = readScripts(['board', 'actors', 'duel', 'company', 'formation', 'menagerie', 'stage', 'panels', 'bridge', 'ui'])
   const { outputFiles } = require('esbuild').buildSync({
     absWorkingDir: root, entryPoints: ['src/deck/index.ts'], bundle: true,
     write: false, format: 'iife', globalName: 'Fleet', target: 'es2022',
@@ -40,7 +40,7 @@ function build() {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b202e">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data: blob:; media-src data: blob:; base-uri 'none'; form-action 'none'">
-<title>Skywake 5 · The Drifting Isles</title>
+<title>Skywake 6 · The Drifting Isles</title>
 <!-- Embedded font and software licenses
 ${licenses.replaceAll('--','- -')}
 -->
