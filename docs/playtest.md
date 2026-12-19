@@ -1,6 +1,21 @@
 # A repeatable Skywake playtest
 
-## Check the live encounters
+## Check repeated attacks and staggered turns
+
+Use a full Git checkout for the historical comparisons. After building and testing, run the following against the offline HTML. The recording command runs both renderers at regular speed on desktop Chromium and compact WebKit. Set `WIDTH=320` or `WIDTH=1376` for one viewport. Set `STYLE=lit` or `STYLE=flat` for one renderer.
+
+```sh
+node tests/enemy-sequences-browser.cjs
+node tests/sequence-frames.cjs
+CASE=riveter-stagger WIDTH=320 STYLE=lit MEDIA=out/solo node tests/rounds.cjs
+MEDIA=out/rounds RECORD=1 node tests/rounds.cjs
+```
+
+The frame simulation uses controlled timestamps at 15, 30 and 60 Hz with a separate 250 ms stall case. The third command runs one encounter on a live clock without recording. The [replay guide](verification.md) gives the commands for each save. Look for changes in footing, weapon height and recovery on three consecutive rounds. On a hit, the first number and the HP change should share a frame. A blocked blow shows zero and leaves HP alone. The recording log lists the active forecast, recipients, contact and clip offsets. Times use the browser clock and include frame scheduling. Expect recording overhead and small differences from nominal animation lengths.
+
+Repeat Coilwyrm with the first bite disrupted. Reload and verify the second threat is still live. When Stormheart changes defense after Strike, compare both saved outlines to Intel before ending the turn. Use **Battle graphics → Illustrated** and repeat. Recheck with reduced motion for identical rolls and no wait.
+
+## Check the original live encounters
 
 Start from the [seven replays](verification.md). The first command checks presentation with ordinary imports. The second records the same commands and the two cast saves. Both use a live browser clock. Capture overhead affects pacing. Treat the controlled frame tests separately.
 
@@ -10,13 +25,22 @@ SIX=1 CAST=1 RECORD=1 MEDIA=out/video node tests/highlights.cjs
 node tests/voyage-six-browser.cjs
 node tests/talents.cjs
 node tests/phase-reload.cjs
-node tests/voyage-six-matrix.cjs out/results.csv 256
+node tests/voyage-six-matrix.cjs out/results.csv 256 2
+node tests/voyage-six-matrix.cjs out/prior.csv 256 1
 node tests/campaign.cjs '{"width":320,"height":568,"config":[0,3,1,13,4,5,6,7],"pace":1,"quality":"lit","browser":"chromium","motion":"reduced","six":true,"route":1}'
 ```
 
 Record the selected berth IDs and current defense before and after each threshold. The combat payload owns the scheduled area. Recomputing it from the new color at impact changes a forecast the player acted on. In reduced motion, check the updated card, Intel, log and save instead of waiting for a visual cue.
 
-The matrix uses six crews, two lanes and three policies on each seed. Its basic and counter policies both reached the win ceiling. Compare primaries spent, HP and interrupts before drawing conclusions about a counter. These are scripted strategies with different draw sequences once inputs diverge.
+The matrix uses six crews, two lanes and three policies on each seed. For a shorter comparison, replace 256 with 64 in both commands. That run gave the following results on 768 voyages per policy and revision.
+
+| Policy | Revision 1 wins | Revision 2 wins | Mean remaining HP, revision 1 → 2 |
+| --- | ---: | ---: | ---: |
+| Aim then Strike | 708 | 634 | 46.59% → 36.90% |
+| Basic | 768 | 768 | 93.58% → 91.70% |
+| Counters | 768 | 768 | 90.59% → 89.87% |
+
+The Aim then Strike script relies on two actions even when a new enemy response would help. Investigate how often people switch tactics when they see the first forecast. The basic and counter policies both reached the win ceiling. Compare primaries spent, HP and interrupts before drawing conclusions about a counter. These are scripted strategies with different draw sequences once inputs diverge.
 
 ## Choose a question
 

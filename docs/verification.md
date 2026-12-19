@@ -1,8 +1,29 @@
 # Skywake 6 · Replay and measurements
 
-The offline file `Skywake-6.html` is 998,352 bytes. SHA-256 `648974c1bde2bb47e9d8898997ffbab4ebf952dac34840295ff855b61377514f`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+The offline file `Skywake-6.html` is 1,014,008 bytes. SHA-256 `209afe7c03a7a7a3f6d88f633d14d7da89d15943a86ee10f2dcc68afb6139acb`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
 
-## The seven encounter saves
+## Three rounds with each crew
+
+Import [Brass](../tests/fixtures/brass-rounds.json) and then [Silk](../tests/fixtures/silk-rounds.json). In each save, use **Strike** twelve times in Quick play without changing the target. Each of the four heroes acts three times. Follow Brin’s shield, Nix’s off-hand blade and the angle of Pip’s barrel. Compare the wind-up, contact and return in Illustrated. The logs end at draws 53 and 56 respectively. These saves also check the original encounter rules in a newer reader.
+
+## Eight attack patterns to replay
+
+These are format 10, revision 2 saves. Use **End turn** after each primary. The table lists one command per hero. Review the projected area in **Intel** before the first move and compare it with the outlined berths when the foe acts.
+
+| Replay | Commands | What to watch |
+| --- | --- | --- |
+| [Coilwyrm stagger](../tests/fixtures/coilwyrm-stagger.json) | Block, Strike | Brin blocks Anchor bite at Helm 1. Draw across is still due at Prow. |
+| [Lurewing stagger](../tests/fixtures/lurewing-stagger.json) | Strike, Strike | A missed Strike, Veil cast, a second hero’s response, then Return sweep and a push. |
+| [Riveter stagger](../tests/fixtures/riveter-stagger.json) | Strike, Strike | Marking shot precedes Orris. Brace plates protects the recipients shown by shield icons. |
+| [Stormheart stagger](../tests/fixtures/stormheart-stagger.json) | Strike, Block, Block | Brin takes the core from 16 to 3 HP. Its defense changes from Surging to Fractured. Charge probe still targets Rigging 2 and the release still covers Rigging and Prow. |
+| [Lurewing diagonal](../tests/fixtures/lurewing-shape.json) | Block, Block | The diagonal covers Helm 1 and Rigging 2. |
+| [Riveter column](../tests/fixtures/riveter-shape.json) | Strike, Strike | Watch a missed diagonal followed by Bolt line up the left column. |
+| [Coilwyrm column](../tests/fixtures/coilwyrm-shape.json) | Strike, Strike | Bolt line and Column snare are separate blows even though they cover the same column. |
+| [Stormheart offset](../tests/fixtures/stormheart-shape.json) | Strike, Strike, Strike | The core changes defense after Orris acts. Offset pulse keeps the originally marked left column. |
+
+Reimport **Coilwyrm stagger** twice. First, choose **Disrupt**, reload the page and resume before pressing End turn. Only the bite is cancelled. Strike as Orris and let Draw across resolve. Then try **Step → Rigging 1 → Strike** as Brin and Block as Orris. The vacated Helm berth shows CLEAR without a roll or a flinch.
+
+## The seven original encounter saves
 
 Use **End turn** after each primary. For a live comparison, repeat with **Battle graphics → Illustrated**. On a phone, use **Actions ↓** for talents and Disrupt.
 

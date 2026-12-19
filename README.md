@@ -49,7 +49,11 @@ Choose **Field guide → Sky bestiary** to rehearse a wind-up. Press **Release**
 - **Coilwyrm** tightens its neck before Constrict. Step out or stop all the damage. Otherwise attacks from that row lose 2 damage through the next round.
 - **Riveter** raises its hammers to build cover. It absorbs 3 damage from one direct hit. Prow, Flux and Quarry bypass it.
 - **Lurewing** folds its wings to cast a decoy. Reveal it with a link, Quarry or arc damage. Keel sweep pushes heroes who take damage.
-- **Stormheart** keeps its announced targets even if its defense changes mid-round. Blue means a shell, violet means extra evasion and orange means no passive protection. Its next attack can span one, two or four rows.
+- **Stormheart** keeps its announced targets even if its defense changes mid-round. Blue means a shell, violet means extra evasion and orange means no passive protection. Check the shape in Intel. Offset pulse can target a column, alternate columns by row or leave only one row safe.
+
+**When an enemy appears twice**, the first beat follows your opening hero. Your other heroes get to act before the second beat. Block covers one damaging slot. Disrupt cuts only the selected foe’s next special. After a successful Step, **CLEAR** marks an empty zone. **DODGE** marks a failed enemy roll. A crossed ring and **BREAK** mean the cast was interrupted.
+
+Try [Coilwyrm’s two beats](tests/fixtures/coilwyrm-stagger.json). Block the bite, then decide whether Orris should Step out of Prow before Draw across. Reimport to try Disrupt or Step as Brin. The [replay guide](docs/verification.md) covers the other patterns.
 
 ### Enemies on imported voyages
 
@@ -69,7 +73,7 @@ Before setting off, compare the posted lineups and victory rewards. **Lookout la
 
 The browser holds one autosave and one optional bookmark when local storage is available. Local files can have separate storage in different locations or browsers. Before moving the HTML, clearing site data or starting over, open **Save** or **Saved voyages** and choose **Export save file**.
 
-To pick up on another device, open the game, choose **Saved voyages → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7, 9 and 10. An imported fight from formats 1–4 finishes under its original rules. Formats 1–6 keep classic ratings. Format 7 keeps individual classes and the previous combat rules. Format 9 preserves its own combat and room rules. New voyages use format 10 and require a Skywake 6 reader. New Night fair runs include rooms. Stories and earlier combat-only fair saves keep their original routes. Use a reader that supports every action in your save, including direct trades. Keep the previous HTML alongside a backup export before upgrading.
+To pick up on another device, open the game, choose **Saved voyages → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7, 9 and 10. An imported fight from formats 1–4 finishes under its original rules. Formats 1–6 keep classic ratings. Format 7 keeps individual classes and the previous combat rules. Format 9 preserves its own combat and room rules. New voyages use format 10, encounter revision 2. Earlier Skywake 6 builds cannot read revision 2. Imported revision 1 voyages retain their original patterns. New Night fair runs include rooms. Stories and earlier combat-only fair saves keep their original routes. Use a reader that supports every action in your save, including direct trades. Keep the previous HTML alongside a backup export before upgrading.
 
 ## Trade gear
 

@@ -4,7 +4,7 @@ For a bug report, include the game version, browser, screen size, mode, turn sty
 
 ## Make a change
 
-Fork the project, create a branch, then edit the source. Use Node.js 22 for the commands below. Install the dependencies from the lockfile.
+Fork the project and clone its full history for the replay tests. Create a branch, then edit the source. Use Node.js 22 for the commands below. Install the dependencies from the lockfile.
 
 ```sh
 git switch -c my-change
@@ -55,13 +55,15 @@ Saves record the starting configuration, seed, ordered actions and version marke
 | 5–6 | Classic deck and ratings. Format 6 records the first Step into Hold. |
 | 7 | First Hold index (−1 if unused) and class revision 1. Prior Aim, enemy and landing rules. |
 | 9 | Class revision 1 at `data[7]`. Combat and rooms have independent selectors at `data[8]` and `data[9]`. |
-| 10 | Format 9 fields plus the encounter revision at `data[10]`. New games use `voyageSix`. Keep `expedition` available for historical replays. |
+| 10 | Format 9 fields plus the encounter revision at `data[10]`. Revision 1 keeps single slots. New games use `voyageSix` revision 2 with shaped and staggered attacks. Keep `expedition` available for historical replays. |
 
 The reader rejects format 8. Format 9 uses `[1,0]` for stories and earlier combat-only fairs and `[1,1]` for new fairs. Never infer rooms from the mode alone. Unpack sets the rules **before** replaying commands. A trap roll and the stall stock use separate seed and floor streams, leaving battle draws intact. Persist a purchase, charge use or pending choice through the command log. Reject impossible selector combinations even on a valid checksum.
 
 A direct trade records one `transfer` with `slot * 16 + source * 4 + destination`. It changes neither the voyage rules nor the pending drop. Readers predating trades cannot replay that command, even in an older format. Run `node tests/previous.cjs` in a full Git checkout to compare continuations against `9c39ac69398e`, `3309ec2c0d28` and pre-integration trades against `b826358c0b51`.
 
-Compare format 9 to `e8802fb556dc` through an ending. Regenerate the seven format 10 fixtures with `node tests/voyage-six-fixtures.cjs tests/fixtures`. Check [the playtest steps](docs/playtest.md) before changing any thresholds.
+Compare format 9 to `e8802fb556dc` through an ending. Compare nine revision 1 saves to `22698e73179a`. Regenerate the eight revision 2 saves with `node tests/enemy-sequence-replays.cjs tests/fixtures` and the seven original format 10 fixtures with `node tests/voyage-six-fixtures.cjs tests/fixtures`. Check [the playtest steps](docs/playtest.md) before changing any thresholds.
+
+Keep the forecast, telegraph and contact on the same `intentId`. Two slots can share a caster and resolve on opposite sides of a save. Use `variant` for motion, the scheduled area for the warning and `struck` or `targets` for actual recipients. Watchkeeper can intercept a single hit. Empty areas spend no roll. Repeated poses come from replaying the commands, independent of graphics, time and the combat random stream.
 
 Use `ratings` for pre-combat values and `deckPreview` for an actual target. The accuracy cap belongs after target and situational modifiers.
 
