@@ -81,6 +81,12 @@ async function play(browser,width,height,mode){
        const data=Object.fromEntries([...document.querySelectorAll('[data-live]')].map(e=>[e.dataset.live,Number(e.dataset.value)]))
        const fx=document.querySelector('[data-impact]')
        const outline=document.querySelector('.telegraph')
+       const shift=fx?.querySelector('[data-shift]')
+       if(shift){
+        const defense=stormPhases[+shift.dataset.shift]
+        const card=document.querySelector('[data-live="foe0"] small')?.textContent
+        if(!card?.includes(defense)||!banner.textContent.includes(defense))throw Error('Mismatched defense '+card)
+       }
        const beat=fx?.dataset.intentId?{
         id:fx.dataset.intentId,variant:fx.dataset.variant,call:banner.dataset.intentId,
         announced:document.querySelector('.activeCue')?.dataset.intentId,

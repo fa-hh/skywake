@@ -33,7 +33,12 @@ async function check(browser,width,height,mode){
   const strike=p.locator(selector('strike')).last()
   if(width<600)await strike.tap()
   else await strike.click()
-  await p.waitForFunction(()=>busy&&document.querySelector('[data-shift]')!==null)
+  await p.waitForFunction(phase=>{
+   if(!busy||!document.querySelector('[data-shift]'))return false
+   const tag=document.querySelector('[data-live="foe0"] small').textContent
+   if(!tag.includes(stormPhases[phase]))throw Error('Stale defense '+tag)
+   return true
+  },phase)
   await restore(state)
   assert.equal(await queue.getAttribute('data-area'),area)
   assert.equal(await p.locator('[data-monster="0"]').getAttribute('data-phase'),String(phase+1))

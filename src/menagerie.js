@@ -209,6 +209,9 @@ function stageSpecial(r,o,p,t){
  const source=r.monsters[o.i],[x,y]=r.spots[o.i]
  const phase=o.op==='phaseShift'
  if(phase&&p>=contact&&+source.dataset.phase!==o.phase+1){
+  // Only the defense changes here. This turn's forecasts remain as queued.
+  const tag=app.querySelector(`[data-live="foe${o.i}"] small`)
+  if(tag)tag.textContent=tag.textContent.split(' · ').map(t=>stormPhases.includes(t)?stormPhases[o.phase]:t).join(' · ')
   source.dataset.phase=o.phase+1
   source.innerHTML=paperCreature('stormheart',o.phase+1)
   source.bones=null

@@ -42,6 +42,12 @@ async function probe(page,mode,hz,gap=0){
       if(!busy)break
       const layer=document.querySelector('[data-impact]')
       const {intentId:id,contact,variant}=layer.dataset
+      const shift=layer.querySelector('[data-shift]')
+      if(shift){
+       const live=document.querySelector('[data-live="foe0"] small').textContent
+       const defense=stormPhases[+shift.dataset.shift]
+       check(live.includes(defense)&&document.querySelector('.callout').textContent.includes(defense),'stale card')
+      }
       if(id){
        if(last!==id){
         check(contact==='pending','skipped wind-up')

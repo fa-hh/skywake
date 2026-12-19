@@ -8368,6 +8368,9 @@ function stageSpecial(r,o,p,t){
  const source=r.monsters[o.i],[x,y]=r.spots[o.i]
  const phase=o.op==='phaseShift'
  if(phase&&p>=contact&&+source.dataset.phase!==o.phase+1){
+  // Only the defense changes here. This turn's forecasts remain as queued.
+  const tag=app.querySelector(`[data-live="foe${o.i}"] small`)
+  if(tag)tag.textContent=tag.textContent.split(' · ').map(t=>stormPhases.includes(t)?stormPhases[o.phase]:t).join(' · ')
   source.dataset.phase=o.phase+1
   source.innerHTML=paperCreature('stormheart',o.phase+1)
   source.bones=null
@@ -8771,7 +8774,7 @@ function animateCompany(phases,done){
    banner.dataset.op=o.op
    banner.dataset.intentId=o.intentId||''
    banner.dataset.variant=o.variant||''
-   banner.textContent=o.op==='interrupt'?'Interrupt · '+letters[o.i]+' '+o.title:o.title
+   banner.textContent=o.op==='phaseShift'?'Stormheart · Shifting':o.op==='interrupt'?'Interrupt · '+letters[o.i]+' '+o.title:o.title
   }
   // Allow a 15 Hz display to keep pace. Bound longer stalls so no gap can
   // skip the entire contact window. The first frame always starts at zero.
@@ -8815,6 +8818,7 @@ function animateCompany(phases,done){
    r.fx.insertAdjacentHTML('beforeend',sign(x,Math.max(47,y-(self?104:24)-30*p),incoming?'DODGE':'MISS','#ecfff9',35,'data-miss stroke="#102033" stroke-width="8" paint-order="stroke"'))
   }
   if(!applied&&p>=contact){
+   if(o.op==='phaseShift')banner.textContent=o.title
    if(o.op==='evade')banner.textContent=o.title+' · Clear'
    if(!o.ok)banner.textContent=o.title+' · Miss'
    syncHit(o,phases.slice(step+1));applied=true

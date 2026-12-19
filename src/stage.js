@@ -321,7 +321,7 @@ function animateCompany(phases,done){
    banner.dataset.op=o.op
    banner.dataset.intentId=o.intentId||''
    banner.dataset.variant=o.variant||''
-   banner.textContent=o.op==='interrupt'?'Interrupt · '+letters[o.i]+' '+o.title:o.title
+   banner.textContent=o.op==='phaseShift'?'Stormheart · Shifting':o.op==='interrupt'?'Interrupt · '+letters[o.i]+' '+o.title:o.title
   }
   // Allow a 15 Hz display to keep pace. Bound longer stalls so no gap can
   // skip the entire contact window. The first frame always starts at zero.
@@ -365,6 +365,7 @@ function animateCompany(phases,done){
    r.fx.insertAdjacentHTML('beforeend',sign(x,Math.max(47,y-(self?104:24)-30*p),incoming?'DODGE':'MISS','#ecfff9',35,'data-miss stroke="#102033" stroke-width="8" paint-order="stroke"'))
   }
   if(!applied&&p>=contact){
+   if(o.op==='phaseShift')banner.textContent=o.title
    if(o.op==='evade')banner.textContent=o.title+' · Clear'
    if(!o.ok)banner.textContent=o.title+' · Miss'
    syncHit(o,phases.slice(step+1));applied=true

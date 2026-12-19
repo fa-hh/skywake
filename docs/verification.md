@@ -1,6 +1,6 @@
 # Skywake 6 · Replay and measurements
 
-The offline file `Skywake-6.html` is 1,014,008 bytes. SHA-256 `209afe7c03a7a7a3f6d88f633d14d7da89d15943a86ee10f2dcc68afb6139acb`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
+The offline file `Skywake-6.html` is 1,014,368 bytes. SHA-256 `a89676bafb2726ea49ad5c67d713e9ca735a74227411449cfc537e407cd4dd5c`. All examples are game command logs. Save a JSON file to disk and use **Saved voyages → Import save file**. Export your current voyage first because importing replaces the autosave.
 
 ## Three rounds with each crew
 
@@ -15,7 +15,7 @@ These are format 10, revision 2 saves. Use **End turn** after each primary. The 
 | [Coilwyrm stagger](../tests/fixtures/coilwyrm-stagger.json) | Block, Strike | Brin blocks Anchor bite at Helm 1. Draw across is still due at Prow. |
 | [Lurewing stagger](../tests/fixtures/lurewing-stagger.json) | Strike, Strike | A missed Strike, Veil cast, a second hero’s response, then Return sweep and a push. |
 | [Riveter stagger](../tests/fixtures/riveter-stagger.json) | Strike, Strike | Marking shot precedes Orris. Brace plates protects the recipients shown by shield icons. |
-| [Stormheart stagger](../tests/fixtures/stormheart-stagger.json) | Strike, Block, Block | Brin takes the core from 16 to 3 HP. Its defense changes from Surging to Fractured. Charge probe still targets Rigging 2 and the release still covers Rigging and Prow. |
+| [Stormheart stagger](../tests/fixtures/stormheart-stagger.json) | Strike, Block, Block | Brin takes the core from 16 to 3 HP. Watch the card and the core switch together from Surging to Fractured. Charge probe still targets Rigging 2 and the release still covers Rigging and Prow. |
 | [Lurewing diagonal](../tests/fixtures/lurewing-shape.json) | Block, Block | The diagonal covers Helm 1 and Rigging 2. |
 | [Riveter column](../tests/fixtures/riveter-shape.json) | Strike, Strike | Watch a missed diagonal followed by Bolt line up the left column. |
 | [Coilwyrm column](../tests/fixtures/coilwyrm-shape.json) | Strike, Strike | Bolt line and Column snare are separate blows even though they cover the same column. |
