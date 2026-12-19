@@ -282,7 +282,7 @@ function packView(){
  ${enabled?'':'<small>Change gear between encounters, after ending your turn.</small>'}
  <div class="baghead"><b>Shared stash · ${g.bag.length}</b>${g.bag.length>1?'<small>Choose an item</small>':''}</div>
  ${g.bag.length?`<div class="baglist">${g.bag.map((id,i)=>pick('inspect',i,itemArt(id)+gear[id].name,i===inspectIndex?'chosen':'',`aria-pressed="${i===inspectIndex}"`)).join('')}</div>${comparison(found,actions)}`:'<p>Defeat enemies or stash an item to compare gear.</p>'}
- <details class="worn" ${enabled&&g.bag.length&&matchMedia('(max-height:650px)').matches?'':'open'}><summary>Worn by ${who(h)} · ${h.gear.filter(v=>v!=null).length}/3</summary>${h.gear.map(row).join('')}</details>
+ <details class="worn" ${enabled&&g.bag.length&&matchMedia('(max-height:650px)').matches?'':'open'}><summary>Worn by ${who(h)} · ${enabled?'Trade or stash':h.gear.filter(v=>v!=null).length+'/3'}</summary>${h.gear.map(row).join('')}</details>
  </div>`)
  const chosen=modal.querySelector('.baglist .chosen')
  if(chosen)chosen.parentNode.scrollLeft=Math.max(0,chosen.offsetLeft-chosen.parentNode.offsetLeft-10)

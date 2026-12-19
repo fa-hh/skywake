@@ -480,3 +480,18 @@ dialog .treasure{display:grid;max-width:none;min-height:0;gap:8px 18px;grid-temp
  .modern .tactics:has([data-do=artifactPicker]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
  .modern .tactics [data-do=artifactPicker]{grid-column:span 2}
 }
+
+dialog:has(.plateBook){width:min(920px,96vw)}
+.plateBook{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.plateBook section{border:1px solid #53667c;border-radius:12px;padding:12px 14px;background:linear-gradient(125deg,#203e4c,#1c2038);text-align:left}
+.plateBook section>div{float:right;width:43%;max-width:173px}
+.plateBook h3{margin:0 0 4px;font-size:21px;color:var(--gold);text-align:left}
+.plateBook b{font-size:14px;color:var(--sea)}
+.plateBook p{margin:6px 0 0;color:#e4edf4;font-size:15px;line-height:1.35}
+@media(max-width:720px){
+ .plateBook{grid-template-columns:1fr}
+ .plateBook section{padding:10px}
+ .plateBook section>div{width:37%}
+ .plateBook h3{font-size:18px}
+ .plateBook p{font-size:14px}
+}

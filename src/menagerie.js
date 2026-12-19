@@ -146,3 +146,21 @@ function timelineEffects(fx,watched){
  const source=fx.find(v=>v.ok&&['skill','strike','snip','element'].includes(v.op))
  return fx.map(v=>v===source?{...v,breaks:cut}:v)
 }
+
+
+// The field notebook uses the same jointed plates as the Illustrated deck.
+// Keep the copy specific to what a player can see before a hit.
+const platesBook=[
+ ['Coilwyrm','Watch the neck','The coils tighten before the jaws snap forward. Check both berths of the marked row.'],
+ ['Riveter','Watch the hammers','The twin pistons rise before the smith drives a rivet home. Look for cover before choosing your next target.'],
+ ['Lurewing','Follow the eyes','The spotted wings fold, then open into a fan of decoys. Check the target preview before spending Focus.'],
+ ['Stormheart','Read the iris','The blue core turns to fire as the outer cage opens. Recheck Intel when the phase changes.']
+]
+function fieldPlates(){
+ pop('Sky bestiary',`<div class="plateBook">${platesBook.map(([title,hint,copy],i)=>
+  `<section><div>${svg('-129 -110 258 220',C(0,0,90,'#0c182b','#dfb570',2)+compass(106,'#976739',false)+
+    '<g data-design="'+skyCreatures[i]+'" data-phase="'+(i===3?2:1)+'">'+paperCreature(skyCreatures[i],i===3?2:1)+'</g>')}</div>
+    <h3>${title}</h3><b>${hint}</b><p>${copy}</p></section>`).join('')}</div>
+    ${btn('guide','Field guide','wide')}`)
+ modal.querySelectorAll('.plateBook [data-design]').forEach((el,i)=>animatePaper(el,[100,0,850,0][i]))
+}

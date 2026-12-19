@@ -196,7 +196,7 @@ function pop(title,body){
  modal.scrollTop=0;modal.querySelector('button').focus()
 }
 function help(){
- pop('Field guide',`<h3>At the helm</h3><p>Choose your story, mode and 2–4 heroes. Solo controls the whole crew. In pass &amp; play, hand the device to the named player before their turn.</p>
+ pop('Field guide',`${btn('plates',ico('compass')+'Sky bestiary · Four new threats','wide')}<h3>At the helm</h3><p>Choose your story, mode and 2–4 heroes. Solo controls the whole crew. In pass &amp; play, hand the device to the named player before their turn.</p>
  <h3>Turn order</h3><p>Follow the round strip from left to right. The first two standing heroes act together, then heroes and foes share the queue. Downed actors skip their slot. In Turn-based, choose End turn after a stop or primary to advance to the next hero. Quick play advances the same queue automatically. Imported fights keep their original response rules until the next battle. First edition saves load in Quick play. Switch styles in the game menu between actions.</p>
  <h3>Sailing</h3><p>Select a neighbouring gold hex, then Sail. Each move passes the helm after the stop. Visit two beacons (all three in Hunt) and defeat the foe in the east. In Tempest you must enter the final hex by move 12. Battles cost no moves.</p>
  ${btn('key','Map key'+ico('chart'),'wide')}
@@ -336,6 +336,7 @@ function handle(el,key){
    const first=app.querySelector('.desk .advanceTurn,.desk .walkChoice,.desk .order:enabled')
    first?.focus({preventScroll:true});app.querySelector('.desk').scrollIntoView({block:'start'});return
   }
+  case 'plates':return fieldPlates()
   case 'intent':return showIntel()
   case 'chooseStep':return planStep(-1)
   case 'artifactPicker':return artifactPicker()
