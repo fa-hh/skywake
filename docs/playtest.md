@@ -1,0 +1,106 @@
+# A repeatable Skywake playtest
+
+## Check repeated attacks and staggered turns
+
+Use a full Git checkout for the historical comparisons. After building and testing, run the following against the offline HTML. The recording command runs both renderers at regular speed on desktop Chromium and compact WebKit. Set `WIDTH=320` or `WIDTH=1376` for one viewport. Set `STYLE=lit` or `STYLE=flat` for one renderer.
+
+```sh
+node tests/enemy-sequences-browser.cjs
+node tests/sequence-frames.cjs
+CASE=riveter-stagger WIDTH=320 STYLE=lit MEDIA=out/solo node tests/rounds.cjs
+MEDIA=out/rounds RECORD=1 node tests/rounds.cjs
+```
+
+The frame simulation uses controlled timestamps at 15, 30 and 60 Hz with a separate 250 ms stall case. The third command runs one encounter on a live clock without recording. The [replay guide](verification.md) gives the commands for each save. Look for changes in footing, weapon height and recovery on three consecutive rounds. On a hit, the first number and the HP change should share a frame. A blocked blow shows zero and leaves HP alone. The recording log lists the active forecast, recipients, contact and clip offsets. Times use the browser clock and include frame scheduling. Expect recording overhead and small differences from nominal animation lengths.
+
+Repeat Coilwyrm with the first bite disrupted. Reload and verify the second threat is still live. When Stormheart changes defense after Strike, compare both saved outlines to Intel before ending the turn. Use **Battle graphics → Illustrated** and repeat. Recheck with reduced motion for identical rolls and no wait.
+
+## Check the original live encounters
+
+Start from the [seven replays](verification.md). The first command checks presentation with ordinary imports. The second records the same commands and the two cast saves. Both use a live browser clock. Capture overhead affects pacing. Treat the controlled frame tests separately.
+
+```sh
+SIX=1 MEDIA=out/stills node tests/highlights.cjs
+SIX=1 CAST=1 RECORD=1 MEDIA=out/video node tests/highlights.cjs
+node tests/voyage-six-browser.cjs
+node tests/talents.cjs
+node tests/phase-reload.cjs
+node tests/voyage-six-matrix.cjs out/results.csv 256 2
+node tests/voyage-six-matrix.cjs out/prior.csv 256 1
+node tests/campaign.cjs '{"width":320,"height":568,"config":[0,3,1,13,4,5,6,7],"pace":1,"quality":"lit","browser":"chromium","motion":"reduced","six":true,"route":1}'
+```
+
+Record the selected berth IDs and current defense before and after each threshold. The combat payload owns the scheduled area. Recomputing it from the new color at impact changes a forecast the player acted on. In reduced motion, check the updated card, Intel, log and save instead of waiting for a visual cue.
+
+The matrix uses six crews, two lanes and three policies on each seed. For a shorter comparison, replace 256 with 64 in both commands. That run gave the following results on 768 voyages per policy and revision.
+
+| Policy | Revision 1 wins | Revision 2 wins | Mean remaining HP, revision 1 → 2 |
+| --- | ---: | ---: | ---: |
+| Aim then Strike | 708 | 634 | 46.59% → 36.90% |
+| Basic | 768 | 768 | 93.58% → 91.70% |
+| Counters | 768 | 768 | 90.59% → 89.87% |
+
+The Aim then Strike script relies on two actions even when a new enemy response would help. Investigate how often people switch tactics when they see the first forecast. The basic and counter policies both reached the win ceiling. Compare primaries spent, HP and interrupts before drawing conclusions about a counter. These are scripted strategies with different draw sequences once inputs diverge.
+
+## Choose a question
+
+Write down the change, how a player would notice it and what must stay identical. For example, can someone predict which heroes Crosswind will push, protect one and explain the result? Pin the base and candidate by commit and HTML SHA-256. Use the same input sequence, crew, seed, browser, viewport and graphics setting for both. Compare a new rule to its expected outcome on the candidate. Only compare builds on saves both readers support.
+
+Begin with one fight or transaction. Record the first command that differs. Add a focused replay test, make one change, then rerun the case before testing the full route. Keep changes to combat, rooms and presentation in reviewable commits.
+
+## Reproduce the build
+
+Use Node.js 22, Git history for the earlier builds and a WebGL 2 capable browser for the 3D checks. Install dependencies and browsers while online. Run from the project root.
+
+```sh
+git rev-parse HEAD
+npm ci
+npx playwright install chromium webkit
+npm run build
+npm run check
+git diff --exit-code -- Skywake-6.html
+npm test
+node tests/previous.cjs
+node tests/fair-rooms.cjs
+MEDIA=test-results/matrix node tests/integration.cjs
+node tests/campaign.cjs
+```
+
+Open the file from disk with networking disabled. Export any valued autosave first. Use **Saved voyages → Import save file** and confirm each import. Keep an untouched copy of each input. Follow [the replay guide](verification.md) for precise actions and expected results.
+
+| Question | Save or test | Evidence |
+| --- | --- | --- |
+| Can a player predict the incoming turn? | `combat-only-siphon.json` | Intel, berth markers, Plate, the two pushes, actual heal and cancelled heal |
+| Does equipment survive a room? | `trap-pending.json` | Both owners before confirmation, gold, stash and equipped slots after reload |
+| Does an artifact fire only once? | `shop-purchased.json`, `artifact-spent.json` | Purchase unavailable, unchanged draws, Kit’s Focus and pass screen |
+| Do old moves and trades survive? | `overload.json`, `lantern-pier.json`, `rocket-garden.json` | Compare recipient, drop, queue, rolls, positions and export after each command |
+| Does a complete run work? | `tests/campaign.cjs` | Four-player handoffs and a visible ending. Use `--matrix` for the longer campaign set. |
+
+Run at 1376 × 733 and 320 × 568. Include touch with a compact viewport, keyboard navigation, both turn styles, both renderers and reduced motion. Check a missed attack, full block, chained hit and defeat. Verify that every highlighted target and action is reachable. Try disabling WebGL 2, losing the context mid-turn and reloading after a secondary. The [contributor guide](../CONTRIBUTING.md) lists the separate checks.
+
+## Record and measure separately
+
+```sh
+RECORD=1 MEDIA=test-results/film node tests/integration.cjs
+node tests/beats.cjs
+node tests/impact.cjs
+npm run browser
+```
+
+The first command records live desktop Turn-based and compact Quick play in 3D. It reimports a second fixture between combat and the stall. Inspect frames during transitions as well as screenshots at rest. The next two commands use a controlled clock for impact, recovery and release. Keep those results distinct from real-time performance.
+
+Run the last command alone with capture off. Record the active renderer, browser version, hardware, CSS size and device pixel ratio. Compare input to first submitted draw, input to unlock, frame interval p95 and longest gap on matching routes. Include 390 × 844 WebKit at 3× when investigating phone regressions. For bursts across several actions, compare with a blank canvas under the same load, then repeat without other browser workloads. A submitted draw is a proxy for response. A recorder’s frame rate cannot establish frame pacing on a device.
+
+## Watch a small group play
+
+Plan six short consented sessions with a mix of newcomers and experienced players. Include phone users and a pair sharing a screen where possible. Alternate which build is first. Use equivalent tasks on shared features. Test the new room only on a compatible build.
+
+Ask the player to predict an attack, move a threatened hero, describe what landed, trade a weapon and explain the room they would choose. Avoid naming the correct button. Note first correct action time, accurate predictions, wrong taps, requests for help and confidence from 1 to 5. Record no identifying information. A useful starting goal is five of six completing each task unaided, with no lost items, duplicate purchases or unreadable saves. Treat observations as leads for another test. Six sessions cannot establish population balance.
+
+## Optional editor workflow
+
+An editor is optional. For Cursor, start with a plan in an isolated worktree of the authorized checkout. Give it only the pinned commit, two synthetic fixtures, relevant source paths and the expected outcomes. Keep private saves and credentials outside the worktree. Request one bounded diff and the failing test first. Review the entire diff, including the generated HTML, and rerun the commands locally. The same steps work in VS Code, a terminal with Codex or a manual Git workflow. Keep common constraints in the repository guides so every contributor can run the same checks.
+
+## Freeze the candidate
+
+Give an independent reviewer the exact commit, standalone HTML, hash, saves, real-time clips, reproduction steps and remaining limits. Keep the pull request in draft during feedback. For each blocker, preserve the shortest failing replay and retest that case on the next pinned build. After owner approval, publish a tagged release with a quick start, compatibility notes and known issues. Keep the prior HTML and a pre-upgrade save for recovery. A reader that predates a command may reject newer exports.

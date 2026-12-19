@@ -33,7 +33,7 @@ function newArms(n){
  return [
  [staff+P('M57 -12L78 -26L97 -18L79 -9L81 8L101 12L78 25L57 12Z',g,d,4)+C(67,1,7,r,d,3),orb+P('M0 -16L6 -26L14 -23','none',a,4)],
  [staff+C(82,0,23,m,g,4)+P('M82 -30L91 -10L114 0L91 9L82 30L73 9L53 0L73 -10Z',a,d,3)+C(82,0,8,iceD),orb],
- [P('M-14 -64Q69 0 -14 64L5 30L11 0L6 -30Z',g,d,3)+P('M-14 -64L-18 0L-14 64M-23 0H83','none',iceD,3)+P('M70 -11L109 0L70 11L79 0Z',r,d,3),orb],
+ [P('M-14 -64Q69 0 -14 64L5 30L11 0L6 -30Z',g,d,3)+P('M-14 -64L-18 0L-14 64','none',iceD,3,'data-part="string"')+part('shaft',P('M-23 0H83','none',iceD,3)+P('M70 -11L109 0L70 11L79 0Z',r,d,3)),orb],
  [staff+P('M18 0Q17 -55 83 -32L83 32Q17 55 18 0Z',m,g,4)+P('M34 -24V24M48 -28V28M62 -30V30M75 -30V30','none',a,3)+C(87,0,9,r,d,3),orb]
  ][n-4]
 }

@@ -27,18 +27,39 @@ export function hatch(w:Workshop,type:number,boss:boolean) {
   }
   if(boss)m(skull,'jewel',lit,0,39,12,11,25,11,true)
   if(type===0){
+    body.scale.set(1.12,.84,1.08)
+    for(const s of sides){
+      m(body,'facet',carapace,41*s,-29,0,22,18,24)
+      m(body,'cuff',iron,46*s,-47,3,18,19,22)
+      m(body,'box',shell,46*s,-55,13,35,10,32)
+    }
     m(skull,'cone',gold,0,30,31,9,42,10).rotation.x=.64
     m(body,'facet',shell,0,1,-29,42,48,31)
+  }
+  if(type===1){
+    body.scale.set(1.05,.95,1)
+    m(skull,'jewel',gold,0,-6,39,10,14,26)
+    for(const s of sides)m(skull,'jewel',lit,22*s,31,2,7,30,7).rotation.z=-s*.45
+  }else if(type===2){
+    body.scale.set(.74,1.04,.9)
+    m(body,'ring',gold,0,34,-8,44,44,36).rotation.x=1.16
+    for(const s of [-1,0,1]){
+      m(body,'jewel',s?shell:lit,18*s,-36,0,8,s?32:44,8).rotation.z=.22*s
+    }
   }
   const fins=sides.map(s=>{
     const wing=joint(body,30*s,10,-10)
     const tip=joint(wing,s*35,14,0)
     if(type===0){
+      m(wing,'facet',carapace,18*s,3,9,29,44,21).rotation.z=-s*.52
+      m(wing,'jewel',lit,15*s,0,29,16,32,5).rotation.z=-s*.52
       m(wing,'facet',shell,18*s,7,0,24,36,19).rotation.z=-s*.52
       m(wing,'jewel',lit,21*s,13,16,10,28,5).rotation.z=-s*.52
       m(tip,'cone',carapace,9*s,2,-3,14,49,10).rotation.z=-s*1.1
       m(tip,'jewel',gold,11*s,3,7,9,26,4).rotation.z=-s*1.1
     }else if(type===1){
+      wing.scale.x=1.16
+      m(tip,'jewel',ivory,28*s,12,2,26,6,6)
       m(wing,'barrel',gold,s*19,7,0,5,43,5).rotation.z=-s*1.22
       for(let j=0;j<4;j++){
         m(tip,'jewel',j%2?shell:carapace,(20-11*j)*s,-5-j*7,1-j*4,11,35,7).rotation.z=-s*(1.12-.12*j)

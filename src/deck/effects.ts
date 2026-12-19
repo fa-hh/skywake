@@ -2,6 +2,7 @@ import { Group, Vector3 } from 'three'
 import { Workshop, V, gold, ivory, joint, link, show, span, hump, type Phase } from './shop'
 import { flight, fragment, sweep } from './physics'
 import { type Hero, colors } from './crew'
+import { loft } from './phrasing'
 import { reach } from './motion'
 
 const palette=[0xff8127,0x88fcff,0xd584ff,0xffdd85,0xf85b68,0x80ffc5]
@@ -108,7 +109,7 @@ export class Effects {
         this.spark(at(j*27,-65+42*release),12*Math.sin(release*Math.PI),-j*.26)
       }
       if(release)this.ring(at(0,-69),34+64*release,1.57)
-    }else if(p.title.includes('Squall')){
+    }else if(/Squall|Crosswind/.test(p.title)){
       // Two intertwined horizontal gusts sweep through the station.
       for(let j=0;j<2;j++){
         const base=(j?Math.PI:0)+t*18
@@ -158,7 +159,7 @@ export class Effects {
     const melee=reach(p,id), spell=p.op==='element', trap=p.op==='trap'
     const swing=hump(t,.07,.95)
     const socket=actor.arms[1].tool
-    const hand=socket.localToWorld(V([72,52,48,42,37,48,50,45][id],0,0))
+    const hand=socket.localToWorld(V([78,52,56,52,42,68,48,45][id],0,0))
     const color=spell?palette[p.element!]:enemy||trap?palette[4]:colors[id]
     if(spell&&t<.39){
       const charge=hump(t,0,.39)
@@ -187,7 +188,7 @@ export class Effects {
           const shield=actor.arms[0].tool.localToWorld(V(0,0,15))
           this.ring(shield.add(forward),42*hump(t,.17,.82),-.33)
         }
-        if(id===2&&skill&&t>.44){
+        if(id===2&&skill&&t>.44&&p.ok){
           const second=actor.arms[0].tool.localToWorld(V(48,0,0))
           this.streak(second,target,3*hump(t,.44,.77))
         }
@@ -197,18 +198,19 @@ export class Effects {
       }else if(id===1&&skill){
         const u=span(t,.12,.5),glow=hump(t,.06,.69)
         for(let j=0;j<5;j++){
-          const a=t*7+j*Math.PI*.4
+          const a=t*(p.form===2?-10:7)+j*Math.PI*.4
           const v=target.clone().add(forward).add(V(94*Math.cos(a),99*Math.sin(a),0).multiplyScalar(1-u))
-          v.y+=122*(1-u)
+          v.y+=(p.form===2?-68:122)*(1-u)
+          v.x+=(p.form===1?-124:0)*(1-u)+(p.ok?0:101)
           this.spark(v,glow*14,a)
           this.streak(v,v.clone().add(V(29*Math.cos(a),50,0)),3*glow)
         }
       }else if(!enemy&&!melee){
         const u=span(t,.225,.5)
         if(t>=.225){
-          if(!this.origin)this.origin=hand
+          if(!this.origin)this.origin=hand.clone()
           const bomb=id===3&&skill
-          const height=spell?62:bomb?95:id===6?13:id===7?48:26
+          const height=(spell?62:bomb?95:id===6?13:id===7?48:26)+loft(id,p.form)
           const aim=target.clone()
           if(!p.ok)aim.add(V(83,43,-35))
           const at=flight(this.origin,aim,height,32,u)

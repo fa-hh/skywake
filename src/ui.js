@@ -40,7 +40,7 @@ options=(op,arr,val)=>`<div class="switch">${arr.map((t,i)=>pick(op,i,t,i===val?
 function home(){
  return `<div class="home"><div class="corner">${audioBtn()}</div><div class="intro">
  <div class="crest">${svg('0 0 300 102',group(150,51,1,compass(50)+mirror(P('M-42 -9L-148 -24L-129 -11L-44 -4ZM-43 0L-121 -4L-105 5L-43 6ZM-42 10L-96 12L-82 18L-40 15Z','#f6c972'))))}</div>
- <h1>Skywake</h1><div class="subtitle">The Drifting Isles · 5</div>
+ <h1>Skywake</h1><div class="subtitle">The Drifting Isles · 6</div>
  <div class="mainmenu">${saved?btn('resume',`${ico(saved.result?'help':'compass',24)}<span>${saved.result?'View ending':'Continue'}<small>${desc(saved)}</small></span>${ico('arrow')}`,'gold'):''}
  ${btn('new',ico('compass',23)+'New voyage'+ico('arrow'),saved?'':'gold')}
  ${btn('fair',ico('spark',23)+'Night fair'+ico('arrow'),'night')}
@@ -78,7 +78,7 @@ function recruit(){
    <span class="ticket">${idx<0?'+ Recruit':(s.local?'P':'Slot ')+(idx+1)+' '+ico('check',15)}</span></span>
    <span class="defenses"><b>${h.hp} HP</b><span>Foe guard <b>${r.armor}</b></span><span>Trap guard <b>${r.trap}</b></span></span>
    <span class="attacks">${line('Strike','strike')}${line(h.skill,'skill')}${line(elements[elementOf(w)].name,'element')}</span>
-   <span class="classNotes"><small><b>${p.name}</b> · ${p.text}</small>
+   <span class="classNotes"><small><b>${p.name}</b> · ${traitText(i,true)}</small>
    <small><b>${h.skill}</b> · ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
  }).join('')}</div>
  <div class="advance"><p>${s.crew.length} selected · ${s.crew.length<2?'Choose at least two heroes.':'Select again to remove.'}</p>
@@ -88,7 +88,7 @@ function recruit(){
 function HUD(){
  const s=g
  return `<header>${wordmark}<div class="resources">${deck(s)?`<b class="phoneTurn">${player(s,s.turn)} · ${hero(s).focus}/3 Focus</b>`:""}${s.phase==='battle'?`<span class="shortTurn">Turn ${s.number}</span>`:''}
- ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${fair(s)?'':mini(s.coins,'coin','gold')}${mini(s.tonics,'flask','tonics')}
+ ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${!fair(s)||s.roomRules?mini(s.coins,'coin','gold'):''}${mini(s.tonics,'flask','tonics')}
  </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Turn ↓':'Actions ↓','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
 }
 function turn(s){
@@ -178,7 +178,7 @@ function draw(focus=''){
  const old=document.activeElement,wasKey=old!==document.body&&old?.matches(':focus-visible')
  document.body.className='p-'+page+(page==='game'?' '+(g.pass?'pass':g.phase):'')
  const view=page==='home'?home:page==='new'?newVoyage:page==='crew'?recruit:null
- app.innerHTML=view?view():`<div class="game">${HUD()}${!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():eventView())}</div>`
+ app.innerHTML=view?view():`<div class="game">${HUD()}${!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():g.phase==='room'?roomPanel(g):eventView())}</div>`
  idle()
  if(focus)app.querySelector(focus)?.focus({preventScroll:true})
  else if(wasKey){
@@ -196,19 +196,20 @@ function pop(title,body){
  modal.scrollTop=0;modal.querySelector('button').focus()
 }
 function help(){
- pop('Field guide',`<h3>At the helm</h3><p>Choose your story, mode and 2–4 heroes. Solo controls the whole crew. In pass &amp; play, hand the device to the named player before their turn.</p>
+ pop('Field guide',`${btn('plates',ico('compass')+'Sky bestiary · Four new threats','wide')}<h3>At the helm</h3><p>Choose your story, mode and 2–4 heroes. Solo controls the whole crew. In pass &amp; play, hand the device to the named player before their turn.</p>
  <h3>Turn order</h3><p>Follow the round strip from left to right. The first two standing heroes act together, then heroes and foes share the queue. Downed actors skip their slot. In Turn-based, choose End turn after a stop or primary to advance to the next hero. Quick play advances the same queue automatically. Imported fights keep their original response rules until the next battle. First edition saves load in Quick play. Switch styles in the game menu between actions.</p>
  <h3>Sailing</h3><p>Select a neighbouring gold hex, then Sail. Each move passes the helm after the stop. Visit two beacons (all three in Hunt) and defeat the foe in the east. In Tempest you must enter the final hex by move 12. Battles cost no moves.</p>
  ${btn('key','Map key'+ico('chart'),'wide')}
  <h3>Classes and equipment</h3><p>New crews have individual hit ratings, protection and traits. Crew gear shows base stats, equipment boosts and research for each hero. Foe guard and trap guard reduce each hit of that kind. Worn armor protects against both. Block fatigue bypasses guard.</p>
  <p>Weapon accuracy starts at the hero’s Strike rating, with +2 points for Frost or −2 for Storm. Gear bonuses apply to all three attacks. Coalback, Cloud rook and Reef phantom subtract 0, 6 and 3 points respectively. Bosses subtract another 4. Aim, Rigging and Footwork apply before the 100% cap. Secondary rolls have their own odds.</p>
  <h3>Battle and rolls</h3><p>Tap an enemy or its letter below the stage. A roll of 1–100 succeeds at or below the shown percentage. Rolls show result / threshold, newest first. Each attack reaches any standing foe. Defeat one to cancel its slot. Intel shows upcoming attacks and expected damage.</p>
- <p>Use at most one secondary before your primary. Aim links its target through the following round and adds 20 percentage points and 2 damage to your next attack on it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
- <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Each of four stations has two berths. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A letter or ! marks an incoming attack or trap. Claw tracks a berth, Squall and Crush hit both berths at a station. Squall pushes on damage.</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next foe slot this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
+ <p>Use at most one secondary before your primary. Aim links its target through the following round. A successful Aim grants ${(!g||g.combatRules)?'10 percentage points to hit':'20 percentage points to hit and 2 damage'} on your next attack against it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
+ <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Each row is one station. Berth 1 is on the left and berth 2 on the right. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A letter or ! marks an incoming attack or trap. Claw tracks a berth and station attacks hit both berths. ${(!g||g.combatRules)?'Crosswind pushes on damage. Step away or anchor the threatened hero.':'Squall can push on damage.'}</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next attacking foe this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
  ${focusGuide()}
- <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
+ <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 7. Earlier saves keep classic class ratings for the whole voyage. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Encounter choices</h3><p>In a new Skywake 6 voyage, use Intel to see the locked row or the enemy’s planned cover or decoy. Disrupt costs 1 Focus and your primary. Each class can use a talent instead of its usual secondary. In Night fair, look at the next lineup and victory reward before leaving the stall.</p>
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 10. Imported voyages keep the rules they started with. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -262,13 +263,14 @@ function move(...a){
  const op=a[0],before=g.phase,from=g.pos,walker=hero(g).id
  const key=document.activeElement?.matches(':focus-visible')&&document.activeElement!==document.body
  // Commit before drawing. A reload during a swing restores that action exactly once.
+ const watched=g.battle?.line?.filter(v=>v.kind==='foe'&&!v.cancel)||[]
  action(g,a);auto=storeRun();sel=g.pos
  if(g.result)chime(g.result==='won'?[392,494,587,784]:[330,294,220],.68)
  else if(g.phase==='battle')chime(before!=='battle'?[220,165,110]:op==='skill'?[294,440,587]:op==='guard'?[392,196]:[165,110],.23)
  else chime([392,523],.31)
  const finishUI=()=>{
   if(g.phase==='loot'&&before!=='loot')recipient=g.turn
-  const keep=['step','aim','snip','riposte','target','swap','remove','collect','drink','tea'].includes(op)
+  const keep=['step','talent','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
   draw()
   if(!keep||op==='collect')window.scrollTo(0,0)
   if(g.phase==='loot'&&g.loot.length&&(before!=='loot'||op==='collect'))return compareLoot()
@@ -279,13 +281,14 @@ function move(...a){
   }
  }
  if(op==='move'&&!motion.matches)return animateSail(from,g.pos,walker,finishUI)
- if(before==='battle'&&g.fx.length&&!motion.matches){
+ if(before==='battle'&&!motion.matches&&(g.fx.length||op==='talent')){
+  const phases=g.fx.length?timelineEffects(g.fx,watched):[setupGesture(g,a[1])]
   const board=app.querySelector('.modern .theatre')
   if(board&&pocket.matches){
    if(app.querySelector('.timeline').getBoundingClientRect().top<0)window.scrollTo(0,0)
   }
   else app.querySelector('.field').scrollIntoView({block:'nearest'})
-  return animateCompany(g.fx,finishUI)
+  return animateCompany(phases,finishUI)
  }
  finishUI()
 }
@@ -303,6 +306,19 @@ function handle(el,key){
   if(control)return handle(control,key)
   return
  }
+ if(op==='toggleSheet'){
+  const open=modal.querySelector('.treasure').classList.toggle('showSheet')
+  el.setAttribute('aria-expanded',String(open))
+  el.textContent=open?'Compare drop':'Hero stats'
+  return
+ }
+ if(op==='jumpOwner'){
+  const section=modal.querySelector('#change'+n)
+  section.focus({preventScroll:true})
+  section.scrollIntoView({block:'start'})
+  return
+ }
+ if(op==='demo')return previewPlate(n)
  if(op==='recipient'){
   recipient=n
   return compareLoot()
@@ -323,17 +339,32 @@ function handle(el,key){
    const first=app.querySelector('.desk .advanceTurn,.desk .walkChoice,.desk .order:enabled')
    first?.focus({preventScroll:true});app.querySelector('.desk').scrollIntoView({block:'start'});return
   }
+  case 'plates':return fieldPlates()
   case 'intent':return showIntel()
   case 'chooseStep':return planStep(-1)
+  case 'artifactPicker':return artifactPicker()
+  case 'artifactUse':case 'roomPick':case 'roomResolve':case 'roomBuy':return move(op,n)
+  case 'roomBack':return move(op)
+  case 'roomLeave':return g.encounterRules?move(op,n):move(op)
+  case 'talentPicker':return talentPicker()
+  case 'talent':return el.hasAttribute('data-i')?move(op,n):move(op)
   case 'planStep':return planStep(n)
   case 'step':case 'research':return move(op,n)
   case 'study':return confirmStudy(n)
   case 'anchor':return elementPicker()
   case 'element':return el.hasAttribute('data-i')?move(op,n):move(op)
   case 'inspect':inspectIndex=n;packView();return modal.querySelector('[data-do=inspect][aria-pressed=true]').focus()
+  case 'stallGear':
+   recipient=g.turn
+   inspectIndex=Math.max(0,g.bag.lastIndexOf(n))
+   return packView()
   case 'pack':inspectIndex=0;if(g.phase!=='loot')recipient=g.turn;return packView()
   case 'owner':recipient=n;packView();return modal.querySelector('[data-do=owner][aria-pressed=true]').focus({preventScroll:true})
   case 'compareLoot':return compareLoot()
+  case 'trade':return tradePicker(n)
+  case 'previewTrade':return tradePreview(n)
+  case 'cancelTrade':return packView()
+  case 'confirmTrade':move('transfer',n);return packView()
   case 'swap':case 'remove':move(op,n);return packView()
   case 'chooseCare':return healPicker(n)
   case 'confirmCare':return confirmCare(n)
@@ -353,10 +384,10 @@ function handle(el,key){
   case 'pace':case 'mode':case 'story':case 'local':setup[op]=n;return draw(`[data-do=${op}][data-i="${n}"]`)
   case 'sail':
    if(saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
-  case 'begin':return start(expedition([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace))
+  case 'begin':return start(voyageSix([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace))
   case 'hex':return chooseHex(n,key)
   case 'go':return move('move',sel)
-  case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':return move(op)
+  case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':return move(op)
   case 'take':case 'drink':return move(op,n)
   case 'teaPicker':return teaPicker()
   case 'confirmTea':return confirmTea(n)

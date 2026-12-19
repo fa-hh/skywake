@@ -16,6 +16,7 @@ function decide(s) {
       return ['move', route[s.moves]]
     }
     case 'landing': return ['enter', s.floor ? 1 : 0]
+    case 'room': return s.room.result ? ['roomLeave'] : ['roomPick', 0]
     case 'loot': {
       if (!s.loot.length) return ['continue']
       const k = slot(s.loot[0].id)

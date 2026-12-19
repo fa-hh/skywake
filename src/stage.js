@@ -28,8 +28,7 @@ function battlefield(s){
  const plan=deckPlans[view]||{w:920,h:420,k:.78,scale:1,foes:foeSpots}
  const {w,h,k,scale}=plan,spots=plan.foes[f.foes.length]
  const tall=view==='tall'
- const backdrop=group(0,0,1,`<g transform="scale(${w/920} ${tall?1:h/420})">${fair(s)?midway(s.floor):`<g transform="scale(1.1 .86)">${airDeck(f.foes[0].type)}</g>`}</g>`+
-  (tall?rectPlate(0,175,w,h-175,'#1020389c','none',0)+P('M0 175H660','none','#f8c46b',4):''))
+ const backdrop=`<g transform="scale(${w/920} ${deck(s) ? .75 : h/420})">${fair(s)?midway(s.floor):`<g transform="scale(1.1 .86)">${airDeck(f.foes[0].type%3)}</g>`}</g>`
  const friends=s.party.map((p,i)=>{
   const [x,y]=deck(s)?plan.seats[f.seats[i]]:squadSpots[s.party.length][i],active=s.turn===i
   const halo=active&&!deck(s)?group(x,y,.93,E(0,0,105,19,'#7bfff34c')+`<ellipse rx="101" ry="17" stroke="#adfff4" stroke-width="4" fill="none"/>`+P('M-17 -182L0 -176L17 -182L0 -162Z','#a2ffeb',inkD,4)):''
@@ -37,27 +36,29 @@ function battlefield(s){
  }).join('')
  let badges=''
  const enemies=f.foes.map((e,i)=>{
+  const design=creatureDesign(e),phase=creaturePhase(e)
   const [x,y]=spots[i],on=f.target===i,c=on?'#ffe89a':'#d0d5da'
-  const badge=tall?'':group(0,deck(s)?108:88,1,rectPlate(-22,-19,44,37,on?c:'#0f2637',c,10)+sign(0,9,letters[i],on?inkD:c,26))
+  const badge=group(0,deck(s)?112:88,tall?1.32:1.15,rectPlate(-22,-19,44,37,on?c:'#0f2637',c,10)+sign(0,9,letters[i],on?inkD:c,26))
   badges+=group(x,y,scale,badge,alive(e)?'':'opacity=".19"')
   return group(x,y,scale,(on?C(0,0,87,'#ffcc5d35',c,3)+compass(116,c,false):'')+
-  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}"><svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg></g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
+  E(0,81,92,10,'#0c102768')+`<g data-monster="${i}" data-family="${e.type}"${e.enemyId?` data-enemy-id="${e.enemyId}"`:''} data-design="${design}" data-phase="${phase}">${design?paperCreature(design,phase):`<svg x="-111" y="-81" width="222" height="162">${beast(e.type,e.boss)}</svg>`}</g>`,`data-foe-projection ${alive(e)?'':'visibility="hidden"'}`)
  }).join('')
  const art=svg(`0 0 ${w} ${h}`,`<g stroke-linejoin="round">${backdrop}${deck(s)?gangway(s,plan):''}${friends}${enemies}<g data-action></g></g>`,'tableau')+
   svg(`0 0 ${w} ${h}`,badges+(deck(s)?nameplates(s,plan)+deckLabels(s,plan):'')+'<g data-impact></g>','plates')
  return `<div class="field" data-stage="${view}">${art}${deck(s)?berthControls(s,plan):''}${f.foes.map((e,i)=>{
   const [x,y]=spots[i]
-  return pick('target',i,'','aimpoint',`style="left:${100*x/w}%;top:${100*y/h}%;width:${21000*scale/w}%;height:${17600*scale/h}%" aria-label="Target ${letters[i]} ${e.name}, ${e.hp} HP" aria-pressed="${i===f.target}" ${s.waiting||!alive(e)?'disabled':''}`)
+  // The target includes its letter beneath the model.
+  const cy=deck(s)?y+24*scale:y,hitHeight=deck(s)?240:176
+  return pick('target',i,'','aimpoint',`style="left:${100*x/w}%;top:${100*cy/h}%;width:${21000*scale/w}%;height:${100*hitHeight*scale/h}%" aria-label="Target ${letters[i]} ${e.name}, ${e.hp} HP" aria-pressed="${i===f.target}" ${s.waiting||!alive(e)?'disabled':''}`)
  }).join('')}</div>`
 }
 function deckLabels(s,plan){
- const f=s.battle,half=plan.span/2-5,tall=plan===deckPlans.tall
- return '<g class="brassLabels">'+plan.seats.map(([x,y],q)=>{
+ const f=s.battle
+ return stationLabels(plan)+plan.seats.map(([x,y],q)=>{
   const j=f.seats.indexOf(q)
   const mark=j<0?group(0,-54,1,C(0,0,34,'#0a2836cc','#8fd6cb',2)+P('M-16 0H16M0 -16V16','none','#adfff4',5)):f.anchor[j]?ward(-53,-36,.33,'#92f3ff'):''
-  return group(x,y-5,1,mark,j<0?'class="vacantPin"':'')+(depthOf(q)?'':group(x,plan.h-42,1,rectPlate(-half,0,half*2,40,'#102133','#a77c49')+
-    sign(0,29,stations[station(q)].name.toUpperCase(),stations[station(q)].shade,tall?26:21)))
- }).join('')+'</g>'
+  return group(x,y-5,1,mark,j<0?'class="vacantPin"':'')
+ }).join('')
 }
 function stageRig(){
  const actors=[...app.querySelectorAll('[data-unit]')].map(unit=>({node:unit,id:+unit.dataset.unit,parts:Object.fromEntries([...unit.querySelectorAll('[data-part]')].map(el=>[el.dataset.part,el]))}))
@@ -66,11 +67,12 @@ function stageRig(){
  return {actors,monsters,plan,positions:actors.map(a=>[+a.node.dataset.x,+a.node.dataset.y]),scale:plan?.k||.78,fx:app.querySelector('[data-impact]'),spots:(plan?.foes||foeSpots)[monsters.length]}
 }
 function atRest(r,t){
+ r.clock=t
  for(const [i,{parts,id}] of r.actors.entries()){
-  const w=Math.sin(.0027*t+i)
+  const w=Math.sin(.0027*t*[1,.72,1.27,1.1,1.46,.68,.79,1.17][id]+i)
   pose(parts,id,{breathe:w*2,flow:w*5,head:w*2,arm:54+w*4,elbow:-18+w*5})
  }
- r.monsters.forEach((v,i)=>{const a=Math.sin(.003*t+i);v.setAttribute('transform',tr(0,-6*a,3*a))})
+ r.monsters.forEach((v,i)=>{if(v.dataset.design)return animatePaper(v,t);const a=Math.sin(.003*t+i);v.setAttribute('transform',tr(0,-6*a,3*a))})
 }
 function idleCompany(){
  cancelAnimationFrame(raf)
@@ -80,7 +82,7 @@ function idleCompany(){
  app.querySelector('.field').addEventListener('illustrate',()=>atRest(r,0),{once:true})
  Fleet.mount(app.querySelector('.field'),{w:l.w,h:l.h,spots:r.spots,seats:l.seats,positions:r.positions,tall:l===deckPlans.tall,
   turn:g.turn,target:g.battle.target,units:g.party.map(p=>({id:p.id,alive:alive(p)})),
-  enemies:g.battle.foes.map(e=>({type:e.type,boss:e.boss,alive:alive(e)}))})
+  enemies:g.battle.foes.map(e=>({type:e.type,enemyId:e.enemyId,design:creatureDesign(e),stagePhase:creaturePhase(e),boss:e.boss,alive:alive(e)}))})
  function frame(t){
   if(busy||!r.fx.isConnected)return
   if(!Fleet.frame(t))atRest(r,t)
@@ -100,10 +102,19 @@ function paintPhase(r,o,t){
  let art=''
  if(o.op==='foe'||o.op==='trap'){
   const trap=o.op==='trap',red=trap?'#ff8e72':'#ffb341'
-  if(!trap){
+  if(!trap&&r.monsters[o.i].dataset.design)animatePaper(r.monsters[o.i],r.clock||0,t,o.form,o.variant)
+  else if(!trap){
     const scale=r.plan?.scale||1
     const slam=o.title.includes('Crush'),claw=o.title.includes('Claw')
-    r.monsters[o.i].setAttribute('transform',tr(strike*(claw?-54:12)/scale,((slam?39:-8)*strike-load*26)/scale,leap*(claw?-29:slam?12:19)))
+    const type=+r.monsters[o.i].dataset.family
+    const bank=type===1?-31:type===2?24:0
+    const brace=wave(t,0,.42)
+    const shape=type===0?[1+.16*brace,1-.28*brace]:type===1?[1+.12*brace,1]:[1-.43*brace,1+.12*brace]
+    r.monsters[o.i].setAttribute('transform',tr((strike*(claw?-54:12)+[13,-24,34][type]*brace)/scale,((slam?39:-8)*strike+[20,-32,-21][type]*brace)/scale,bank*brace+leap*(claw?-29:slam?12:19)-Fleet.windup(o.form,t).turn*32)+' scale('+shape.join(' ')+')')
+  }
+  if(!o.ok){
+   const dodge=smoothStep(t,.28,.49)-smoothStep(t,.57,.84)
+   pose(parts,id,{lean:3-31*dodge,knee:12*dodge,arm:54+16*dodge,off:116+23*dodge})
   }
   for(let [i,d] of o.struck){
    const [u,b]=positions[i],j=r.actors[i].id
@@ -113,8 +124,8 @@ function paintPhase(r,o,t){
     art+=o.title==='Tripwire'?P(`M${u-72} ${b}l72 ${-59*leap} 72 ${59*leap}`,'none',red,6):
       runes(u,b-56,.78*leap,red,t*160)
    }else if(o.title.includes('Crush'))art+=group(u,b-145+120*v,leap,E(0,0,81,24,'none',red,9))
-   else if(o.title.includes('Squall'))art+=seq(3,j=>group(u,b-45-j*29,leap,E(0,0,82-j*9,22,'none',red,4)))
-   else art+=arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
+   else if(/Squall|Crosswind/.test(o.title))art+=seq(3,j=>group(u,b-45-j*29,leap,E(0,0,82-j*9,22,'none',red,4)))
+   else if(!o.enemyId)art+=arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
    if(!d)art+=ward(u+50,b-79,.92*leap,jewels[j])
    art+=flash(u,b-56,red,burst,d)
   }
@@ -123,44 +134,55 @@ function paintPhase(r,o,t){
   art=o.op==='guard'?ward(x+80,a,leap,c):o.op==='aim'?runes(X,Y,leap,c,180*t):o.op==='riposte'?arc(x+50,a,-120+235*t,leap,c):seq(2,j=>arc(x+76,a,90+(j?1:-1)*t*150,.68*leap,c))
  }else{
   const melee=id===0||id===2||id===4||o.op==='return',cut=skill&&id===2?wave(t,.47,.77):0
-  let q={lean:4-19*load+16*strike,head:8*load-9*strike,knee:load*12,flow:leap*20-load*10,arm:54-123*load-66*strike,elbow:-20-64*load,wrist:-48-77*load+64*wave(t,.32,.72),off:112+strike*51,step:leap*13}
+  let q={x:0,y:0,lean:4-19*load+16*strike,head:8*load-9*strike,knee:load*12,flow:leap*20-load*10,arm:54-123*load-66*strike,elbow:-20-64*load,wrist:-48-77*load+64*wave(t,.32,.72),off:112+strike*51,step:leap*13}
   if(melee){
-   const travel=smoothStep(t,.055,.44)-smoothStep(t,.585,.99)
+   const travel=o.road.progress(t,false,id)
    const [dx,dy]=o.road.delta(travel)
    Object.assign(q,{road:o.road,travel,scale:r.scale,x:dx/r.scale,y:dy/r.scale})
+   q.knee+=[5,0,13,0,14][id]*leap
+   q.off+=id===0?-42*load:id===2?49*load:37*wave(t,.51,.75)
    if(skill&&id===0){
     Object.assign(q,{arm:53-40*strike,elbow:-20-33*strike,knee:load*14+strike*8})
     art=ward(x+q.x*r.scale+91,a+q.y*r.scale,1.21*leap,c)
    }else{
     q.wrist+=id===4?96*strike:0;q.off-=cut*180;q.lean-=cut*27
-    art=arc(X-41,Y,-102+171*v,wave(t,.29,.69),c)
+    const rising=o.form===2
+    art=arc(X-41,Y-(o.ok?0:63),rising?112-205*v:o.form===1?-162+206*v:-102+171*v,wave(t,.29,.69),c,rising?-1:1)
     if(cut)art+=arc(X-20,Y,90-156*between(t,.47,.77),1.2*cut,c,-1)
     if(id===4&&skill)art+=runes(X,Y,hit,c,t*650)
    }
   }else{
-   const toss=wave(t,.22,.61),u=x+82+(X-x-82)*v,b=a+(Y-a)*v
+   const toss=wave(t,.22,.61),u=x+82+(X+(o.ok?0:68)-x-82)*v
+   const loft=Fleet.loft(id,o.form)
+   const b=a+(Y-(o.ok?0:42)-a)*v-4*loft*v*(1-v)
    if(id===1||id===5){
     q.y=-leap*(id===1?38:61);q.wrist=-78-31*load+82*strike
     art=runes(x+110,a+q.y,.61*leap,c,270*t)
-    if(skill&&id===1)art+=seq(5,j=>group(X-75+j*37,-82+v*(Y+82),toss,P('M-3 -5L-28 -138L13 -5Z',c)+compass(28,iceD)))+seq(positions.length,i=>group(positions[i][0],positions[i][1]-120-hit*30,hit,P('M-5 -18H5V-5H18V5H5V18H-5V5H-18V-5H-5Z','#baffb5')))
+    if(skill&&id===1)art+=seq(5,j=>group(X+(o.ok?0:105)-75+j*37-(o.form===1?155:0)*(1-v),Y+(1-v)*(o.form===2?136:-82-Y),toss,P('M-3 -5L-28 -138L13 -5Z',c)+compass(28,iceD)))+seq(o.ok?positions.length:0,i=>group(positions[i][0],positions[i][1]-120-hit*30,hit,P('M-5 -18H5V-5H18V5H5V18H-5V5H-18V-5H-5Z','#baffb5')))
     else art+=group(u,b,toss,compass(44,c)+C(0,0,13,iceD))
     if(id===5){
      const lightning=(u,b,d,h)=>P(`M${u} ${b}L${(u+d)/2-15} ${(b+h)/2+18}l32 -26L${d} ${h}`,'none',iceD,5,`opacity="${wave(t,.3,.76)}"`)
      art+=lightning(x+110,a+q.y,u,b)
-     if(t>=contact)for(const i of o.chain)art+=lightning(X,Y,...r.spots[i])+show(i,5,c)
+     if(t>=contact)for(const i of o.chain)art+=lightning(X,Y,...r.spots[i])+show(i,o.arcDamage??5,c)
     }
    }else if(id===7){
     Object.assign(q,{arm:54-43*leap,wrist:-54+58*strike,off:113-99*leap,lean:5+19*leap})
     art=seq(6,i=>group(u-i*35,b+Math.sin(7*t+i)*33,toss,C(0,0,9,i%2?iceD:c)+P('M7 0V-31L19 -21','none',c,5)))
-    if(skill)art+=positions.map(([m,l])=>runes(m,l-72,.69*hit,c,t*170)).join('')
+    if(skill&&o.ok)art+=positions.map(([m,l])=>runes(m,l-72,.69*hit,c,t*170)).join('')
    }else{
     const kick=wave(t,.25,.49)
     Object.assign(q,{x:-33*kick,lean:3-26*kick,arm:53-55*leap,elbow:-20+18*leap-19*kick,wrist:-14+13*leap-37*kick,off:id===6?116-112*load:113+leap*40})
-    if(id===3&&skill)art=group(u,b-78*Math.sin(v*Math.PI),toss,C(0,0,23,inkD,brass,4)+runes(0,0,.37,c,540*t))+runes(X,Y,hit,c,t*270)
-    else art=group(u,b,toss,P('M-155 0L0 -6L31 0L0 6Z',c)+C(0,0,9,iceD))
-    if(id===6&&skill)art+=runes(X,Y,leap,c,180*t)
+    if(id===3&&skill)art=group(u,b-78*Math.sin(v*Math.PI),toss,C(0,0,23,inkD,brass,4)+runes(0,0,.37,c,540*t))+(o.ok?runes(X,Y,hit,c,t*270):'')
+    else{
+     const slope=Math.atan2(Y-a-(id===6?13:0)*4*(1-2*v)-4*loft*(1-2*v),X-x-82)
+     art=group(u,b-(id===6?52*v*(1-v):0),toss,
+      '<g transform="rotate('+slope*180/Math.PI+')">'+P('M-119 0L0 -6L18 0L0 6Z',c)+C(0,0,9,iceD)+'</g>')
+    }
+    if(id===6&&skill&&o.ok)art+=runes(X,Y,leap,c,180*t)
    }
   }
+  if(o.op==='strike'||skill)flourish(id,q,t,skill,o.ok)
+  if(o.form)articulate(id,o.form,q,t)
   const relax=smoothStep(t,.77,1)
   const rest={lean:3,head:0,knee:0,flow:0,arm:53,elbow:-20,wrist:restGrip[id],off:116,step:0}
   for(const key in rest)q[key]+=(rest[key]-q[key])*relax
@@ -189,6 +211,8 @@ function syncHit(o,following){
  }
  if(o.op==='foe'||o.op==='trap'){
   for(const [j,d] of o.struck)reduce('hero'+j,d)
+ }else if(o.op==='siphon'){
+  reduce('foe'+o.i,-o.heal)
  }else if(['strike','skill','element','return','burn'].includes(o.op)){
   reduce('foe'+o.i,o.dmg)
   if(o.restored)paintHealth('hero'+o.restored.index,o.restored.hp)
@@ -211,6 +235,57 @@ function paintNumbers(r,o,t){
   return `<text data-damage="${d}" x="${x}" y="${top}" opacity="${1-between(k,.65,1)}" fill="${o.struck?'#ffc089':'#fffad3'}" stroke="#091425" stroke-width="9" paint-order="stroke" font-size="${d?56:37}" font-weight="800" text-anchor="middle">${d?'−'+d:'BLOCK'}</text>`
  }).join('')
 }
+// The forecast comes from the last displayed turn. Use the actual target
+// for single hits, including interception, and the locked row for sweeps.
+function cueArea(r,o){
+ const field=app.querySelector('.field')
+ field.querySelector('.telegraph')?.remove()
+ app.querySelector('.forecast.activeCue')?.classList.remove('activeCue')
+ const identity=o.intentId?` data-intent-id="${o.intentId}"`:''
+ const forecast=o.intentId?app.querySelector(`.predictions [data-intent-id="${o.intentId}"]`):null
+ forecast?.classList.add('activeCue')
+ r.fx.dataset.intentId=o.intentId||''
+ r.fx.dataset.variant=o.variant||''
+ r.fx.dataset.contact='pending'
+ if(['siphon','enemySupport','interrupt','phaseShift'].includes(o.op)){
+  const cue=app.querySelector('.theatre .threatLine b')
+  if(cue)cue.textContent=o.op==='interrupt'?'Cut · '+o.title:o.op==='phaseShift'?'New defense · Same targets':'Now · '+o.title
+  if(o.intentId){
+   const recipients=o.op==='interrupt'?[o.i]:o.targets
+   const color=o.op==='interrupt'?'#82ffdc':o.cue==='buildCover'?'#ffd88e':'#ffb1f4'
+   const markers=recipients.map(i=>{
+    const [x,y]=r.spots[i]
+    return group(x,y,r.plan.scale,`<circle r="91" stroke="${color}" stroke-width="6" stroke-dasharray="14 12" fill="none" data-recipient="${i}"/>`)
+   }).join('')
+   r.fx.insertAdjacentHTML('beforebegin',`<g class="telegraph"${identity}>${markers}</g>`)
+  }
+  field.classList.add('resolving')
+  return
+ }
+ const incoming=o.op==='foe'||o.op==='evade'||o.op==='trap'
+ field.classList.toggle('resolving',incoming)
+ if(!incoming||!r.plan||o.title==='Fatigue')return
+ const trap=o.op==='trap',glyph=trap?'!':letters[o.i]
+ const announced=forecast||app.querySelector(`.predictions [data-threat="${glyph}"]`)
+ if(!announced?.dataset.area)return
+ const area=o.area?.slice()||announced.dataset.area.split(' ').map(Number)
+ if(area.length===1&&(!o.intentId||o.intercepted))area[0]=r.plan.seats.findIndex(([x,y])=>x===r.positions[o.n][0]&&y===r.positions[o.n][1])
+ const line=app.querySelector('.theatre .threatLine')
+ if(line){
+  const cue=trap?line.querySelector('strong'):line.querySelector('b')
+  if(cue)cue.textContent=(trap?'! Trap · ':'Now · '+glyph+' ')+announced.querySelector('.attackName').textContent.slice(3)+' → '+(area.length===1?seatName(area[0]):announced.querySelector('em').firstChild.textContent)
+  if(trap)line.querySelector('b')?.remove()
+ }
+ const color=trap?'#ff9bfa':'#ffaf67'
+ const [x,y]=r.spots[o.i]
+ const focus=trap?'':group(x,y,r.plan.scale,`<circle r="98" stroke="${color}" stroke-width="7" stroke-dasharray="34 12" fill="none" data-source="${glyph}"/>`)
+ const marks=area.map(q=>{
+  const [u,b]=r.plan.seats[q],w=r.plan.span-10
+  return group(u,b,1,rectPlate(-w/2,-r.plan.top+4,w,r.plan.pitch-9,color+'12',color,10)+
+   group(0,-10,1,P('M-51 -8H51L0 6Z',color)),`data-threatened="${q}"`)
+ }).join('')
+ r.fx.insertAdjacentHTML('beforebegin',`<g class="telegraph"${identity}>${focus}${marks}</g>`)
+}
 function prepareCue(r,phase){
  const defeated=[]
  if(phase.ok&&phase.dmg&&phase.op!=='guard'){
@@ -219,7 +294,9 @@ function prepareCue(r,phase){
    if(hp>0&&hp<=(i===phase.i?phase.dmg:phase.arcDamage??5))defeated.push(i)
   }
  }
- return Fleet.plan({...phase,defeated},r.positions)
+ const plan=Fleet.plan({...phase,defeated},r.positions)
+ if(phase.timing&&phase.op!=='interrupt')plan.ms=phase.timing.durationMs
+ return plan
 }
 function animateCompany(phases,done){
  cancelAnimationFrame(raf)
@@ -237,15 +314,33 @@ function animateCompany(phases,done){
    previous=t;elapsed=0;applied=false
    if(['walk','strike','skill','return'].includes(o.op))app.querySelector('[data-action]').before(r.actors[o.n].node)
    app.querySelector('.field').classList.toggle('inTransit',!!o.road)
+   cueArea(r,o)
+   banner.dataset.phase=step
    banner.dataset.duration=o.ms
-   banner.textContent=o.title+(o.ok?'':' · Miss')
+   banner.dataset.form=o.form||0
+   banner.dataset.op=o.op
+   banner.dataset.intentId=o.intentId||''
+   banner.dataset.variant=o.variant||''
+   banner.textContent=o.op==='phaseShift'?'Stormheart · Shifting':o.op==='interrupt'?'Interrupt · '+letters[o.i]+' '+o.title:o.title
   }
-  // Recover from a slow compositor frame without skipping the wind-up.
-  elapsed+=Math.max(0,Math.min(t-previous,34))
+  // Allow a 15 Hz display to keep pace. Bound longer stalls so no gap can
+  // skip the entire contact window. The first frame always starts at zero.
+  elapsed+=Math.max(0,Math.min(t-previous,80))
   previous=t
   const held=Math.min(o.pause,Math.max(0,elapsed-contact*o.ms))
-  const p=clamp((elapsed-held)/o.ms)
-  if(Fleet.frame(t,o,p,o.ms)){
+  const raw=clamp((elapsed-held)/o.ms)
+  // Even a dropped frame must show the exact pose where damage registers.
+  const p=!applied&&raw>=contact?contact:Fleet.poseTime(raw,o.form)
+  if(['enemySupport','interrupt','phaseShift','evade'].includes(o.op)){
+   stageSpecial(r,o,p,t)
+  }else if(o.op==='siphon'){
+   // Resolve on the phantom itself. Keep every hero out of the attack pose.
+   if(!Fleet.frame(t))atRest(r,t)
+   const [x,y]=r.spots[o.i]
+   const label=o.heal?'+'+o.heal+' HP':'Full HP'
+   r.fx.innerHTML=group(x,y,1,E(0,0,85,72,'none','#98ffe3',6*wave(p,0,1)))+
+    (p<contact?'':sign(x,Math.max(46,y-72*p),label,'#98ffe3',39,'data-heal stroke="#102033" stroke-width="8" paint-order="stroke"'))
+  }else if(Fleet.frame(t,o,p,o.ms)){
    if(o.op==='walk'&&p===1)r.positions[o.n]=r.plan.seats[o.to]
    paintNumbers(r,o,p)
   }else{
@@ -257,17 +352,26 @@ function animateCompany(phases,done){
     if(p===1)r.monsters[i].style.visibility='hidden'
    }
   }
+  if(o.setup!=null)paintSetup(r,o,p)
+  if(o.op==='foe')r.fx.insertAdjacentHTML('afterbegin',signatureStroke(r,o,p))
+  if(o.breaks&&p>=contact&&p<.95){
+   for(const i of o.breaks)r.fx.insertAdjacentHTML('beforeend',brokenTell(r,i,p))
+   banner.textContent=o.title+' · Interrupted '+o.breaks.map(i=>letters[i]).join(', ')
+  }
   if(!o.ok&&p>=contact&&p<.94){
    const incoming=['foe','trap'].includes(o.op)
    const self=incoming||o.op==='riposte'||o.op==='snip'
    const [x,y]=self?r.positions[o.n]:r.spots[o.i]
-   if(incoming&&!Fleet.available()){
-    const unit=r.actors[o.n]
-    pose(unit.parts,unit.id,{lean:-29*wave(p,.35,.85),arm:70,off:139})
-   }
    r.fx.insertAdjacentHTML('beforeend',sign(x,Math.max(47,y-(self?104:24)-30*p),incoming?'DODGE':'MISS','#ecfff9',35,'data-miss stroke="#102033" stroke-width="8" paint-order="stroke"'))
   }
-  if(!applied&&p>=contact){syncHit(o,phases.slice(step+1));applied=true}
+  if(!applied&&p>=contact){
+   if(o.op==='phaseShift')banner.textContent=o.title
+   if(o.op==='evade')banner.textContent=o.title+' · Clear'
+   if(!o.ok)banner.textContent=o.title+' · Miss'
+   syncHit(o,phases.slice(step+1));applied=true
+   r.fx.dataset.contact=!o.ok?'miss':o.op==='interrupt'?'break':o.op==='enemySupport'?'aid':o.op==='evade'?'clear':'resolved'
+   r.fx.parentNode.querySelector('.telegraph')?.remove()
+  }
   if(p===1){step++;o=null}
   raf=requestAnimationFrame(frame)
  }

@@ -5,23 +5,26 @@ const {buildSync}=require('esbuild')
 const path=require('node:path')
 const {outputFiles}=buildSync({
   stdin:{contents:[
-    "export {Scene} from 'three'",
+    "export {Scene,Box3} from 'three'",
     "export {Workshop,V,deckPoint,tilt,toHUD} from './src/deck/shop.ts'",
     "export {course} from './src/deck/path.ts'",
     "export {stance,hover,spring,hitWeight} from './src/deck/motion.ts'",
     "export {recruit} from './src/deck/crew.ts'",
+    "export {forge,perform} from './src/deck/tempest.ts'",
+    "export {poseTime,duration} from './src/deck/phrasing.ts'",
     "export {hatch} from './src/deck/foes.ts'"
   ].join('\n'),resolveDir:path.join(__dirname,'..')},
   write:false,bundle:true,platform:'node',format:'cjs'
 })
-const {Scene,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch}=
+const {Scene,Box3,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch,forge,perform,poseTime,duration}=
   new Function('module','require',outputFiles[0].text+'\nreturn module.exports')({exports:{}},require)
 
-const wide={w:1100,h:520,seats:[[84,180],[245,180],[406,180],[84,410],[245,410],[406,410],[567,180],[567,410]],
-  spots:[[775,112],[985,112],[880,364]]}
-const tall={w:660,h:642,seats:[[82.5,337],[247.5,337],[412.5,337],[82.5,543],[247.5,543],[412.5,543],[577.5,337],[577.5,543]],
-  spots:[[110,87],[330,87],[550,87]]}
-const lantern={...wide,spots:[[885,109],[885,354]]}
+const {rules}=require('../scripts/build.cjs')
+const formation=require('node:fs').readFileSync(path.join(__dirname,'../src/formation.js'),'utf8')
+const plans=new Function(rules()+'\n'+formation+'\nreturn deckPlans')()
+const wide={...plans.wide,spots:plans.wide.foes[3]}
+const tall={...plans.tall,spots:plans.tall.foes[3]}
+const lantern={...wide,spots:plans.wide.foes[2]}
 function checkRoute(plan,crew,id,n,i,to){
   const positions=crew.map(q=>plan.seats[q])
   const p={op:to==null?'strike':'walk',title:to==null?'Strike':'Step',n,i,to}
@@ -30,39 +33,135 @@ function checkRoute(plan,crew,id,n,i,to){
   const unit=recruit(new Workshop(new Scene()),id)
   const home=deckPoint(positions[n],l)
   const dest=to==null?deckPoint(l.spots[i],l).add(V(0,69,69/Math.tan(tilt))):deckPoint(l.seats[to],l)
-  let clearance=Infinity,drag=0,steps=0,previous=[]
-  for(let k=0;k<=600;k++){
-    const t=k/600
-    stance(unit,home,dest,p,t,t*1400,0,false,l.w)
+  let clearance=Infinity,drag=0
+  const landings=[],plants=[]
+  for(let k=0;k<=road.ms;k++){
+    const t=k/road.ms
+    stance(unit,home,dest,p,t,k,0,false,l.w)
     const [x,y]=toHUD(unit.root.position,l)
     for(const [j,[a,b]] of positions.entries())if(j!==n)clearance=Math.min(clearance,Math.hypot(x-a,y-b))
     const boots=unit.legs.map(leg=>leg.boot.getWorldPosition(V()))
     for(let j=0;j<2;j++){
-      const prev=previous[j],foot=boots[j]
+      const foot=boots[j]
       assert.ok(foot.y>=5.999)
-      if(!prev||foot.y>6.0001)continue
-      if(prev.y>6.0001){steps++;continue}
-      drag=Math.max(drag,prev.distanceTo(foot))
+      if(foot.y>6.0001){plants[j]=null;continue}
+      if(!plants[j]){
+        if(k)landings.push(k)
+        plants[j]=foot
+      }
+      drag=Math.max(drag,plants[j].distanceTo(foot))
     }
-    previous=boots
   }
+  const intervals=landings.slice(1).map((u,j)=>u-landings[j]).sort((a,b)=>a-b)
+  const median=intervals[Math.floor(intervals.length/2)]
   assert.ok(clearance>=93.99,'clearance '+clearance)
-  assert.ok(steps>=4,'footfalls '+steps)
+  assert.ok(landings.length>=4,'footfalls '+landings.length)
+  assert.ok(median>=75,'median time between contacts '+median+'ms')
   assert.ok(drag<.001,'supporting sole drift '+drag)
   assert.ok(unit.root.position.distanceTo(to==null?home:dest)<.001)
-  return [clearance.toFixed(2),drag.toFixed(4),steps]
+  return [clearance.toFixed(2),drag.toFixed(7),landings.length,median+'ms']
 }
 
-test('Brin passes Orris, Nix passes Pip and Kit returns past Una without planted sliding',t=>{
+test('Brin, Nix and Kit attack across occupied rows without planted sliding',t=>{
   for(const [label,l,id,n,i] of [['Brin',lantern,0,0,0],['Nix',lantern,2,2,1],['Kit',wide,4,0,2]]){
-    const sample=checkRoute(l,[0,2,4,5],id,n,i)
-    t.diagnostic(label+' minimum projected clearance, max drag, landings '+sample.join(' / '))
+    const sample=checkRoute(l,[0,3,1,4],id,n,i)
+    t.diagnostic(label+' clearance, drift, landings, median '+sample.join(' / '))
+  }
+})
+
+test('short and long approaches keep readable support changes past the occupied Prow',t=>{
+  for(const plan of [wide,tall]){
+    for(const [id,n,i,to] of [[0,0,0,3],[0,0,0,7],[0,0,0],[0,0,2],[2,1,0],[4,0,2]]){
+      const values=checkRoute(plan,[0,2,4,5],id,n,i,to)
+      const move=to==null?'attack '+i:'step '+to
+      t.diagnostic([plan.w,id,move,'clearance, drift, landings, median',...values].join(' / '))
+    }
   }
 })
 
 test('Step takes all eight heroes around a blocked route on both deck layouts',()=>{
   for(const l of [wide,tall])for(let id=0;id<8;id++){
     for(const to of [2,6,7])checkRoute(l,[0,1,4,5],id,0,0,to)
+  }
+})
+
+test('Pier and Garden routes keep moving heads and torsos clear of other bodies',t=>{
+  // Sample the painted geometry in world space. Weapons, fins, ears, capes
+  // and arms deliberately extend past these head and trunk bounds.
+  let samples=0
+  for(const plan of [wide,tall])for(const garden of [false,true]){
+    const families=garden?[2,0,1]:[0,1]
+    const l={...plan,spots:plan.foes[families.length],enemies:families.map(()=>({alive:true}))}
+    const shop=new Workshop(new Scene())
+    const crew=[0,1,2,3].map(i=>recruit(shop,i+(garden?4:0)))
+    const monsters=families.map(type=>hatch(shop,type,false))
+    shop.finish()
+    const positions=[0,2,4,5].map(q=>l.seats[q])
+    const homes=positions.map(q=>deckPoint(q,l))
+    const targets=l.spots.map(q=>deckPoint(q,l).add(V(0,69,69/Math.tan(tilt))))
+    const parts=[...crew,...monsters].map(actor=>shop.parts.filter(({node})=>
+      actor.head ? node.parent===actor.chest||node.parent===actor.head
+        : node.parent===actor.body||node.parent===actor.skull))
+    const bounds=group=>group.map(({node,shape,glow})=>{
+      const points=shop.batches.get(shape+Number(glow)).geometry.attributes.position
+      const box=new Box3()
+      for(let j=0;j<points.count;j++)box.expandByPoint(V().fromBufferAttribute(points,j).applyMatrix4(node.matrixWorld))
+      return box
+    })
+    for(const [n,i,to] of garden?[[0,2],[2,0,1]]:[[0,0],[2,1],[0,0,3],[0,0,7]]){
+      const p={op:to==null?'strike':'walk',title:to==null?'Strike':'Step',n,i,to}
+      const road=p.road=course(l,positions,p,crew[n].id)
+      const dest=to==null?targets[i]:deckPoint(l.seats[to],l)
+      crew.forEach((unit,j)=>{
+        stance(unit,homes[j],dest,undefined,0,0,0,false,l.w)
+        unit.chest.scale.setScalar(plan===wide?1.06:1)
+      })
+      monsters.forEach((unit,j)=>{
+        hover(unit,targets[j],undefined,0,0,0,0)
+        unit.root.scale.setScalar(plan===wide?1.04:.92)
+      })
+      shop.sync()
+      const fixed=parts.flatMap((group,j)=>j===n?[]:bounds(group))
+      assert.ok(parts[n].length>5&&fixed.length>20)
+      for(let k=0;k<=240;k++){
+        stance(crew[n],homes[n],dest,p,k/240,road.ms*k/240,0,false,l.w)
+        crew[n].root.updateMatrixWorld(true)
+        const overlap=bounds(parts[n]).some(a=>fixed.some(b=>a.intersectsBox(b)))
+        assert.ok(!overlap,[l.w,garden,n,i,to,k].join('/'))
+        samples++
+      }
+    }
+    shop.dispose()
+  }
+  t.diagnostic(samples+' moving body samples against resting crew and foes')
+})
+
+test('all two to four hero formations can reach every vacancy past their crewmates',t=>{
+  for(const plan of [wide,tall]){
+    const l={...plan,enemies:plan.spots.map(()=>({alive:true}))}
+    let routes=0,least=Infinity
+    for(let mask=1;mask<256;mask++){
+      const positions=l.seats.filter((_,q)=>mask&(1<<q))
+      if(positions.length<2||positions.length>4)continue
+      for(let n=0;n<positions.length;n++)for(let to=0;to<8;to++){
+        if(mask&(1<<to))continue
+        // Step has no class-specific approach distance. Sample the shared
+        // path, including the rounded corners, at 121 points per move.
+        const road=course(l,positions,{op:'walk',to,n,i:0},0)
+        const goal=deckPoint(l.seats[to],l)
+        assert.ok(road.at(1).distanceTo(goal)<.001)
+        for(let j=0;j<=120;j++){
+          const [x,y]=toHUD(road.at(j/120),l)
+          positions.forEach(([a,b],k)=>{
+            if(k!==n)least=Math.min(least,Math.hypot(x-a,y-b))
+          })
+        }
+        routes++
+      }
+    }
+    t.diagnostic(l.w+' wide, '+routes+' routes, minimum clearance '+least.toFixed(2))
+    assert.equal(routes,2296)
+    assert.ok(least>=94)
   }
 })
 
@@ -93,7 +192,7 @@ test('all eight resting rigs fit the rails and finish a strike in their idle pos
     shop.finish()
     for(const seconds of [0,.5,1.3,2]){
       const draw=(p,t)=>{
-        stance(actor,V(),V(300,69,100),p,t,seconds*1000,0,false,660)
+        stance(actor,V(),V(300,69,100),p,t,seconds*1000,0,false,tall.w)
         shop.sync()
         return shop.parts.map(part=>part.node.matrixWorld.toArray())
       }
@@ -102,11 +201,11 @@ test('all eight resting rigs fit the rails and finish a strike in their idle pos
         const position=shop.batches.get(shape+Number(glow)).geometry.attributes.position
         for(let j=0;j<position.count;j++){
           const x=V().fromBufferAttribute(position,j).applyMatrix4(node.matrixWorld).x
-          assert.ok(Math.abs(x)<82.5,'edge clipping, class '+id)
+          assert.ok(Math.abs(x)<tall.span/2,'edge clipping, class '+id)
         }
       }
-      for(const op of ['strike','skill','element']){
-        const end=draw({op,element:0,title:op},1)
+      for(const form of [0,1,2])for(const op of ['strike','skill','element']){
+        const end=draw({op,form,element:0,title:op},1)
         for(let j=0;j<end.length;j++)for(let k=0;k<16;k++){
           assert.ok(Math.abs(end[j][k]-rest[j][k])<.001,'idle mismatch '+id+' '+op)
         }
@@ -114,4 +213,105 @@ test('all eight resting rigs fit the rails and finish a strike in their idle pos
     }
     shop.dispose()
   }
+})
+
+test('weapons reach the attack plane and return without stretching the elbow',t=>{
+ for(const plan of [wide,tall]){
+  const l={...plan,enemies:plan.spots.map(()=>({alive:true}))}
+  const pos=[plan.seats[0]]
+  const goals=l.spots.map(q=>deckPoint(q,plan).add(V(0,69,69/Math.tan(tilt))))
+  for(let id=0;id<8;id++){
+   const shop=new Workshop(new Scene()),unit=recruit(shop,id)
+   const home=deckPoint(pos[0],plan)
+   unit.chest.scale.setScalar(plan===wide?1.06:1)
+   for(const form of [0,1,2])for(const op of ['strike','skill'])for(const [i,dest] of goals.entries()){
+    const p={op,n:0,i,ok:true,form}
+    const melee=[0,2,4].includes(id)
+    if(melee)p.road=course(l,pos,p,id)
+    for(const phase of [.05,.19,.225,.32,.5,.61,.8,.99,1]){
+     stance(unit,home,dest,p,phase,0,0,false,plan.w)
+     unit.root.updateMatrixWorld(true)
+     for(const arm of unit.arms){
+      const local=node=>unit.chest.worldToLocal(node.getWorldPosition(V()))
+      const a=local(arm.shoulder),b=local(arm.elbow),c=local(arm.hand)
+      assert.ok(Math.abs(a.distanceTo(b)-24)<.0001)
+      assert.ok(Math.abs(c.distanceTo(b)-24)<.0001)
+     }
+     if(id===6&&phase===.19){
+      const hold=unit.arms[0].hand.getWorldPosition(V())
+      assert.ok(hold.distanceTo(unit.bow.arrow.getWorldPosition(V()))<.001,'hand must meet nock '+hold.distanceTo(unit.bow.arrow.getWorldPosition(V())))
+     }
+     if(melee&&phase===.5){
+      const shield=id===0&&op==='skill'
+      const tip=unit.arms[shield?0:1].tool.localToWorld(shield?V(0,0,18):V([78,0,56,0,42][id],0,0))
+      const [x,y]=toHUD(tip,l),[u,v]=l.spots[i]
+      const gap=Math.hypot(u-x,v-y)
+      assert.ok(gap<(shield?70:38),[plan.w,op,id,i,gap].join('/'))
+      if(i===0&&form===0)t.diagnostic([plan.w,id,op,'contact to target center',gap.toFixed(1)].join(' / '))
+     }
+    }
+   }
+   shop.dispose()
+  }
+ }
+})
+
+test('three distinct preparations and recoveries with one contact per attack',()=>{
+ const forms=[0,1,2]
+ const compare=(draw,label)=>{
+  for(const t of [.22,.672]){
+   const poses=forms.map(form=>draw(form,t))
+   const distances=poses.map((a,i)=>a.distanceTo(poses[(i+1)%3]))
+   assert.ok(Math.min(...distances)>2,label+' '+t+' '+distances)
+  }
+  for(const t of [0,1]){
+   const poses=forms.map(form=>draw(form,t))
+   for(const pos of poses)assert.ok(pos.distanceTo(poses[0])<.001,label+' rest '+t)
+  }
+ }
+ for(const form of forms){
+  for(const hz of [15,30,60]){
+   const times=Array.from({length:hz+1},(_,i)=>poseTime(i/hz,form))
+   assert.equal(times.filter(t=>t>=.5).length,Math.floor(hz/2)+1)
+   assert.ok(times.every((n,i)=>i===0||n>times[i-1]))
+   assert.equal(poseTime(.5,form),.5)
+  }
+ }
+ for(let id=0;id<8;id++){
+  const unit=recruit(new Workshop(new Scene()),id)
+  for(const op of ['strike','skill','element']){
+   const base=op==='strike'?720:1040
+   assert.equal(new Set(forms.map(form=>duration({op,form},id,base))).size,3)
+   compare((form,t)=>{
+    stance(unit,V(),V(412,69,105),{n:0,i:0,ok:true,op,form,element:0},t,0,0,false,1100)
+    return unit.arms[1].tool.localToWorld(V(48,6,9))
+   },id+' '+op)
+  }
+ }
+ for(const design of ['coilwyrm','riveter','lurewing','stormheart']){
+  const e=forge(new Workshop(new Scene()),design,1)
+  compare((form,t)=>{
+   perform(e,V(),{op:'foe',form},t,375,0,0)
+   return e.body.localToWorld(V(64,39,20))
+  },design)
+ }
+})
+
+test('reloading before each attack reproduces every pose without consuming a roll',()=>{
+ const sim=new Function(rules()+'\nreturn {swingForms,action,unpack,pack}')()
+ for(const name of ['brass','silk']){
+  const s=sim.unpack(require('node:fs').readFileSync(__dirname+'/fixtures/'+name+'-rounds.json','utf8'))
+  const sequence=s.party.map(()=>[])
+  for(let turn=0;turn<12;turn++){
+   const h=s.turn
+   const other=sim.unpack(sim.pack(s))
+   for(const state of [s,other])sim.action(state,['strike'])
+   const list=state=>state.fx.map(o=>sim.swingForms.get(o))
+   assert.deepEqual(list(other),list(s))
+   assert.equal(other.draws,s.draws)
+   assert.equal(sim.pack(other),sim.pack(s))
+   sequence[h].push(list(s)[0])
+  }
+  for(const attacks of sequence)assert.deepEqual(attacks.sort(),[0,1,2])
+ }
 })

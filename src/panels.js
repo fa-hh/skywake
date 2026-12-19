@@ -8,7 +8,63 @@ function landing(){
  const t=floorOf(g)
  return `<section class="panel event arrival"><div class="banner">${svg('0 0 920 225',midway(g.floor))}</div>${label('spark',`Moonbell Fair · Floor ${g.floor+1} of 4`)}<h1>${t.title}</h1><p>${t.copy}</p>
  <p class="danger">${t.trap} · ${t.risk}% chance of ${t.harm} damage to ${t.all?'everyone':'one marked berth'} on odd rounds. Snip can disarm it.</p>
+ ${g.encounterRules?`<p>${g.floor?routeNames[g.route]+' · '+routeOffer(g,g.route):encounterLineup(g,null).map(id=>enemyFamilies[id].name).join(' · ')}</p>`:''}
  ${g.floor?`<div class="items">${careButton(0,'Rest by the stalls','Heal one hero up to 15 HP · Store 1 Spark tea')}${pick('enter',1,'<span>Sharpen blades<small>+1 crew damage and 1 tonic</small></span>'+ico('arrow'))}</div>`:pick('enter',0,'Enter the fair'+ico('arrow'),'gold wide')}</section>`
+}
+function artifactArt(id){
+ const lantern=id===1,shade=lantern?'#ffcd79':'#87eee4'
+ const art=lantern?
+   P('M-16 -23V-32A16 16 0 0 1 16 -32V-23M-24 -20H24L19 28H-19Z','#b36436',shade,5)+
+   P('M-16 -12H16L12 20H-12Z','#502948')+compass(16,shade)+P('M-25 34H25M-28 -21H28','none',shade,6):
+   P('M0 -43L35 -27Q35 18 0 44Q-35 18 -35 -27Z','#21516a',shade,5)+
+   P('M-26 -13L0 -3 26 -13 14 2 0 9 -14 2ZM-14 8L0 15 14 8 0 27Z',shade)
+ return svg('-60 -60 120 120',C(0,0,55,'#14283d',shade,3)+art,'relic')
+}
+function roomPanel(s){
+ const {choice,result,stock,bought}=s.room
+ const purchase=bought?stock[s.actions.findLast(a=>a[0]==='roomBuy')[1]]:null
+ const art=(op,i)=>{
+  if(op==='roomPick')return ico(['coin','storm','flask','gem'][i],28)
+  if(op==='roomResolve')return choice===3?artifactArt(i):portrait(s.party[i].id)
+  return stock[i].gear!=null?itemArt(stock[i].gear):artifactArt(stock[i].artifact)
+ }
+ const show=(op,index,name,detail,enabled=true)=>pick(op,index,art(op,index)+
+  `<span><b>${name}</b><small>${detail}</small></span>`,'',enabled?'':'disabled')
+ let options
+ if(result!==null){
+  options=`<p role="status">${esc(result)}</p><h2>Supply stall</h2>
+   ${bought?`<div class="bought" role="status">${purchase.gear!=null?itemArt(purchase.gear):artifactArt(purchase.artifact)}
+    <div><b>Purchased · ${purchase.name}</b><small>${purchase.cost} gold · ${purchase.gear!=null?'Crew gear':'1 charge · Use in battle'}</small></div></div>
+    ${purchase.gear!=null?pick('stallGear',purchase.gear,ico('gem')+'Crew gear &amp; trade','wide'):''}`:
+    `<div class="items">${stock.map((x,i)=>show('roomBuy',i,x.name+' · '+x.cost+' gold',
+      x.copy+(x.gear!=null&&slot(x.gear)===0?' · '+elements[elementOf(x.gear)].name:'')+(x.artifact!==undefined&&s.artifact!=null?' · Artifact slot occupied':x.gear!==undefined?' · Goes to the stash':''),
+      s.coins>=x.cost&&(x.artifact===undefined||s.artifact==null))).join('')}</div>`}
+   ${s.encounterRules?`<h2>Route to ${floorOf(s).title}</h2><div class="items">${routeNames.map((name,i)=>pick('roomLeave',i,`<span><b>${name}</b><small>${routeOffer(s,i)}</small></span>`)).join('')}</div>`:btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
+ }else if(choice===null){
+  options=`<div class="items">
+   ${show('roomPick',0,roomNames[0],'Take 3 gold')}
+   ${show('roomPick',1,roomNames[1],'Risk HP for 6 gold · Preview odds first')}
+   ${show('roomPick',2,roomNames[2],'Heal one standing hero by up to 8 HP',s.party.some(p=>canReceiveBonus(s,p)))}
+   ${show('roomPick',3,roomNames[3],s.artifact==null?'Choose one single-use artifact':'Artifact slot occupied',s.artifact==null)}
+  </div>`
+ }else{
+  const choices=choice===3?artifacts.map((a,i)=>show('roomResolve',i,a.name,a.copy)):
+   s.party.map((p,i)=>{
+    const trap=roomTrap(s,p)
+    const detail=choice===1?`${trap.chance}% gain 6 gold · ${100-trap.chance}% lose ${trap.harm} HP`:
+     'Recover '+Math.min(8,cap(s,p)-p.hp)+' HP'
+    return show('roomResolve',i,`${player(s,i)} · ${p.hp}/${cap(s,p)} HP`,detail,choice===1?alive(p):canReceiveBonus(s,p))
+   })
+  options=`<h2>${roomNames[choice]}</h2><div class="items">${choices.join('')}</div>${btn('roomBack','Choose another room','subtle')}`
+ }
+ return `<section class="panel event arrival intermission"><h1>Between floors</h1>
+  <p>${s.coins} gold${s.artifact==null?'':' · '+artifacts[s.artifact].name+' ×1'}${s.local?' · '+player(s,s.turn)+' chooses':''}</p>
+  ${options}</section>`
+}
+function artifactPicker(){
+ const s=g,item=artifacts[s.artifact]
+ pop(item.name,`<p>${item.copy} Costs your secondary and the artifact’s charge.</p><div class="dialoglist">
+  ${s.party.map((p,i)=>pick('artifactUse',i,portrait(p.id)+`<span>${player(s,i)}<small>${p.focus}/3 Focus · ${seatName(s.battle.seats[i])}${s.artifact===1?' · +'+(alive(p)?Math.min(maxFocus-p.focus,2):0)+' Focus':''}</small></span>`,'heal',artifactTarget(s,i)?'':'disabled')).join('')}</div>`)
 }
 function rollLine(row){
  return `<span class="${row.ok?'landed':'miss'}">${row.label} <b>${row.value}/${row.chance}</b> ${row.ok?'✓':'×'}<span class="sr">${row.ok?'success':'miss'}</span></span>`
@@ -95,9 +151,12 @@ const ratingNames={
 const points=k=>k.endsWith('Hit')
 const showStat=(r,k)=>k.startsWith('element')&&!r.element?'—':r[k]+(points(k)?'%':'')
 const signed=n=>n>0?'+'+n:n<0?'−'+(-n):'—'
+const traitText=(id,combat)=>combat&&id===1
+ ?'Strike hits heal another ally up to 3 HP. Lowest HP first, or wounded Brin after he intercepts for Orris.'
+ :profiles[id].text
 function classNote(s,h){
  const p=profile(s,h)
- return s.classRules?`<b>${p.name}</b> · ${p.text}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
+ return s.classRules?`<b>${p.name}</b> · ${traitText(h.id,s.combatRules)}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
 }
 function studyNote(h,weapon=affinity(h)){
  if(h.path==null)return 'Choose research after your first beacon or floor.'
@@ -115,21 +174,19 @@ function statDiff(k,a,b){
  const n=b[k]-a[k]
  return `<td class="${!n?'':n>0?'safeText':'dangerText'}">${signed(n)}${n&&points(k)?' pp':''}</td>`
 }
-const oddsNote='Before target effects · 100% cap · pp = percentage points.'
-function crewSheet(h){
+const oddsNote='Raw ratings include gear bonuses. Target and turn effects apply before the roll is capped at 100%. pp = percentage points.'
+function crewSheet(h,side=false){
  const d=crew[h.id],r=ratings(g,h),m=elements[affinity(h)]
  // Retain the weapon type, but subtract its individual item bonuses.
  const bare=ratings({force:0,classRules:g.classRules},{...h,gear:[m?9+affinity(h):null,null,null]})
- const rows=Object.keys(ratingNames).filter(k=>!k.startsWith('element')||m).map(k=>
+ const rows=Object.keys(ratingNames).filter(k=>side||!k.startsWith('element')||m).map(k=>
   statRow(k,[`<td>${showStat(bare,k)}</td>`,statDiff(k,bare,r),`<td>${showStat(r,k)}</td>`])).join('')
  const paths=deck(g)&&!g.waiting&&h===hero(g)?`<div class="liveRatings"><b>Target ${letters[g.battle.target]} · ${current(g).name}</b>
   ${['strike','skill',...(m?['element']:[])].map((op,i)=>{
    const a=deckPreview(g,op)
    return `<span>${['Strike',d.skill,m?.name][i]} <strong>${a.dmg} dmg · ${a.chance}%</strong></span>`
   }).join('')}</div>`:''
- return `<details class="crewSheet" ${g.bag.length&&!g.battle?'':'open'}>
- <summary>${who(h)} · ${d.job} <span>${h.hp}/${cap(g,h)} HP</span></summary>
- <div class="comparison dossier">
+ const details=` <div class="comparison dossier">
  <div class="classNotes"><small>${classNote(g,h)}</small><small><b>${d.skill}</b> · ${skillText(h.id)}. Costs 2 Focus.</small>
  <small>${studyNote(h)}</small></div>
  ${paths}
@@ -138,31 +195,38 @@ function crewSheet(h){
  <div class="sources">${h.gear.filter(v=>v!=null&&v<9).map(v=>`<small><b>${gear[v].name}</b> · ${gearText(v)}</small>`).join('')}
  ${g.force||g.armor?`<small>Voyage · +${g.force} damage · +${g.armor*4} max HP</small>`:''}</div>
  <small>${oddsNote} Research applies when its condition is met.</small>
- </div></details>`
+ </div>`
+ if(side)return `<div class="heroSummary" data-profile="${h.id}">
+  <div class="calling">${portrait(h.id)}<div><strong>${who(h)}</strong> · ${d.job}<small>${h.hp}/${cap(g,h)} HP · ${h.focus}/3 Focus</small></div></div>
+  <div class="outfit">${slots.map((slot,i)=>`<div><small>${slot}</small><b>${gear[h.gear[i]]?.name||'Empty'}</b></div>`).join('')}</div>
+  ${details}</div>`
+ return `<details class="crewSheet" ${g.bag.length&&!g.battle?'':'open'}>
+ <summary>${who(h)} · ${d.job} <span>${h.hp}/${cap(g,h)} HP</span></summary>
+ ${details}</details>`
 }
-function comparison(id,actions,drop=false){
- const h=g.party[recipient],k=slot(id),old=h.gear[k],alt={...h,gear:h.gear.map((v,i)=>i===k?id:v)}
+function comparison(id,actions,drop=false,{owner=recipient,k=slot(id),trade=false}={}){
+ const h=g.party[owner],old=h.gear[k],alt={...h,gear:h.gear.map((v,i)=>i===k?id:v)}
  const a=ratings(g,h),b=ratings(g,alt),before=elements[affinity(h)],after=elements[affinity(alt)]
- const move=before===after?after?'Keep '+after.name:'No weapon move':`${before?'Lose '+before.name+' · ':''}Gain ${after.name}`
+ const move=before===after?after?'Keep '+after.name:'No weapon move':!after?'Lose '+before.name:`${before?'Lose '+before.name+' · ':''}Gain ${after.name}`
  const cards=[old,id].map((v,i)=>{
   const m=elements[elementOf(v)],description=m?moveEffect(m,h):gearText(v)
   return `<div class="slotCard" data-item="${v??''}">
-   <small>${i?drop?'Found':'Stash':who(h)+' wears'}</small>
+   <small>${i?trade?'After trade':drop?'Found':'Stash':who(h)+' wears'}</small>
    <b>${gear[v]?.name||'Empty slot'}</b>
    ${m?`<strong>${m.name}</strong>`:''}
    <span>${v==null?'No bonus':description}</span></div>`
  }).join('')
- const relevant=[['strike','strikeHit','skill','skillHit','element','elementHit'],['armor','trap'],['strike','skill','riposte']][k]
- const fields=Object.keys(ratingNames).filter(key=>relevant.includes(key)||a[key]!==b[key])
+ const fields=Object.keys(ratingNames)
  const rows=fields.map(key=>statRow(key,[`<td>${showStat(a,key)}</td><td>${showStat(b,key)}</td>`,statDiff(key,a,b)])).join('')
  const ability=k===0?move:old===7&&id!==7?'Lose Echo pin':id===7&&old!==7?'Gain Echo pin':''
- return `<div class="comparison match" aria-live="polite" aria-atomic="true" data-slot="${k}" data-hero="${recipient}">
+ return `<div class="comparison match" aria-live="polite" aria-atomic="true" data-slot="${k}" data-hero="${owner}">
   <div class="twins">${cards}</div>
   ${ability?`<div class="gainLine">${ability}</div>`:''}
-  <table><thead><tr><th>${who(h)}</th><th>Now</th><th>New</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
+  <table><caption>Raw hit ratings · Final rolls cap at 100%</caption><thead><tr><th>${who(h)}</th><th>Now</th><th>New</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table>
+ <small>${slots[k]} · ${h.hp}/${cap(g,h)} HP · ${h.focus} Focus</small>
   <div class="classNotes"><small>${classNote(g,h)}</small><small>${studyNote(h,affinity(alt))}</small></div>
  </div>${actions}
- <small class="finePrint">${old!=null?gear[old].name+' to stash. ':''}${k===0?'Gear skips a round. ':''}${oddsNote}</small>`
+ <small class="finePrint">${!trade&&old!=null?gear[old].name+' to stash. ':''}${k===0?'Gear skips a round. ':''}${oddsNote}</small>`
 }
 function lootView(){
  const s=g,item=s.loot[0]
@@ -170,6 +234,7 @@ function lootView(){
  return `<section class="event panel pendingLoot">${itemArt(item.id)}${label('spark','Battle won')}<h1>${gear[item.id].name}</h1>
  <p>${s.loot.length} drop${s.loot.length===1?'':'s'} left. Compare with any crew member before choosing.</p>
  ${btn('compareLoot','Compare gear '+ico('gem'),'gold wide')}
+ ${btn('pack','Crew gear','wide')}
  ${focusReceipt(s)}${rolls(s)}</section>`
 }
 function compareLoot(){
@@ -177,7 +242,8 @@ function compareLoot(){
  if(!item||s.phase!=='loot'||s.pass)return
  const actions=`<div class="row lootActions">${pick('collect',s.party.length,'Stash')}${pick('collect',recipient,'Equip · '+player(g,recipient),'gold')}</div>`
  const title=`<span class="dropCount">Victory · ${s.loot.length} drop${s.loot.length===1?'':'s'} left</span><span class="shortPrize">${gear[item.id].name}<small>${slots[slot(item.id)]} · ${item.from} · ${s.loot.length} left</small></span>`
- const result=comparison(item.id,actions,true)
+ const result=`<div class="rewardStats" tabindex="0" role="region" aria-label="Reward stat comparison">
+ ${comparison(item.id,'',true)}</div>${actions}`
  if(modal.open&&modal.querySelector('.treasure')){
   modal.querySelectorAll('[data-do=recipient]').forEach(key=>{
    const selected=Number(key.dataset.i)===recipient
@@ -185,28 +251,72 @@ function compareLoot(){
    key.setAttribute('aria-pressed',String(selected))
   })
   modal.querySelector('.decision').innerHTML=result
+  const side=modal.querySelector('.overview')
+  side.innerHTML=crewSheet(g.party[recipient],true)
+  side.scrollTop=0
   return
  }
  pop(title,`<section class="treasure">
- <div class="prizehead">${itemArt(item.id)}<div><h2>${gear[item.id].name}</h2><small>${slots[slot(item.id)]} · from ${item.from}</small></div></div>
- ${recipients('recipient')}<div class="decision">${result}</div></section>`)
+ ${recipients('recipient')}
+ <div class="gearNav"><button type="button" data-do="toggleSheet" aria-controls="heroProfile" aria-expanded="false">Hero stats</button>${btn('pack','Crew gear &amp; trade')}</div>
+ <aside class="overview" id="heroProfile" tabindex="0" aria-label="Selected hero stats and gear" aria-live="polite">${crewSheet(g.party[recipient],true)}</aside>
+ <div class="decision">${result}</div></section>`)
  modal.querySelector('[data-do=recipient][aria-pressed=true]').focus({preventScroll:true})
 }
 function packView(){
  const h=g.party[recipient],enabled=dropAllowed(g)
  if(inspectIndex>=g.bag.length)inspectIndex=0
- const row=(id,i)=>`<div class="gearline">${id==null?ico('gem',26):itemArt(id)}<div>${id==null?`<small>${slots[i]} · Empty</small>`:`<details><summary>${gear[id].name} <span>· ${slots[i]}</span></summary><small>${gearText(id)}</small>${i===0?`<small>${abilityLine(id)} · 1 primary, 0 Focus, skip next round</small>`:''}</details>`}</div>${id!=null&&enabled?pick('remove',i*4+recipient,'Stash','',`aria-label="Stash ${gear[id].name}"`):''}</div>`
+ const row=(id,i)=>{
+  const name=gear[id]?.name,code=i*4+recipient
+  const actions=name&&enabled?`<div class="wornActions">
+   ${pick('trade',code,'Trade','',`aria-label="Trade ${name}"`)}
+   ${pick('remove',code,'Stash','',`aria-label="Stash ${name}"`)}</div>`:''
+  return `<div class="gearline">${id==null?ico('gem',26):itemArt(id)}<div>
+   ${name?`<details><summary>${name} <span>· ${slots[i]}</span></summary>
+   <small>${gearText(id)}</small>${i===0?`<small>${abilityLine(id)} · 1 primary, 0 Focus, skip next round</small>`:''}</details>`
+   :`<small>${slots[i]} · Empty</small>`}</div>${actions}</div>`
+ }
  const found=g.bag[inspectIndex],slotIndex=found!=null?slot(found):null
  const actions=enabled&&found!=null?`<div class="row lootActions">${h.gear[slotIndex]!=null?pick('remove',slotIndex*4+recipient,'Stash worn','',`aria-label="Stash worn ${gear[h.gear[slotIndex]].name}"`):''}${pick('swap',inspectIndex*4+recipient,'Equip · '+player(g,recipient),'gold')}</div>`:''
- pop('Crew gear',`<div class="locker">${recipients('owner')}
+ pop('Crew gear',`<div class="locker">${g.phase==='loot'&&g.loot.length?btn('compareLoot','Back to reward','wide'):''}${recipients('owner')}
  ${crewSheet(h)}
  ${enabled?'':'<small>Change gear between encounters, after ending your turn.</small>'}
  <div class="baghead"><b>Shared stash · ${g.bag.length}</b>${g.bag.length>1?'<small>Choose an item</small>':''}</div>
  ${g.bag.length?`<div class="baglist">${g.bag.map((id,i)=>pick('inspect',i,itemArt(id)+gear[id].name,i===inspectIndex?'chosen':'',`aria-pressed="${i===inspectIndex}"`)).join('')}</div>${comparison(found,actions)}`:'<p>Defeat enemies or stash an item to compare gear.</p>'}
- <details class="worn" ${enabled&&g.bag.length&&matchMedia('(max-height:650px)').matches?'':'open'}><summary>Worn by ${who(h)} · ${h.gear.filter(v=>v!=null).length}/3</summary>${h.gear.map(row).join('')}</details>
+ <details class="worn" ${enabled&&g.bag.length&&matchMedia('(max-height:650px)').matches?'':'open'}><summary>Worn by ${who(h)} · ${enabled?'Trade or stash':h.gear.filter(v=>v!=null).length+'/3'}</summary>${h.gear.map(row).join('')}</details>
  </div>`)
  const chosen=modal.querySelector('.baglist .chosen')
  if(chosen)chosen.parentNode.scrollLeft=Math.max(0,chosen.offsetLeft-chosen.parentNode.offsetLeft-10)
+}
+function tradePicker(code){
+ if(!dropAllowed(g))return
+ const from=code%4,k=Math.floor(code/4),source=g.party[from]
+ if(source?.gear[k]==null)return
+ pop('Trade '+gear[source.gear[k]].name,`<div class="tradePreview">
+ <p>From ${who(source)}. Choose another hero.</p>
+ <div class="dialoglist">${g.party.map((h,to)=>to===from?'':pick('previewTrade',transferCode(k,from,to),
+  portrait(h.id)+`<span>${who(h)}<small>${gear[h.gear[k]]?.name||'Empty slot'}</small></span>`)).join('')}</div>
+ ${btn('cancelTrade','Cancel','wide')}</div>`)
+}
+function tradePreview(code){
+ if(!dropAllowed(g))return
+ const [k,from,to]=transferParts(code)
+ const source=g.party[from],target=g.party[to]
+ if(!target||from===to||source?.gear[k]==null)return
+ const sent=source.gear[k],returned=target.gear[k]
+ pop(returned==null?'Confirm transfer':'Confirm swap',`<div class="tradePreview tradeConfirm">
+ <div class="exchange">
+  <b>${gear[sent].name} → ${who(target)}</b>
+  <b>${returned==null?who(source)+' → Empty '+slots[k].toLowerCase()+' slot':gear[returned].name+' → '+who(source)}</b>
+ </div>
+ ${g.loot?.length?`<small class="held">Pending · ${gear[g.loot[0].id].name} stays unclaimed</small>`:''}
+ <nav class="ownerLinks" aria-label="Jump to changes">${[source,target].map((h,i)=>pick('jumpOwner',i,who(h)+'’s changes','','aria-controls="change'+i+'"')).join('')}</nav>
+ <div class="tradeContent" tabindex="0" role="region" aria-label="Both heroes’ stats">
+ <div class="tradeSheets">${[from,to].map((owner,i)=>`<section id="change${i}" tabindex="-1"><h3>${who(g.party[owner])}</h3>
+ ${comparison(i?sent:returned,'',false,{owner,k,trade:true})}</section>`).join('')}</div></div>
+ <div class="row lootActions">${btn('cancelTrade','Cancel')}${pick('confirmTrade',code,returned==null?'Transfer':'Swap','gold')}</div>
+ </div>`)
+ modal.querySelector('.tradeContent').focus()
 }
 function careButton(n,title,info){
  const d=treatment(g,n),available=g.party.some(p=>restored(g,p,d)>0)

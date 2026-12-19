@@ -102,10 +102,12 @@ export function ease(t:number,a:number,b:number){
 export const hump=(t:number,a:number,b:number)=>Math.sin(Math.PI*span(t,a,b))
 export const show=(part:Group, k:number)=>part.scale.setScalar(Math.max(.00001,k))
 export type Pair=[number,number]
-export type Phase={road?:import('./path').Course, defeated?:number[], op:string,title:string,n:number,i:number,ok:boolean,chain?:number[],struck?:Pair[],
-  protect?:number,from?:number,to?:number,dmg?:number,element?:number,arcDamage?:number}
+export type Phase={form?:number,phase?:number,road?:import('./path').Course, defeated?:number[], op:string,title:string,n:number,i:number,ok:boolean,chain?:number[],struck?:Pair[],
+  protect?:number,from?:number,to?:number,dmg?:number,element?:number,arcDamage?:number,
+  enemyId?:string,cue?:string,area?:number[],intentId?:string,variant?:string,sequence?:string,beat?:number,beats?:number,shape?:string,
+  timing?:{durationMs:number,impactMs:number}}
 export type Layout={w:number,h:number,spots:Pair[],seats:Pair[],positions:Pair[],tall:boolean,
-  units:{id:number,alive:boolean}[],enemies:{type:number,boss:boolean,alive:boolean}[],turn:number,target:number}
+  units:{id:number,alive:boolean}[],enemies:{design?:import('./tempest').Design,stagePhase?:number,type:number,boss:boolean,alive:boolean}[],turn:number,target:number}
 export const tilt=.355
 export const deckPoint=(p:Pair,l:Layout)=>V(p[0]-l.w/2,0,(p[1]-l.h/2)/Math.sin(tilt))
 export const toHUD=(v:Vector3,l:Layout)=>[v.x+l.w/2,v.z*Math.sin(tilt)-v.y*Math.cos(tilt)+l.h/2]
