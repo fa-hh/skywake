@@ -23,7 +23,7 @@ function compare(sha,hash,fixtures){
   assert.equal(now.pack(b),text)
   let actions=0
   while(a.phase!=='end'){
-   const input=decide(a)
+   const input=a.phase==='room'&&a.room.choice===1&&!a.room.result?['roomResolve',0]:decide(a)
    old.action(a,input)
    now.action(b,input)
    assert.deepEqual(a,b)
@@ -63,3 +63,9 @@ for(const name of ['overload','storm-rod']){
  }
  console.log(traded.slice(0,12),name,'with a pending-drop trade',actions,'matching actions',s.result)
 }
+
+// Last pre-menagerie branch head. Include both independent rules selectors,
+// pending loot and shopping, a spent artifact and the two cast showcases.
+compare('e8802fb556dcfcedc7a8898c4eb2fc50afe5749c',
+ '13c4fa45a7258aa5e8bfe8041f1c2f2a9aad7c31ee1b25ddbf9988ecfb33affc',
+ ['combat-only-siphon','trap-pending','shop-purchased','artifact-spent','iron-wake','encore'])

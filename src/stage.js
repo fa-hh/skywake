@@ -112,6 +112,10 @@ function paintPhase(r,o,t){
     const shape=type===0?[1+.16*brace,1-.28*brace]:type===1?[1+.12*brace,1]:[1-.43*brace,1+.12*brace]
     r.monsters[o.i].setAttribute('transform',tr((strike*(claw?-54:12)+[13,-24,34][type]*brace)/scale,((slam?39:-8)*strike+[20,-32,-21][type]*brace)/scale,bank*brace+leap*(claw?-29:slam?12:19))+' scale('+shape.join(' ')+')')
   }
+  if(!o.ok){
+   const dodge=smoothStep(t,.28,.49)-smoothStep(t,.57,.84)
+   pose(parts,id,{lean:3-31*dodge,knee:12*dodge,arm:54+16*dodge,off:116+23*dodge})
+  }
   for(let [i,d] of o.struck){
    const [u,b]=positions[i],j=r.actors[i].id
    const impact=hit*(d?Math.min(1.6,.32+d*.083):.17)
@@ -130,7 +134,7 @@ function paintPhase(r,o,t){
   art=o.op==='guard'?ward(x+80,a,leap,c):o.op==='aim'?runes(X,Y,leap,c,180*t):o.op==='riposte'?arc(x+50,a,-120+235*t,leap,c):seq(2,j=>arc(x+76,a,90+(j?1:-1)*t*150,.68*leap,c))
  }else{
   const melee=id===0||id===2||id===4||o.op==='return',cut=skill&&id===2?wave(t,.47,.77):0
-  let q={lean:4-19*load+16*strike,head:8*load-9*strike,knee:load*12,flow:leap*20-load*10,arm:54-123*load-66*strike,elbow:-20-64*load,wrist:-48-77*load+64*wave(t,.32,.72),off:112+strike*51,step:leap*13}
+  let q={x:0,y:0,lean:4-19*load+16*strike,head:8*load-9*strike,knee:load*12,flow:leap*20-load*10,arm:54-123*load-66*strike,elbow:-20-64*load,wrist:-48-77*load+64*wave(t,.32,.72),off:112+strike*51,step:leap*13}
   if(melee){
    const travel=o.road.progress(t,false,id)
    const [dx,dy]=o.road.delta(travel)
@@ -156,7 +160,7 @@ function paintPhase(r,o,t){
     if(id===5){
      const lightning=(u,b,d,h)=>P(`M${u} ${b}L${(u+d)/2-15} ${(b+h)/2+18}l32 -26L${d} ${h}`,'none',iceD,5,`opacity="${wave(t,.3,.76)}"`)
      art+=lightning(x+110,a+q.y,u,b)
-     if(t>=contact)for(const i of o.chain)art+=lightning(X,Y,...r.spots[i])+show(i,5,c)
+     if(t>=contact)for(const i of o.chain)art+=lightning(X,Y,...r.spots[i])+show(i,o.arcDamage??5,c)
     }
    }else if(id===7){
     Object.assign(q,{arm:54-43*leap,wrist:-54+58*strike,off:113-99*leap,lean:5+19*leap})
@@ -323,10 +327,6 @@ function animateCompany(phases,done){
    const incoming=['foe','trap'].includes(o.op)
    const self=incoming||o.op==='riposte'||o.op==='snip'
    const [x,y]=self?r.positions[o.n]:r.spots[o.i]
-   if(incoming&&!Fleet.available()){
-    const unit=r.actors[o.n]
-    pose(unit.parts,unit.id,{lean:-29*wave(p,.35,.85),arm:70,off:139})
-   }
    r.fx.insertAdjacentHTML('beforeend',sign(x,Math.max(47,y-(self?104:24)-30*p),incoming?'DODGE':'MISS','#ecfff9',35,'data-miss stroke="#102033" stroke-width="8" paint-order="stroke"'))
   }
   if(!applied&&p>=contact){

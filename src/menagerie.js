@@ -158,9 +158,31 @@ const platesBook=[
 ]
 function fieldPlates(){
  pop('Sky bestiary',`<div class="plateBook">${platesBook.map(([title,hint,copy],i)=>
-  `<section><div>${svg('-129 -110 258 220',C(0,0,90,'#0c182b','#dfb570',2)+compass(106,'#976739',false)+
-    '<g data-design="'+skyCreatures[i]+'" data-phase="'+(i===3?2:1)+'">'+paperCreature(skyCreatures[i],i===3?2:1)+'</g>')}</div>
+  `<section><button class="plateDemo" data-do="demo" data-i="${i}" aria-label="Show ${title} wind-up" aria-pressed="false">${svg('-138 -126 276 252',C(0,0,90,'#0c182b','#dfb570',2)+compass(106,'#976739',false)+
+    '<g data-design="'+skyCreatures[i]+'" data-phase="'+(i===3?2:1)+'">'+paperCreature(skyCreatures[i],i===3?2:1)+'</g>')}<span>Wind-up</span></button>
     <h3>${title}</h3><b>${hint}</b><p>${copy}</p></section>`).join('')}</div>
     ${btn('guide','Field guide','wide')}`)
  modal.querySelectorAll('.plateBook [data-design]').forEach((el,i)=>animatePaper(el,[100,0,850,0][i]))
+}
+
+// Freeze at the tell until the player chooses to release it. The same
+// keyframes are available without interpolation under reduced motion.
+function previewPlate(index){
+ const button=modal.querySelectorAll('.plateDemo')[index]
+ const subject=button.querySelector('[data-design]')
+ const wind=button.getAttribute('aria-pressed')!=='true'
+ button.setAttribute('aria-pressed',String(wind))
+ button.querySelector('span').textContent=wind?'Release':'Wind-up'
+ button.setAttribute('aria-label',(wind?'Release ':'Show ')+platesBook[index][0]+' wind-up')
+ cancelAnimationFrame(button.frame)
+ const start=performance.now(),from=button.pose||0,to=wind?.26:1
+ const tick=t=>{
+  if(!modal.open||!button.isConnected)return
+  const p=motion.matches?1:clamp((t-start)/(wind?350:760))
+  const pose=from+(to-from)*p
+  button.pose=pose===1?0:pose
+  animatePaper(subject,[100,0,850,0][index]+pose*970,pose)
+  if(p<1)button.frame=requestAnimationFrame(tick)
+ }
+ tick(start)
 }

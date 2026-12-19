@@ -316,6 +316,7 @@ function handle(el,key){
   section.scrollIntoView({block:'start'})
   return
  }
+ if(op==='demo')return previewPlate(n)
  if(op==='recipient'){
   recipient=n
   return compareLoot()
