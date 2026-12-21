@@ -61,7 +61,7 @@ function roomPanel(s){
 }
 function artifactPicker(){
  const s=g,item=artifacts[s.artifact]
- pop(item.name,`${threatLine(s)}<p>${item.copy} Costs your secondary and the artifact’s charge.</p><div class="dialoglist">
+ dock(item.name,`${threatLine(s)}<p>${item.copy} Costs your secondary and the artifact’s charge.</p><div class="dialoglist">
   ${s.party.map((p,i)=>pick('artifactUse',i,portrait(p.id)+`<span>${player(s,i)}<small>${p.focus}/3 Focus · ${seatName(s.battle.seats[i])}${s.artifact===1?' · +'+(alive(p)?Math.min(maxFocus-p.focus,2):0)+' Focus':''}</small></span>`,'heal',artifactTarget(s,i)?'':'disabled')).join('')}</div>`)
 }
 function rollLine(row){
@@ -322,19 +322,19 @@ function careButton(n,title,info){
 }
 function healPicker(n){
  const d=treatment(g,n),cost=d.tonic?'1 tonic · '+g.tonics+' left'+(g.phase==='battle'?' · Uses secondary':''):d.cost?d.cost+' gold · You have '+g.coins:'Free'
- pop(d.name,`<p>${cost}${d.more?' · '+d.more:''}. Choose one hero.</p><div class="dialoglist">${g.party.map((p,i)=>{
+ dock(d.name,`<p>${cost}${d.more?' · '+d.more:''}. Choose one hero.</p><div class="dialoglist">${g.party.map((p,i)=>{
   const amount=restored(g,p,d)
   return pick('confirmCare',n*4+i,`${portrait(p.id)}<span>${player(g,i)} · ${p.hp}/${cap(g,p)} HP<small>${amount?'Recover '+amount+' HP → '+(p.hp+amount)+'/'+(cap(g,p)+(d.max||0)):'Full health'}</small></span>`,'heal',!amount?'disabled':'')
  }).join('')}${btn('close','Cancel')}</div>`)
 }
 function confirmCare(code){
  const n=Math.floor(code/4),p=g.party[code%4],d=treatment(g,n),hp=restored(g,p,d)
- pop(d.name+` · ${player(g,code%4)}`,`<p>${p.hp}/${cap(g,p)} HP → ${p.hp+hp}/${cap(g,p)+(d.max||0)} HP. ${d.more||''}</p><div class="row">${btn('close','Cancel')}${pick(d.tonic?'drink':'care',d.tonic?code%4:code,`Heal +${hp} · ${d.tonic?'1 tonic':d.cost?d.cost+' gold':'Free'}`,'gold')}</div>`)
+ dock(d.name+` · ${player(g,code%4)}`,`<p>${p.hp}/${cap(g,p)} HP → ${p.hp+hp}/${cap(g,p)+(d.max||0)} HP. ${d.more||''}</p><div class="row">${btn('close','Cancel')}${pick(d.tonic?'drink':'care',d.tonic?code%4:code,`Heal +${hp} · ${d.tonic?'1 tonic':d.cost?d.cost+' gold':'Free'}`,'gold')}</div>`)
 }
 // The spending preview and the action share the same per-hero cap.
 function teaPicker(){
  const cost=g.phase==='battle'?'Uses this turn’s secondary.':'Uses this turn’s supply action.'
- pop('Spark tea',`<div class="teaBanner">${ico('spark',26)}<div><b>Drink for up to +${teaPower} Focus</b><small>1 tea per serving · ${g.tea} left · Maximum ${maxFocus}</small></div></div>
+ dock('Spark tea',`<div class="teaBanner">${ico('spark',26)}<div><b>Drink for up to +${teaPower} Focus</b><small>1 tea per serving · ${g.tea} left · Maximum ${maxFocus}</small></div></div>
  <p>${cost} Choose a standing hero.</p>
  <div class="dialoglist">${g.party.map((p,i)=>{
   const gain=focusGain(p,teaPower)
@@ -344,7 +344,7 @@ function teaPicker(){
 }
 function confirmTea(i){
  const p=g.party[i],amount=focusGain(p,teaPower)
- pop('Serve Spark tea?',`<p><b>${player(g,i)}</b> gains ${amount} Focus (${p.focus} → ${p.focus+amount} of ${maxFocus}).</p><p>Costs 1 tea · ${g.tea-1} left after use. ${g.phase==='battle'?'This spends your secondary action.':'No other supplies this turn.'}</p><div class="row">${btn('close','Cancel')}${pick('tea',i,`Give +${amount} Focus`,'gold')}</div>`)
+ dock('Serve Spark tea?',`<p><b>${player(g,i)}</b> gains ${amount} Focus (${p.focus} → ${p.focus+amount} of ${maxFocus}).</p><p>Costs 1 tea · ${g.tea-1} left after use. ${g.phase==='battle'?'This spends your secondary action.':'No other supplies this turn.'}</p><div class="row">${btn('close','Cancel')}${pick('tea',i,`Give +${amount} Focus`,'gold')}</div>`)
 }
 function focusGuide(){
  return `<h3>Focus · 0 to 3 per hero</h3><p>New crews start with 2 each. Class skills cost 2 even on a miss. Strike, Block and secondary moves cost no Focus. Unspent points carry through battles, floors and saves.</p>

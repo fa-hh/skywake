@@ -80,7 +80,6 @@
 }
 
 
-.seeDeck{display:none}
 summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700;color:var(--gold);line-height:1.4}
 summary:focus-visible{outline:3px solid #8efff5;outline-offset:1px}
 summary::marker{color:var(--sea)}
@@ -123,7 +122,6 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
 .locker .baglist button{min-height:44px}
 @media(max-width:600px){
  .modern .stationline{justify-content:space-between}
- .seeDeck{display:inline-flex;min-height:36px;padding:4px;font-size:14px}
  .game:has(.modern) header .phoneAct{letter-spacing:-.3px}
  .modern .predictions .forecast{gap:4px}
  .predictions .hitrisk:after{content:' dmg'}
@@ -193,7 +191,7 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
 .field.inTransit [data-warning]{visibility:hidden}
 .deckKeys{display:none}
 @media(max-width:600px){
- .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle,.modern .seeDeck{min-width:44px;min-height:44px}
+ .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle{min-width:44px;min-height:44px}
  .battle #world #panorama{display:none}
  .game:has(.modern) header .phoneAct{white-space:nowrap;flex-shrink:0}
  .modern .deckKeys{display:flex;padding:2px 4px 6px;gap:4px}

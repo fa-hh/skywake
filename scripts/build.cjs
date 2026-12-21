@@ -23,7 +23,7 @@ function build() {
     }
     licenses += read(`${dir}/LICENSE`) + '\n'
   }
-  for (const name of ['style', 'three', 'bridge', 'revision', 'tide', 'lookout', 'turn-plan']) css += read(`src/${name}.css`) + '\n'
+  for (const name of ['style', 'three', 'bridge', 'revision', 'tide', 'lookout', 'turn-plan', 'helm']) css += read(`src/${name}.css`) + '\n'
   const buildVersion = JSON.stringify(JSON.parse(read('package.json')).version)
   const views = readScripts(['board', 'actors', 'duel', 'company', 'formation', 'menagerie', 'signals', 'stage', 'tide-art', 'tide-story', 'panels', 'bridge', 'lookout', 'turn-plan-view', 'ui'])
   const { outputFiles } = require('esbuild').buildSync({

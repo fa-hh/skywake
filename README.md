@@ -14,7 +14,7 @@ Choose **Got it** to dismiss one tip or switch **Hints** off on the main menu or
 
 ![Tao faces Stormheart, Riveter and Lurewing at the Midnight Wheel. Static wake threatens Rigging and Bell toll covers the whole crew.](docs/deck.png)
 
-## Shortcuts and movement in 7.2
+## Controls and movement in 7.3
 
 Press **?** for the [key list](docs/shortcuts.md). Use **I** to see threats, **S** to choose a Step, **1** to Strike and **E** to end a turn. In pass-and-play, release the previous key before the next player presses **R**. Phones have a menu bar above the deck and action buttons below it.
 
@@ -52,7 +52,7 @@ Letters on berths identify the attacking foe. A purple **!** marks a trap. On a 
 5. Select a foe to see your odds. Try **Step** to leave a threatened berth or **Aim** to improve your shot, then use **Strike**. A class skill costs two Focus. Strike and weapon moves cost none. Unspent Focus carries between fights.
 6. When an enemy drops gear, the comparison opens after battle. Choose a hero to compare the item with what they wear in that slot. **Equip** puts the old item in the stash. **Stash** keeps the drop for later. Escape closes the comparison without spending the drop. Choose **Compare gear** to reopen it.
 
-Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the chart and Escape to close dialogs. On a Mac, Option-Tab may be needed. On small screens, tap the shortcuts below the battlefield for common moves and **End turn**. Use **Actions ↓** and **↑ Deck** for the full list and supplies. The game respects reduced motion. Sound is optional.
+Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the chart and Escape to close dialogs. On a Mac, Option-Tab may be needed. On small screens, tap the shortcuts below the battlefield for common moves and **End turn**. Tap **Actions** or press **D** for the full list and supplies. Intel, Plan turn and combat pickers open beside or below the deck. Use **×** or Escape to close them even after scrolling. The Ready bar passes control to the next player without hiding the battle. The game respects reduced motion. Sound is optional.
 
 ## Plan a turn
 
@@ -72,7 +72,7 @@ Land a Strike without spending a secondary to gain 1 Focus once per hero per fig
 
 Choose **Field guide → Sky bestiary** to rehearse a wind-up. Press **Release** to see how the move finishes. In a new voyage, **Disrupt** spends your secondary and 1 Focus to stop one channeled move. The crew can do this once per round. Your primary loses 2 damage and Class and Center are unavailable that turn. Format 10 retains its original primary cost. On phones, **Actions ↓** opens the full list, including your [class talent](docs/classes.md#talents).
 
-On new voyages, **Intel** lists each standing actor’s chance at the round’s one extra turn. Faster actors have higher odds. A + in the queue marks the winner. The extra slot follows the regular turns and comes before any trap. If a foe wins it, its Rush locks one berth at the start of the round. Defeating the foe cancels the Rush.
+On new voyages, **Intel** lists each standing actor’s chance at the round’s one extra turn. Faster actors have higher odds. A + in the queue marks the winner. The extra slot follows the regular turns and comes before any trap. If a foe wins it, its Rush locks one berth at the start of the round. The extra turn strip names that berth and a gold letter with a + marks it on deck. Defeating the foe cancels the Rush.
 
 **Plan turn** shows damage after resistance for the selected foe, plus the chance of hostile effects on a hit. Cinder Coil deals Ember damage and can Scorch. Nix’s Twin fangs deals Piercing damage. **Intel** shows incoming damage after the crew’s resistance and defenses, and the chance to Bind or Shove on damage. An anchored hero prevents Shove. A successful Bind weakens attacks from the affected berth through the next round.
 

@@ -59,6 +59,11 @@ Saves record the starting configuration, seed, ordered actions and version marke
 | 10 | Format 9 fields plus the encounter revision at `data[10]`. Revision 1 keeps single slots. New games use `voyageSix` revision 2 with shaped and staggered attacks. Keep `expedition` available for historical replays. |
 | 11 | Encounter revision 2 plus the economy selector at `data[11]`. Replay revision 1 without a Wreck charge. Revision 2 grants up to 2 Focus per standing hero on either early Wreck departure. Keep the final Beacon gift separate. |
 | 12 | Format 11 plus planner revision 1 at `data[12]`. Only Save weights upgrades the voyage. Replay `turnWeights` before subsequent ordinary orders. Auto never arms on load. |
+| 13 | New voyages start with initiative revision 1 at `data[13]`. Field 12 is 0 for manual defaults or 1 for saved weights. Use the independent initiative draw in `src/tempo.js`. It must never advance the combat dice. |
+
+Run `node tests/compact.cjs` offline after building. Set `MEDIA` to an output directory for captures. It imports the four files under `tests/initiative` in Chromium and WebKit, exercises both renderers with keys and taps, and checks the deck, Tripwire dismissal, handoffs and resumed rolls. Compare Kit’s Cinder Coil with the committed result, then follow Tao into his extra turn. In the Rush fixture, Block with all three heroes to leave the previously announced attack intact. Brin takes 1 from B’s Rush at Prow 1.
+
+Run `node tests/crossing.cjs` to replay Brin’s Step to Hold 1 and Iron wake at both compact widths. The first pass records click, contact and unlock on the HTML. A separate comparison renderer toggles geometry at identical poses to estimate how much of Pip is hidden at 10 ms intervals. It checks the central silhouette independently from the outer equipment. `MEDIA` keeps the video, timestamps and samples for inspection.
 
 Use `node tests/plan-compat.cjs` in a full checkout to compare formats 11 and 12 with the pre-planner release. Run `node tests/turn-plan-browser.cjs` to check availability, typing, confirmation, overrides and handoffs. Run `node tests/plan-replays.cjs` for six Yva checkpoints in both graphics modes. Seed 0 links A, then rolls 20 against 85 for 8 damage. Seed 8 misses Aim, then rolls 31 against 75 for 5 damage. In both, reload after Aim and try the same Strike manually.
 

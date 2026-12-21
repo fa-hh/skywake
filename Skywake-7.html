@@ -1318,7 +1318,6 @@ dialog:has(.baglist) .baglist{margin:5px auto;padding:3px}
 }
 
 
-.seeDeck{display:none}
 summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700;color:var(--gold);line-height:1.4}
 summary:focus-visible{outline:3px solid #8efff5;outline-offset:1px}
 summary::marker{color:var(--sea)}
@@ -1361,7 +1360,6 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
 .locker .baglist button{min-height:44px}
 @media(max-width:600px){
  .modern .stationline{justify-content:space-between}
- .seeDeck{display:inline-flex;min-height:36px;padding:4px;font-size:14px}
  .game:has(.modern) header .phoneAct{letter-spacing:-.3px}
  .modern .predictions .forecast{gap:4px}
  .predictions .hitrisk:after{content:' dmg'}
@@ -1431,7 +1429,7 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
 .field.inTransit [data-warning]{visibility:hidden}
 .deckKeys{display:none}
 @media(max-width:600px){
- .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle,.modern .seeDeck{min-width:44px;min-height:44px}
+ .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle{min-width:44px;min-height:44px}
  .battle #world #panorama{display:none}
  .game:has(.modern) header .phoneAct{white-space:nowrap;flex-shrink:0}
  .modern .deckKeys{display:flex;padding:2px 4px 6px;gap:4px}
@@ -1765,14 +1763,8 @@ dialog:has(.plateBook){width:min(920px,96vw)}
  .modern .theatre:has([data-enemy-id]) .victim small{line-height:1.11}
 }
 
-/* The next committed threat should stay in view when the board scrolls away. */
-.orderWatch{display:none}
 @media(max-width:850px){
  .modern .desk{overflow:visible}
- .orderWatch{display:flex;grid-column:1/-1;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:5;gap:4px;padding-right:3px;background:#302332;border:1px solid #925956;border-radius:8px;box-shadow:0 3px 8px #0715217a}
- .orderWatch .threatLine{display:flex;align-items:flex-start;flex-direction:column;gap:3px;background:none;color:#ffd2af}
- .orderWatch button{min-width:48px;min-height:44px;padding:4px;color:#ffdead;border:1px solid #cb987f}
- .desk button{scroll-margin-block:86px 10px}
  .modern .predictions{grid-template-columns:1fr}
  .modern .predictions .forecast{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr) auto;gap:5px;padding:5px 7px;font-size:13px}
  .predictions .forecast .attackName{display:inline}
@@ -2195,6 +2187,152 @@ dialog:has(.planGrid){width:min(1080px,96vw);padding:18px;max-height:94svh}
 }
 @media(max-width:365px) and (max-height:590px){
  .modern .theatre:has(.turnTools) .field{width:258px}
+}
+
+/* A short command strip for the normal turn. Detailed rules share one dock. */
+.skirmish .bonusWatch{
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ padding:3px 6px;font-size:13px;font-weight:700;line-height:1.2;
+ color:#ffdf92;background:linear-gradient(90deg,#2c2a30,#493421,#2c2a30);
+}
+.bonusWatch b::before{content:'＋ ';color:var(--gold)}
+.bonusWatch span{color:#fff3ce}
+.bonusWatch[data-extra=crew]{background:linear-gradient(90deg,#132935,#185047,#132935)}
+.bonusWatch[data-extra=crew] span{color:#b4fff3}
+.skirmish .relay{
+ flex-direction:row;gap:9px;justify-content:space-between;margin:0;padding:8px;
+ width:100%;text-align:left;background:#10353e;border:1px solid #68cdb6;border-radius:10px
+}
+.skirmish .relay .portrait{width:44px}
+.relay div{flex:1}
+.skirmish .relay small{color:#9df5e0;font-size:14px}
+.skirmish .relay b{font-size:14px}
+.skirmish .relay .gold{margin:0;width:auto;min-height:44px;padding:8px}
+.modern .timeline ol{min-width:0;overflow:auto}
+.modern .timeline .token{flex-shrink:0}
+.timeline .token.extraTurn[aria-current]{background:#ffdf92;color:#152630}
+.deskTools{display:flex;align-items:center;gap:6px;order:5}
+.deskTools>*{flex:1}
+.deskTools button,.moreOrders{min-height:44px;background:#1a3b46;border:1px solid #689a99;color:#a0f4e3}
+.skirmish .desk{gap:9px;padding:11px}
+.skirmish .desk :is(.notes,.moveCopy){display:none}
+.skirmish .desk .stationline{font-size:13px}
+.skirmish .desk .pilot{padding-bottom:6px}
+.skirmish .primaries .order{padding-block:6px;min-height:44px}
+.skirmish .primaries .center{order:1}
+.skirmish .primaries .order:is(.skill,.element){grid-column:auto}
+.skirmish .order:is(.skill,.element) svg{display:none}
+.skirmish .primaries .order:not(.center){padding-left:8px;font-size:14px;line-height:1.18}
+.skirmish .order .shortcutKey{top:2px;right:2px}
+.modern .theatre>.threatLine{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 7px;font-size:13px;line-height:1.18;color:#ffbd9d;background:#2c2230}
+.threatLine strong{font:inherit;font-weight:700;color:#ffc3fa}
+@media(min-width:601px){
+ .modern .theatre .capline{display:none}
+ .skirmish .theatre:has(.threatLine) .bonusWatch{padding-block:2px}
+ .skirmish .theatre .forecast{padding-block:4px}
+ .skirmish .theatre .predictions{padding-block:4px}
+ .skirmish .theatre .forecast b{line-height:1.12}
+ .skirmish .theatre .readout{padding-block:0}
+ .skirmish .theatre .readout button{min-height:44px}
+ .skirmish .desk .order small{font-size:13px}
+ .skirmish .desk .tactics :is(.talent,.disrupt){padding-block:4px}
+}
+@media(max-width:600px){
+ .modern .skirmish>.desk{display:none}
+ .skirmish .turnTools{gap:5px;flex-wrap:nowrap}
+ .skirmish .turnTools button{font-size:14px;padding:5px}
+ .modern .theatre>.threatLine{font-size:12px;padding:3px 4px}
+ .modern .theatre .bonusWatch{font-size:12px;padding-block:2px}
+ .modern .theatre .predictions{display:none}
+ .modern .skirmish .theatre.panel .field{width:clamp(210px,100svh - 316px,100%);align-self:center}
+ .modern .skirmish .theatre:has(.bonusWatch) .field{width:clamp(222px,100svh - 330px,100%)}
+ .modern .skirmish .theatre:has(.victim small) .field{width:clamp(216px,100svh - 350px,100%)}
+ .modern .theatre .odds{flex-wrap:wrap}
+ .modern .theatre .odds b{white-space:nowrap}
+ .modern .theatre .readout{font-size:13px}
+ .modern .theatre .readout .subtle{min-height:44px}
+}
+/* The deck is a reference while a picker has focus. Free up the queue's
+   space on a short phone. Do not pan to whichever action was last used. */
+body:has(dialog.docked[open]){overflow:hidden}
+dialog.docked[open]{
+ inset:var(--dock-top,10px) auto auto var(--dock-left,0px);margin:0;
+ width:var(--dock-width,96vw);max-width:100%;
+ height:calc(100dvh - var(--dock-top,10px) - 5px);
+ max-height:none;padding:0 12px 12px;scroll-padding-block:58px 8px;
+ border:1px solid #94bfbc;box-shadow:0 4px 20px #0005;
+ background:linear-gradient(165deg,#14354a,#0c2130 45%);
+ overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain
+}
+dialog.docked::backdrop{background:transparent;backdrop-filter:none}
+dialog.docked[open] .modalhead{
+ position:sticky;top:0;z-index:10;margin:0 -4px 8px;padding:2px 4px;
+ background:#14354a;border-bottom:1px solid #728787
+}
+dialog.docked .modalhead h2{color:#ffdc95;font-size:18px}
+dialog.docked .modalhead button{flex:none;color:#b4fff3;border:1px solid #6ea69f}
+.docked .detailRisk,.docked .planGrid{display:block}
+.docked .detailRisk .forecast{margin-bottom:6px;font-size:14px;padding:8px}
+.docked .planGrid .planAuto{margin-top:12px;padding:8px 0 0;border:0;border-top:1px solid #536a74}
+.docked .planMoves{grid-template-columns:1fr}
+.docked .planSummary button{display:inline-flex}
+.docked .extended .desk{border:0;box-shadow:none;background:none;padding:0;gap:9px}
+.docked .extended .desk .deskTools{display:none}
+.docked .extended .desk button{scroll-margin:0;min-height:44px}
+.docked .extended .tactics{flex-wrap:wrap}
+.docked .extended .desk .pilot{flex-wrap:wrap}
+.docked .extended .desk .pilot>div{display:none}
+.docked .extended .stationline{order:2}
+.docked .extended .notes{order:3}
+.docked .extended .primaries .center{order:1}
+@media(max-width:850px){
+ body:has(.docked[open]) .modern .timeline,
+ body:has(.docked[open]) .modern .micaNote,
+ body:has(.docked[open]) .practiceNotice{display:none}
+ body:has(.docked[open]) .modern .skirmish .theatre.panel .field{width:clamp(148px,100svh - 402px,100%);align-self:center}
+ body:has(.docked[open]) .modern .skirmish .theatre{justify-items:center}
+ dialog.docked[open]{padding:0 9px 10px}
+ dialog.docked .modalhead h2{font-size:16px}
+ dialog.docked p{font-size:14px;line-height:1.32;margin-bottom:8px}
+ .docked #weightFormat{font-size:13px;line-height:1.22;margin:5px 0}
+ .docked .places small{font-size:13px}
+ .docked .places button{padding:7px}
+}
+
+.skirmish .settled{color:var(--sea);font-size:14px;flex:1;align-self:center;text-align:center}
+.skirmish .desk .step b{font:700 14px dm-sans}
+.skirmish .desk .tactics :is(.talent,.disrupt){display:none}
+.skirmish .desk .order.center{display:none}
+.skirmish .desk .pilot .lead{text-transform:none;color:#a6f2e7}
+.skirmish .deskTools .shortcutKey{position:static}
+.skirmish .desk:has(.pause) .deskTools{display:none}
+.skirmish .desk .pilot .supplies button{min-height:44px}
+.skirmish .desk .stationline{padding-bottom:4px}
+.skirmish .desk .optionalMoves,.skirmish .desk .coreMoves{padding-top:5px}
+.skirmish .desk .primaries .order:not(.center){min-height:59px}
+.skirmish .desk .tactics button{min-height:53px}
+@media(min-width:601px){
+ .skirmish .desk{gap:12px;padding:14px}
+ .skirmish .desk .step{margin-bottom:8px}
+ .skirmish .theatre .threatLine{font-size:14px;padding-block:6px}
+ .skirmish .bonusWatch{font-size:14px}
+}
+@media(max-width:600px){
+ .skirmish .settled{line-height:1.15}
+ .game header .phoneAct kbd.shortcutKey{display:none}
+ .skirmish .deskTools{display:none}
+ body:has(.micaNote[data-lesson="4"]) .modern .skirmish .theatre.panel .field{width:clamp(202px,100svh - 370px,100%)}
+}
+
+.docked .extended .order b{white-space:nowrap;flex-shrink:0}
+.docked .extended .order>span{min-width:0}
+.docked .extended .shortcutKey{display:none}
+.docked .extended .order[aria-keyshortcuts]{padding-right:7px}
+.docked .extended .order small{font-size:13px}
+@media(max-width:600px){
+ .docked .extended .primaries{grid-template-columns:1fr}
+ .docked .extended .primaries .order{grid-template-columns:minmax(0,1fr) auto}
+ .docked .extended .primaries .order.center{grid-template-columns:28% auto}
 }
 
 </style></head>
@@ -10166,7 +10304,7 @@ function roomPanel(s){
 }
 function artifactPicker(){
  const s=g,item=artifacts[s.artifact]
- pop(item.name,`${threatLine(s)}<p>${item.copy} Costs your secondary and the artifact’s charge.</p><div class="dialoglist">
+ dock(item.name,`${threatLine(s)}<p>${item.copy} Costs your secondary and the artifact’s charge.</p><div class="dialoglist">
   ${s.party.map((p,i)=>pick('artifactUse',i,portrait(p.id)+`<span>${player(s,i)}<small>${p.focus}/3 Focus · ${seatName(s.battle.seats[i])}${s.artifact===1?' · +'+(alive(p)?Math.min(maxFocus-p.focus,2):0)+' Focus':''}</small></span>`,'heal',artifactTarget(s,i)?'':'disabled')).join('')}</div>`)
 }
 function rollLine(row){
@@ -10427,19 +10565,19 @@ function careButton(n,title,info){
 }
 function healPicker(n){
  const d=treatment(g,n),cost=d.tonic?'1 tonic · '+g.tonics+' left'+(g.phase==='battle'?' · Uses secondary':''):d.cost?d.cost+' gold · You have '+g.coins:'Free'
- pop(d.name,`<p>${cost}${d.more?' · '+d.more:''}. Choose one hero.</p><div class="dialoglist">${g.party.map((p,i)=>{
+ dock(d.name,`<p>${cost}${d.more?' · '+d.more:''}. Choose one hero.</p><div class="dialoglist">${g.party.map((p,i)=>{
   const amount=restored(g,p,d)
   return pick('confirmCare',n*4+i,`${portrait(p.id)}<span>${player(g,i)} · ${p.hp}/${cap(g,p)} HP<small>${amount?'Recover '+amount+' HP → '+(p.hp+amount)+'/'+(cap(g,p)+(d.max||0)):'Full health'}</small></span>`,'heal',!amount?'disabled':'')
  }).join('')}${btn('close','Cancel')}</div>`)
 }
 function confirmCare(code){
  const n=Math.floor(code/4),p=g.party[code%4],d=treatment(g,n),hp=restored(g,p,d)
- pop(d.name+` · ${player(g,code%4)}`,`<p>${p.hp}/${cap(g,p)} HP → ${p.hp+hp}/${cap(g,p)+(d.max||0)} HP. ${d.more||''}</p><div class="row">${btn('close','Cancel')}${pick(d.tonic?'drink':'care',d.tonic?code%4:code,`Heal +${hp} · ${d.tonic?'1 tonic':d.cost?d.cost+' gold':'Free'}`,'gold')}</div>`)
+ dock(d.name+` · ${player(g,code%4)}`,`<p>${p.hp}/${cap(g,p)} HP → ${p.hp+hp}/${cap(g,p)+(d.max||0)} HP. ${d.more||''}</p><div class="row">${btn('close','Cancel')}${pick(d.tonic?'drink':'care',d.tonic?code%4:code,`Heal +${hp} · ${d.tonic?'1 tonic':d.cost?d.cost+' gold':'Free'}`,'gold')}</div>`)
 }
 // The spending preview and the action share the same per-hero cap.
 function teaPicker(){
  const cost=g.phase==='battle'?'Uses this turn’s secondary.':'Uses this turn’s supply action.'
- pop('Spark tea',`<div class="teaBanner">${ico('spark',26)}<div><b>Drink for up to +${teaPower} Focus</b><small>1 tea per serving · ${g.tea} left · Maximum ${maxFocus}</small></div></div>
+ dock('Spark tea',`<div class="teaBanner">${ico('spark',26)}<div><b>Drink for up to +${teaPower} Focus</b><small>1 tea per serving · ${g.tea} left · Maximum ${maxFocus}</small></div></div>
  <p>${cost} Choose a standing hero.</p>
  <div class="dialoglist">${g.party.map((p,i)=>{
   const gain=focusGain(p,teaPower)
@@ -10449,7 +10587,7 @@ function teaPicker(){
 }
 function confirmTea(i){
  const p=g.party[i],amount=focusGain(p,teaPower)
- pop('Serve Spark tea?',`<p><b>${player(g,i)}</b> gains ${amount} Focus (${p.focus} → ${p.focus+amount} of ${maxFocus}).</p><p>Costs 1 tea · ${g.tea-1} left after use. ${g.phase==='battle'?'This spends your secondary action.':'No other supplies this turn.'}</p><div class="row">${btn('close','Cancel')}${pick('tea',i,`Give +${amount} Focus`,'gold')}</div>`)
+ dock('Serve Spark tea?',`<p><b>${player(g,i)}</b> gains ${amount} Focus (${p.focus} → ${p.focus+amount} of ${maxFocus}).</p><p>Costs 1 tea · ${g.tea-1} left after use. ${g.phase==='battle'?'This spends your secondary action.':'No other supplies this turn.'}</p><div class="row">${btn('close','Cancel')}${pick('tea',i,`Give +${amount} Focus`,'gold')}</div>`)
 }
 function focusGuide(){
  return `<h3>Focus · 0 to 3 per hero</h3><p>New crews start with 2 each. Class skills cost 2 even on a miss. Strike, Block and secondary moves cost no Focus. Unspent points carry through battles, floors and saves.</p>
@@ -10520,12 +10658,16 @@ function nameplates(s,plan){
  const f=s.battle,alerts=deckForecast(s),tall=plan===deckPlans.tall,half=plan.span/2-6
  return plan.seats.map(([x,y],q)=>{
   const j=f.seats.indexOf(q),h=s.party[j],on=j===s.turn
-  const danger=alerts.filter(a=>a.area.includes(q)).map(a=>threatGlyph(a.v))
+  const danger=alerts.filter(a=>a.area.includes(q))
   const c=on?'#91fff3':'#fff0cc',name=h?who(h):'Open',fs=tall?30:31
   const label=tall&&h?`<tspan>${name} </tspan><tspan fill="#ffb38d" font-size="24">♥</tspan><tspan fill="#92f3dc" data-hp="hero${j}">${h.hp}</tspan>`:name+(f.rip[j]?' ↩':'')
-  const warnings=danger.map((glyph,i)=>group(half-21,-28-42*i,1,
-   rectPlate(-20,-20,40,40,glyph==='!'?'#67225b':'#902b1f',glyph==='!'?'#ffafe7':'#ffc38b',9)+
-   sign(0,11,glyph,'#fff5d5',32),`data-warning="${q}" data-glyph="${glyph}"`)).join('')
+  const warnings=danger.map(({v},i)=>{
+   const glyph=threatGlyph(v),trap=glyph==='!',bonus=v.extra
+   return group(half-21,-28-42*i,1,
+    rectPlate(-20,-20,40,40,bonus?'#67420a':trap?'#67225b':'#902b1f',bonus?'#ffe098':trap?'#ffafe7':'#ffc38b',9)+
+    sign(0,bonus?9:11,glyph+(bonus?'+':''),'#fff5d5',bonus?26:32),
+    `data-warning="${q}" data-glyph="${glyph}"${bonus?' data-extra-mark="rush"':''}`)
+  }).join('')
   return group(x,y+6,1,
    rectPlate(-half,0,half*2,42,on?'#104440':'#081c2c',on?c:'#526b78')+
    sign(-half+17,31,columnOf(q)+1,'#ffcd81',fs-2)+
@@ -10652,7 +10794,7 @@ function timeline(s){
  return `${lookout.lesson(4,'<b>Intel</b> shows who’s at risk. Pick a foe, then Strike.')}<div class="timeline" aria-label="Initiative order"><b data-round="R${f.round+1}">Round ${f.round+1}</b><ol>${inLine(s).map((v,j)=>{
   const ally=v.kind==='hero',haz=v.kind==='trap',text=ally?who(s.party[v.i]):haz?'Trap':letters[v.i]
   return `<li class="token ${v.kind}${v.extra?' extraTurn':''}" aria-label="${actorText(s,v)}${v.extra?' · Extra turn':''}" ${!j?'aria-current="step"':''}>${ally?portrait(s.party[v.i].id):haz?ico('storm',17):ico('sword',15)}<span>${text}${v.extra?' +':''}</span></li>`
- }).join('')}</ol>${btn('intent','Intel '+ico('help',16),'subtle')}</div>`
+ }).join('')}</ol>${btn('intent','Intel '+ico('help',16),'subtle',s.pass?'disabled':'')}</div>`
 }
 // A vacant berth can still be dangerous. Watchkeeper redirects only one live Claw.
 function deckForecast(s){
@@ -10674,6 +10816,13 @@ function threatLine(s){
  if(!foe&&!trap)return ''
  return `<div class="threatLine">${foe?`<b>Next · ${letters[foe.v.i]} ${foe.v.name}${beatText(foe.v)} → ${foe.v.siphon?'up to +'+foe.v.heal+' HP':foe.dst}</b>`:''}${trap?`<strong>! Trap · ${trap.v.name} → ${trap.dst}</strong>`:''}</div>`
 }
+function bonusWatch(s){
+ const slot=inLine(s).find(v=>v.extra)
+ if(!slot)return ''
+ const ally=slot.kind==='hero'
+ const info=ally?player(s,slot.i):letters[slot.i]+' Rush → '+seatName(slot.seat)
+ return `<div class="bonusWatch" data-extra="${ally?'crew':'rush'}"><b>${slot===s.battle.line[0]?'Extra turn now':'Extra turn'}</b><span>${info}</span></div>`
+}
 function intentRows(s,detail=false){
  const f=s.battle
  return deckForecast(s).map(({v,off,area,targets,intercepted,safety,dst})=>{
@@ -10686,7 +10835,7 @@ function intentRows(s,detail=false){
   if(v.support)return `<div data-threat="${letters[v.i]}" data-area=""${attrs} class="forecast ${off?'cancelled':''} foe">
    <b>${letters[v.i]} · ${v.name}${beatText(v)}</b><span>${off?'Cancelled':v.support==='cover'?'−3 to next hit':'−4 to next hit'}</span><em>${off?'':dst}</em>
    ${detail&&!off?`<small>${beatWindow(v)||'After hero turns. '}${combatCues[v.cue].counter}</small>`:''}</div>`
-  return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}"${attrs} class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}${beatText(v)}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
+  return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}"${attrs} class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}${beatText(v)}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit">${detail&&s.tempoRules?' base dmg':' dmg'}</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
   ${detail&&!off?`<small>${beatWindow(v)}${targets.map(j=>incomingText(s,v,j,safety)).join(' · ')||'Clear · Attack will miss unless occupied'}${!s.tempoRules&&pushes(s,v)?' · Push on damage unless anchored':''}${v.channel?' · '+(shapeCounter[v.shape]||(s.tempoRules&&binds(v)?'Leave the marked berths, Block, or interrupt this slot.':combatCues[v.cue].counter)):''}${binds(v)&&s.tempoRules?' A successful Bind affects only the hit berth.':v.bind?' Damage binds this row through the next round.':''}</small>`:''}</div>`
  }).join('')
 }
@@ -10707,14 +10856,14 @@ function incomingText(s,v,j,safety){
 }
 function initiativeText(s){
  if(!s.tempoRules)return ''
- const extra=s.battle.line.find(v=>v.extra)
+ const extra=inLine(s).find(v=>v.extra)
  const odds=tempoCandidates(s).map(v=>actorText(s,v)+' '+v.chance+'%')
  return `<p><b>Initiative</b> · One extra turn at most each round. ${extra?actorText(s,extra)+' has the queued extra turn. ':''}
  Odds at round start by speed · ${odds.join(' · ')}</p>`
 }
 function showIntel(){
  const s=g,f=s.battle
- pop('Round '+(f.round+1)+' · Intent',`${lookout.tip('intel','A <b>forecast</b> shows a foe’s next move and target. Letters mark foes. <b>!</b> marks a trap.')}<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
+ dock('Round '+(f.round+1)+' · Intent',`${lookout.tip('intel','A <b>forecast</b> shows a foe’s next move and target. Letters mark foes. <b>!</b> marks a trap.')}<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  ${initiativeText(s)}<div class="detailRisk">${intentRows(s,true)}</div>
  ${f.foes.filter(e=>alive(e)&&e.enemyId==='stormheart').map(e=>`<p><b>${stormPhases[stormPhase(e)]}</b> · ${stormDefenses[stormPhase(e)]} The marked berths stay locked for this round.</p>`).join('')}
  ${f.foes.some(v=>alive(v)&&v.plate)?'<p><b>Coalback plate</b> · First direct hit loses 3 each round. Bypass it from Prow or with Flux or Quarry.</p>':''}
@@ -10746,7 +10895,7 @@ function planStep(q){
   const j=f.seats.indexOf(v)
   return `<div class="occupied"><b>${seatName(v)}</b><small>${who(g.party[j])}${v===here?' · Here':''}</small></div>`
  }).join('')
- pop('Step · '+who(h),`${to.includes(q)?'':lookout.tip('step','A berth is one spot on deck. Preview a move for free before spending your secondary action.')}<p>From ${seatName(here)} · One secondary. Assumes no further moves.</p>${threatLine(g)}
+ dock('Step · '+who(h),`${to.includes(q)?'':lookout.tip('step','A berth is one spot on deck. Preview a move for free before spending your secondary action.')}<p>From ${seatName(here)} · One secondary. Assumes no further moves.</p>${threatLine(g)}
  <div class="places">${places}</div>
  ${to.includes(q)?pick('step',q,'Step to '+seatName(q)+ico('arrow'),'gold wide confirmStep'):''}
  ${h.path===0?`<p>Research · ${learned(h).join(' · ')}</p>`:''}`)
@@ -10754,7 +10903,7 @@ function planStep(q){
 }
 function elementPicker(){
  const s=g,f=s.battle,d=deckPreview(s,'element')
- pop('Gear · Rimeglass',`<p>Hit ${current(s).name} for ${d.dmg} at ${d.chance}%. On hit, the chosen hero resists pushes and blocks 3 per hit until round end. Costs one primary, 0 Focus. Skips next round.</p>
+ dock('Gear · Rimeglass',`<p>Hit ${current(s).name} for ${d.dmg} at ${d.chance}%. On hit, the chosen hero resists pushes and blocks 3 per hit until round end. Costs one primary, 0 Focus. Skips next round.</p>
  <div class="dialoglist">${s.party.map((p,j)=>pick('element',j,portrait(p.id)+`<span>${player(s,j)} · ${seatName(f.seats[j])}<small>${risksAt(f,f.seats[j]).map(v=>v.name).join(' · ')||'No forecast hit'}</small></span>`,'heal',alive(p)?'':'disabled')).join('')}</div>`)
 }
 function skillText(id){
@@ -10766,7 +10915,7 @@ function talentPicker(){
   const risks=risksAt(s.battle,q).map(v=>v.name).join(' · ')
   return pick('talent',q,`<b>${seatName(q)}</b><small>${risks||'Clear'}${boundRow(s.battle,q)?' · Bound −2 damage':''}</small>`)
  }):s.party.map((p,i)=>pick('talent',i,`${player(s,i)} · ${p.focus}/3 Focus`,'',allyCanReceive(s,i)?'':'disabled'))
- pop(d.name,`${threatLine(s)}<p>${d.copy}</p><div class="items">${items.join('')}</div>`)
+ dock(d.name,`${threatLine(s)}<p>${d.copy}</p><div class="items">${items.join('')}</div>`)
 }
 function foeTags(s,e){
  const f=s.battle
@@ -10775,13 +10924,27 @@ function foeTags(s,e){
   e.mark?'Flux ×'+e.mark:'',e.quarry?'Quarry ×'+e.quarry:'',linked(f,e)?'Linked':'',e.burn?'Scorch':'',
   e.sight?.until>=f.round?'Foretold':'',e.pin?.until>=f.round?'Pinned':''].filter(Boolean).join(' · ')
 }
+function otherOrders(s){
+ const f=s.battle
+ if(s.waiting)return 'Result'
+ return !s.used&&!f.side&&s.encounterRules&&channelSlot(f,f.target)?'Disrupt &amp; more':'More moves'
+}
 function actionOrders(s){
  const f=s.battle,h=hero(s),id=h.id,d=crew[id],i=f.target,v=current(s),q=f.seats[s.turn],aff=affinity(h),m=elements[aff]
  const a=deckPreview(s,'guard')
  const armed=f.side,spent=armed||s.used
  const order=(op,title,icon,copy,lock=false,extra='')=>{
   const view=deckPreview(s,op)
-  return btn(op==='element'&&aff===1?'anchor':op,`${ico(icon,22)}<span>${title}<small>${op==='guard'?'':`${view.dmg} dmg · `}${copy}</small></span><b>${view.chance}%</b>`,'order '+op+' '+extra,lock?'disabled':'')
+  if(view.impact&&!lock){
+   // The old fixed Scorch and arc descriptions would contradict the forecast.
+   if(op==='element'&&aff!==1||op==='skill'&&[3,5,6].includes(id)){
+    copy=op==='element'&&aff===2&&!view.arcs.length?'Link two via Aim to arc':''
+   }
+   const status=view.status
+   copy=[resistText(view.impact),copy,status?effectText(status)+' on hit'+(status.damage?' · '+status.damage+' at round end':''):'',
+    ...view.arcs.map(a=>'Arc '+a.damage+' to '+letters[a.target])].filter(Boolean).join(' · ')
+  }
+  return btn(op==='element'&&aff===1?'anchor':op,`${ico(icon,22)}<span>${title}<small>${op==='guard'?copy:`${view.dmg} dmg<span class="moveCopy"> · ${copy}</span>`}</small></span><b>${view.chance}%</b>`,'order '+op+' '+extra,lock?'disabled':'')
  }
  const limit=!gearReady(s)
  const arc=linkedOther(f)
@@ -10795,25 +10958,24 @@ function actionOrders(s){
  const skillNote=f.side?.op==='disrupt'?'Unavailable after Disrupt':id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id)
  const strikeNote=steadyStrike(s)?'+1 Focus on hit · Once per fight':bonus(h,'finisher')?'+1 Focus on kill':'0 Focus'
  return `<section class="desk panel" id="orders">
- <aside class="orderWatch" aria-label="Threats at the helm">${threatLine(s)||'<div class="threatLine"><b>No active threats</b></div>'}${btn('orderIntel','Intel','subtle')}</aside>
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
- ${pocket.matches?'':turnPlanButton(s)}
- <div class="stationline">${ico('compass',16)} ${currentSeat}${boundRow(f,q)?' · Bound −2 damage':''}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
+ <div class="deskTools">${pocket.matches?'':turnPlanButton(s)}${btn('commands',otherOrders(s),'subtle')}</div>
+ <div class="stationline">${ico('compass',16)} ${currentSeat}${boundRow(f,q)?' · Bound −2 damage':''}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}</div>
  ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${['guard','disrupt','center'].includes(w.op)?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
  ${focusReceipt(s)}${endControl()}<small>${next?`Next · ${actorText(s,next)}`:'Start the next round'}</small></div>`:`
- <div><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
+ <div class="optionalMoves"><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
  ${spent?`<div class="spent" role="status">${note}</div>`:`<div class="tactics">
  ${btn('chooseStep','Step<small>Move</small>','walkChoice')}
  ${modernVoyage(s)&&special?btn('disrupt','Disrupt<small>'+ (f.disrupted?'Crew interrupt spent this round':'1 Focus + secondary · Cancel '+special.name+beatText(special)+' · −2 damage · No Class or Center')+'</small>','disrupt',mayDisrupt(s)?'':'disabled'):''}
  ${s.encounterRules?btn(talent(s).pick?'talentPicker':'talent','<span>'+talent(s).name+'</span><small>'+talent(s).copy+'</small>','talent',mayTalent(s)?'':'disabled'):''}
  ${s.artifact==null?'':btn('artifactPicker',artifacts[s.artifact].name+'<small>1 charge</small>','',s.party.some((_,i)=>artifactTarget(s,i))?'':'disabled')}
  ${sideOptions(s).filter(o=>o.op!=='snip'||trapLive(f)).map(o=>btn(o.op,`${o.name} ${o.chance}%<small>${o.op==='aim'?aimText(s):o.op==='riposte'?`Return ${5+bonus(h,'rip')} once`:'Cut trap'}</small>`)).join('')}</div>`}</div>
- <div><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
+ <div class="coreMoves"><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
  <div class="primaries">${order('strike','Strike','sword',strikeNote)}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}
  ${modernVoyage(s)?btn('center','Center<small>'+ (f.side?.op==='disrupt'?'Unavailable after Disrupt':centerGain(s)?'+'+centerGain(s)+' Focus · Spend primary · No damage':'Focus full')+'</small>','order center',mayCenter(s)?'':'disabled'):''}
  ${special&&!modernVoyage(s)?btn('disrupt','Disrupt<small>1 Focus · Cancel '+special.name+'</small>','order disrupt',mayDisrupt(s)?'':'disabled'):''}
- ${order('skill','Class · '+d.skill+' · 2 Focus','spark',skillNote,!maySkill(s))}
- ${m?order('element','Gear · '+m.name+' · 0 Focus','storm',limit?(f.side?.talent===5?'Ground link used':'Cooling · Ready next round'):rules,limit,'element'+aff):''}
+ ${order('skill',d.skill+' · 2 Focus','spark',skillNote,!maySkill(s))}
+ ${m?order('element',m.name+' · 0 Focus','storm',limit?(f.side?.talent===5?'Ground link used':'Cooling · Ready next round'):rules,limit,'element'+aff):''}
  </div></div>`}
  <div class="notes">
  <small>${classNote(s,h)}</small>
@@ -10836,7 +10998,9 @@ function deckShortcuts(s){
    'data-order="'+op+'" '+(off?'disabled':''))
  const hit=op=>deckPreview(s,op).dmg+' dmg'
  const block=deckPreview(s,'guard')
- const row=s.waiting?btn('quick','End turn '+ico('arrow',17),'gold','data-order="endTurn"'):
+ const w=s.waiting
+ const outcome=w?(w.op==='guard'||w.op==='center'||w.op==='disrupt'?w.title:w.ok?w.dmg+' damage':'Miss'):''
+ const row=w?`<span class="settled">${outcome}</span>`+btn('quick','End turn '+ico('arrow',17),'gold','data-order="endTurn"'):
    (s.used||f.side?'':key('chooseStep','Step','Move','sideKey')+
     key('aim','Aim',sideOptions(s).find(v=>v.op==='aim').chance+'%','sideKey'))+
    key('strike','Strike',hit('strike'),'gold')+
@@ -10844,6 +11008,9 @@ function deckShortcuts(s){
    key('skill','Class','2 Focus','',!maySkill(s))+
    (gear==null?'':key(gear===1?'anchor':'element','Gear',!gearReady(s)?'Wait':hit('element'),'',!gearReady(s)))
  return '<div class="deckKeys" role="group" aria-label="Battle shortcuts">'+row+'</div>'
+}
+function relayBar(s){
+ return `<section class="curtain relay" aria-label="Player handoff">${portrait(hero(s).id)}<div><small>Pass to Player ${s.turn+1}</small><b>${who(hero(s))} · ${hero(s).focus}/3 Focus</b></div>${btn('ready','Ready '+ico('arrow',16),'gold')}</section>`
 }
 function bridgePanel(s){
  const f=s.battle
@@ -10853,12 +11020,12 @@ function bridgePanel(s){
  return `<div class="modern">${timeline(s)}
  <div class="play skirmish"><section class="panel theatre">
  <div class="capline">${label('flag',titles)}<span data-style="${paceName(s)}">Turn ${s.number} · ${paceName(s)}</span></div>
- ${threatLine(s)}${battlefield(s)}<div class="foelist">${targets}</div>
- ${s.waiting?'':`<div class="odds" aria-live="polite"><b>${letters[f.target]} · ${current(s).name}</b><span>Strike ${deckPreview(s,'strike').chance}% · Class ${deckPreview(s,'skill').chance}%${affinity(hero(s))!=null?' · Gear '+deckPreview(s,'element').chance+'%':''}</span></div>`}
- ${deckShortcuts(s)}
- ${pocket.matches?turnPlanButton(s):''}
+ ${threatLine(s)}${bonusWatch(s)}${battlefield(s)}<div class="foelist">${targets}</div>
+ ${s.waiting||s.pass?'':`<div class="odds" aria-live="polite"><b>${letters[f.target]} · ${current(s).name}</b><span>Strike ${deckPreview(s,'strike').chance}% · Class ${deckPreview(s,'skill').chance}%${affinity(hero(s))!=null?' · Gear '+deckPreview(s,'element').chance+'%':''}</span></div>`}
+ ${s.pass?(pocket.matches?relayBar(s):''):deckShortcuts(s)}
+ ${pocket.matches&&!s.pass?turnPlanButton(s):''}
  <div class="predictions">${intentRows(s)}</div>
- ${rolls(s)}</section>${actionOrders(s)}</div></div>`
+ ${rolls(s)}</section>${s.pass?(pocket.matches?'':relayBar(s)):actionOrders(s)}</div></div>`
 }
 function researchPanel(s){
  const p=hero(s)
@@ -11091,7 +11258,7 @@ function turnPlanButton(s){
  const live=turnPilot.active(s)
  return `<div class="turnTools" role="group" aria-label="Plan this turn">
  ${btn('turnPlan','Plan turn','turnPlanOpen subtle')}
- ${live?btn('takeTurnControl','Take control','turnPlanOpen gold'):'<small>Compare Aim &amp; attacks</small>'}</div>`
+ ${live?btn('takeTurnControl','Take control','turnPlanOpen gold'):pocket.matches?btn('commands',otherOrders(s),'subtle moreOrders'):''}</div>`
 }
 function planImpact(view){
  if(view.focus!==undefined)return '+'+view.focus+' Focus'
@@ -11110,8 +11277,15 @@ function showTurnPlan(target=g.battle.target,focusTarget=false,suggest=false){
   i===target?'chosen':'',`aria-pressed="${i===target}"`)]:[]).join('')
  const cards=plan.rows.slice().sort((a,b)=>Number(planAttacks.includes(b.op))-Number(planAttacks.includes(a.op))).map(({op,direct,success,miss,combined})=>{
   const cost=op==='skill'?' · 2 Focus':op==='element'?' · skips next round':''
-  const details=success?(combined!==null?`<small>Aim succeeds: ${planImpact(success)}</small>
-   <small>Aim misses: ${planImpact(miss)}</small><small>Overall with Aim: ${combined}% hit</small>`:
+  // The direct line gives the full resistance breakdown. Only repeat
+  // modifiers if the Aim branch would change them, e.g. a lethal link.
+  const branchImpact=view=>{
+   const sameType=view.tuning?.type===direct.tuning?.type&&view.tuning?.resistance===direct.tuning?.resistance
+   const sameEffects=JSON.stringify(view.status)===JSON.stringify(direct.status)&&JSON.stringify(view.arcs)===JSON.stringify(direct.arcs)
+   return planImpact(sameType&&sameEffects?{...view,tuning:null,status:null,arcs:null}:view)
+  }
+  const details=success?(combined!==null?`<small>Aim succeeds: ${branchImpact(success)}</small>
+   <small>Aim misses: ${branchImpact(miss)}</small><small>Overall with Aim: ${combined}% hit</small>`:
    op==='center'?`<small>After Aim: ${planImpact(success)}</small>`:''):''
   const anchor=op==='element'&&affinity(h)===1?`<small>Rimeglass anchors a standing ally on hit. Suggest and Auto anchor ${who(h)}.</small>`:''
   const name=op==='skill'?crew[h.id].skill:op==='element'?elements[affinity(h)].name:planNames[op]
@@ -11127,7 +11301,7 @@ function showTurnPlan(target=g.battle.target,focusTarget=false,suggest=false){
    <div class="planTargets">${pick('suggestTurn',target,'Suggest')}${pick('autoTurn',target,'Auto for this hero')}</div>
    <p>Auto starts with this target and uses the highlighted foe on later turns. It waits during menus and for End turn. Take control or use a manual action to stop it.</p>`:
    `<p>${planWeights(g)?.slice(1).some(Boolean)?'No weighted primary is currently available. Choose a manual move or edit weights.':'Manual play · Weighted turns are off.'}</p>`
- pop('Plan turn · '+player(g,g.turn),`<section class="turnPlan planGrid">
+ dock('Plan turn · '+player(g,g.turn),`<section class="turnPlan planGrid">
   <div class="planDetail">
   <div class="planTargets" role="group" aria-label="Preview target">${targets}</div>
   <div class="planSummary"><b>Damage on hit</b>${btn('jumpWeights','Weights ↓','subtle')}</div>
@@ -11146,7 +11320,7 @@ function editTurnWeights(target){
  if(!canPlanTarget(g,target))return
  const weights=planWeights(g)||[0,0,0,0,0,0]
  const fields=['Aim first (%)',...planPrimaries.map(op=>planNames[op]+' weight')]
- pop('Action weights · '+player(g,g.turn),`<section class="turnPlan">
+ dock('Action weights · '+player(g,g.turn),`<section class="turnPlan">
  <p>Aim is a percentage. Available primary moves share the chance in proportion to their weights. Hit odds stay the same.</p>
  <p>Use 0 to exclude a move. Leave all at 0 for manual play.</p>
  <form class="planWeights">${fields.map((name,i)=>`<label>${name}
@@ -11201,8 +11375,8 @@ function chime(notes=[440],duration=.16){
 }
 const shortcuts=[
  ['M','Game menu','menu'],['G','Crew gear','pack'],['L','Voyage log','log'],
- ['V','Saved voyages','saves'],['?','Field guide','guide'],['I','Battle intel','intent','orderIntel'],
- ['P','Plan turn','turnPlan'],['1','Strike','strike'],['2','Block','guard'],['3','Class move','skill'],['4','Gear move','element','anchor'],
+ ['V','Saved voyages','saves'],['?','Field guide','guide'],['I','Battle intel','intent'],
+ ['P','Plan turn','turnPlan'],['D','All actions','commands'],['1','Strike','strike'],['2','Block','guard'],['3','Class move','skill'],['4','Gear move','element','anchor'],
  ['A','Aim','aim'],['S','Step','chooseStep'],['E','End turn','endTurn'],['R','Ready after handoff','ready']
 ]
 const shortcutFor=op=>shortcuts.find(([, ,...ops])=>ops.includes(op))?.[0]
@@ -11281,7 +11455,7 @@ function HUD(){
  const s=g
  return `<header>${wordmark}<div class="resources">${deck(s)?`<b class="phoneTurn">${player(s,s.turn)}<span>${hero(s).focus}/3 Focus</span></b>`:""}${s.phase==='battle'?`<span class="shortTurn">Turn ${s.number}</span>`:''}
  ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${!fair(s)||s.roomRules?mini(s.coins,'coin','gold'):''}${mini(s.tonics,'flask','tonics')}
- </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Turn ↓':'Actions ↓','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${lookout.practice?btn('home','Exit','practiceExit','aria-label="Exit practice"'):btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
+ </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Result':'Actions','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${lookout.practice?btn('home','Exit','practiceExit','aria-label="Exit practice"'):btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
 }
 function turn(s){
  return `<div class="lead">${ico('wing',22)}${s.local?'P'+(s.turn+1)+' · ':'Solo · '}${who(hero(s))}’s turn</div>`
@@ -11368,13 +11542,14 @@ function endView(){
  <div class="row">${btn('home','Main menu')}${btn('new','New voyage'+ico('arrow'),'gold')}</div></section>`
 }
 function turnControl(){
- return (pocket.matches&&app.querySelector('.deckKeys [data-order=endTurn]'))||app.querySelector('.advanceTurn')
+ return (pocket.matches&&app.querySelector('.deckKeys [data-order=endTurn]'))||app.querySelector('.advanceTurn,.relay [data-do=ready]')
 }
 function draw(focus=''){
  const old=document.activeElement,wasKey=old!==document.body&&old?.matches(':focus-visible')
- document.body.className='p-'+page+(page==='game'?' '+(g.pass?'pass':g.phase):'')
+ document.body.className='p-'+page+(page==='game'?' '+(g.pass&&!deck(g)?'pass':g.phase):'')
  const view=page==='home'?home:page==='new'?newVoyage:page==='crew'?recruit:null
- app.innerHTML=view?view():`<div class="game">${HUD()}${lookout.practice?'<div class="practiceNotice">Practice · Exit returns to your save</div>':!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():g.phase==='room'?roomPanel(g):eventView())}</div>`
+ app.innerHTML=view?view():`<div class="game">${HUD()}${lookout.practice?'<div class="practiceNotice">Practice · Exit returns to your save</div>':!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass&&!deck(g)?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():g.phase==='room'?roomPanel(g):eventView())}</div>`
+ if(g?.pass&&deck(g))for(const el of app.querySelectorAll('.theatre .field,.theatre .foelist'))el.inert=true
  lookout.bind()
  idle()
  if(focus)app.querySelector(focus)?.focus({preventScroll:true})
@@ -11385,10 +11560,43 @@ function draw(focus=''){
  turnPilot.schedule()
 }
 pocket.addEventListener('change',()=>{
- if(!busy&&page==='game'&&deck(g)&&!g.pass)draw()
+ if(!busy&&page==='game'&&deck(g)){if(modal.open)closePanel();draw()}
 })
 function go(name){if(name!=='game')turnPilot.reset();page=name;draw();window.scrollTo(0,0)}
-function pop(title,body){
+// Keep native focus containment and Escape. The combat sheet occupies the
+// command column or the space below the deck, never the target controls.
+function dock(title,body){pop(title,body,page==='game'&&deck(g))}
+function fitDock(){
+ if(!modal.open||!modal.classList.contains('docked'))return
+ const play=app.querySelector('.modern .skirmish')
+ if(!play)return
+ const board=play.querySelector('.theatre').getBoundingClientRect()
+ const field=play.querySelector('.field').getBoundingClientRect()
+ const bounds=play.getBoundingClientRect(),side=bounds.right-board.right>300
+ const left=side?board.right+10:bounds.left
+ const top=side?Math.max(4,board.top):Math.min(field.bottom+3,innerHeight-195)
+ modal.style.setProperty('--dock-left',left+'px')
+ modal.style.setProperty('--dock-top',top+'px')
+ modal.style.setProperty('--dock-width',bounds.right-left+'px')
+}
+window.addEventListener('resize',fitDock)
+// All actions uses the live controls. Return them synchronously even if
+// a second picker opens in the same click event.
+function returnOrders(){
+ const tray=modal.querySelector('#orders')
+ const play=app.querySelector('.modern .skirmish')
+ if(tray&&play&&!play.querySelector('#orders'))play.append(tray)
+}
+function closePanel(){returnOrders();modal.close()}
+modal.addEventListener('cancel',returnOrders)
+function showOrders(){
+ const tray=app.querySelector('#orders')
+ if(!tray)return
+ dock('Actions · '+player(g,g.turn),'<div class="modern extended"></div>')
+ modal.querySelector('.extended').append(tray)
+}
+function pop(title,body,docked=false){
+ modal.classList.toggle('docked',docked)
  turnPilot.pause()
  modal.innerHTML=`<div class="modalhead"><h2 id="modalTitle">${title}</h2>${iconButton('close','cross','Close')}</div>${body}`
  // The dialog owns the keyboard until it closes. Do not advertise
@@ -11397,7 +11605,13 @@ function pop(title,body){
   button.removeAttribute('aria-keyshortcuts')
   button.querySelector('.shortcutKey')?.remove()
  }
+ if(docked){
+  window.scrollTo(0,0)
+  // Mobile WebKit may not focus a tapped button by default.
+  if(app.contains(document.activeElement))modal.launcher=document.activeElement
+ }else modal.launcher=null
  if(!modal.open)modal.showModal()
+ if(docked)fitDock()
  modal.scrollTop=0;modal.querySelector('button').focus()
 }
 function releaseNotes(){
@@ -11415,7 +11629,7 @@ function releaseNotes(){
   </div><h3>What’s new</h3><ul class="releaseList">
    <li>Speed can earn one extra turn per round. An enemy Rush locks one berth.</li>
    <li>Check damage and effect resistance in Plan turn and Intel. Format 13 includes optional weights. Saving them on a format 11 voyage upgrades it to 12.</li>
-   <li>Eight ways to stand, step and recover after a blow, in 3D and Illustrated.</li>
+   <li>Press D for all actions. Intel, Plan turn and movement choices leave the deck visible. Pass the device at the Ready bar.</li>
    <li>Use the key labels or tap the toolbar to open crew gear, the log, saves and the game menu.</li>
    <li>Mica introduces each menu. Choose Got it to dismiss a tip.</li>
   </ul><p>Older crews keep their original rules. Export your voyage before moving the game file.</p>
@@ -11434,11 +11648,11 @@ function help(){
  <p>Use at most one secondary before your primary. Aim links its target through the following round. A successful Aim grants ${(!g||g.combatRules)?'10 percentage points to hit':'20 percentage points to hit and 2 damage'} on your next attack against it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
  <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Each row is one station. Berth 1 is on the left and berth 2 on the right. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A letter or ! marks an incoming attack or trap. Claw tracks a berth and station attacks hit both berths. ${(!g||g.combatRules)?'Crosswind pushes on damage. Step away or anchor the threatened hero.':'Squall can push on damage.'}</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next attacking foe this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
  ${focusGuide()}
- <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>The Tidekeeper</h3><p>In a new Night fair voyage, follow the Lookout or Wreck lane twice before the final choice. Each chart cuts 4 boss HP and adds 2 ward if you quiet the wheel. Both salvages double the starting Focus gift if you light the beacon. Either ending stays open. Find your route in the Voyage log.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
+ <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. Cinder Coil can Scorch through round end. On hit, Rimeglass anchors one hero against pushes and reduces hits by 3 this round. Stormwire arcs to a second linked enemy if both are linked. Check Plan turn for damage and effect chances. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>The Tidekeeper</h3><p>In a new Night fair voyage, follow the Lookout or Wreck lane twice before the final choice. Each chart cuts 4 boss HP and adds 2 ward if you quiet the wheel. Both salvages double the starting Focus gift if you light the beacon. Either ending stays open. Find your route in the Voyage log.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
  <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
  <h3>Plan a turn</h3><p>Compare a primary now and after Aim succeeds or misses. Suggest and Auto use your active hero's selection weights. The forecast shows hit chances. Suggest waits for your confirmation. Use Take control or choose a manual action to stop Auto.</p>
- <h3>Initiative &amp; resistance</h3><p>New crews and foes can compete for one extra turn each round. Speed is the percentage chance at the round start. A + in the queue marks the winner. Plan turn shows outgoing damage and effect odds. Intel shows incoming damage and the chance to Bind or Shove on damage after resistance.</p>
+ <h3>Initiative &amp; resistance</h3><p>New crews and foes can compete for one extra turn each round. Speed is the percentage chance at the round start. A + in the queue marks the winner. A gold letter with + marks the locked Rush berth. Step away or defeat its attacker before the extra turn. Plan turn shows outgoing damage and effect odds. Intel shows incoming damage and the chance to Bind or Shove on damage after resistance.</p>
  <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 13. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
@@ -11487,7 +11701,7 @@ function start(s,kind){
  if(g.phase==='loot'&&g.loot.length)compareLoot()
  // Focus before returning control. A deferred callback could steal focus
  // from the first keyboard action after a fast restore.
- else (app.querySelector('[data-do=ready],.timeline [data-do=intent],.tile[tabindex="0"]')||app.querySelector('button'))?.focus({preventScroll:true})
+ else (app.querySelector('[data-do=ready],.timeline [data-do=intent]:enabled,.tile[tabindex="0"]')||app.querySelector('button'))?.focus({preventScroll:true})
  lookout.frameBattle()
  chime([330,440,659],.48)
 }
@@ -11510,8 +11724,7 @@ function move(...a){
   const keep=['step','talent','disrupt','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
   draw()
   if(before==='battle'&&g.phase==='battle'&&!g.pass)markContacts(g.fx)
-  // The supply picker opens below the deck. Once a dose is spent the
-  // supply row disappears, leaving the shortcut strip above a short phone.
+  // A supply can consume the secondary and change the visible controls.
   const served=pocket.matches&&g.phase==='battle'&&(op==='tea'||op==='drink')
   if(!keep||op==='collect'||served)window.scrollTo(0,0)
   const guiding=lookout.frameBattle()
@@ -11521,6 +11734,7 @@ function move(...a){
   if(key){
    const el=turnControl()||app.querySelector('.aimpoint[aria-pressed=true]:enabled,.tile[tabindex="0"],.items button:enabled,.gold:enabled')
    if(guiding&&op!=='target')app.querySelector('.micaTarget').focus({preventScroll:true})
+   else if(deck(g)){el?.focus({preventScroll:true});window.scrollTo(0,0)}
    else {el?.focus();el?.scrollIntoView({block:'nearest'})}
   }
  }
@@ -11547,6 +11761,7 @@ function handle(el,key){
  let op=el.dataset.do,n=Number(el.dataset.i)
  if(busy||!el.isConnected||el.matches(':disabled'))return
  if(lookout.handleGuide(op,el,key))return
+ if(op==='commands')el.focus({preventScroll:true})
  if(op==='quick'){
   const control=app.querySelector('#orders [data-do="'+el.dataset.order+'"]')
   if(control)return handle(control,key)
@@ -11577,7 +11792,7 @@ function handle(el,key){
  if(op==='suggestTurn')return showTurnPlan(n,false,true)
  if(op==='editTurnWeights')return editTurnWeights(n)
  if(op==='saveTurnWeights')return saveTurnWeights(n)
- if(modal.open)modal.close()
+ if(modal.open)closePanel()
  if(!['strike','guard','skill','go','ready','take','drink','sound'].includes(op))chime([523],.095)
  switch(op){
   case 'close':return
@@ -11586,15 +11801,9 @@ function handle(el,key){
   case 'new':lookout.finish();if(fair(setup)){setup.mode=0;setup.crew=[0,1,2]}return go(op)
   case 'fair':setup.mode=3;setup.crew=[4,5,6,7];return go('new')
   case 'backSetup':return go('new')
-  case 'seeDeck':{
-   app.querySelector('[data-do=intent]')?.focus({preventScroll:true});window.scrollTo(0,0);return
-  }
-  case 'commands':{
-   const first=app.querySelector('.desk .advanceTurn,.desk .walkChoice,.desk .order:enabled')
-   first?.focus({preventScroll:true});app.querySelector('.desk').scrollIntoView({block:'start'});return
-  }
+  case 'commands':return showOrders()
   case 'plates':return fieldPlates()
-  case 'orderIntel':case 'intent':return showIntel()
+  case 'intent':el.focus({preventScroll:true});return showIntel()
   case 'chooseStep':return planStep(-1)
   case 'turnPlan':return showTurnPlan()
   case 'useTurnSuggestion':case 'autoTurn':return turnPilot.begin(n,op==='autoTurn')
@@ -11670,7 +11879,7 @@ document.addEventListener('click',ev=>{
  if(busy||ev.target.closest('[inert]'))return
  const el=ev.target.closest('[data-do]')
  if(el)handle(el,ev.detail===0)
- else if(ev.target===modal){const r=modal.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)modal.close()}
+ else if(ev.target===modal){const r=modal.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closePanel()}
 })
 document.addEventListener('keydown',ev=>{
  if(ev.defaultPrevented||ev.isComposing||ev.keyCode===229||
@@ -11705,7 +11914,14 @@ document.addEventListener('keydown',ev=>{
  let i=cells.findIndex(v=>v.r===r&&v.c===c)
  if(i>=0&&i!==sel)chooseHex(i,true)
 })
-modal.addEventListener('close',()=>turnPilot.schedule())
+modal.addEventListener('close',()=>{
+ if(!modal.open&&modal.launcher?.isConnected){
+  modal.launcher.focus({preventScroll:true})
+  modal.launcher=null
+  lookout.frameBattle()
+ }
+ turnPilot.schedule()
+})
 draw()
 
 </script></body></html>

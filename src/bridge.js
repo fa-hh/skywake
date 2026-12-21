@@ -52,12 +52,16 @@ function nameplates(s,plan){
  const f=s.battle,alerts=deckForecast(s),tall=plan===deckPlans.tall,half=plan.span/2-6
  return plan.seats.map(([x,y],q)=>{
   const j=f.seats.indexOf(q),h=s.party[j],on=j===s.turn
-  const danger=alerts.filter(a=>a.area.includes(q)).map(a=>threatGlyph(a.v))
+  const danger=alerts.filter(a=>a.area.includes(q))
   const c=on?'#91fff3':'#fff0cc',name=h?who(h):'Open',fs=tall?30:31
   const label=tall&&h?`<tspan>${name} </tspan><tspan fill="#ffb38d" font-size="24">♥</tspan><tspan fill="#92f3dc" data-hp="hero${j}">${h.hp}</tspan>`:name+(f.rip[j]?' ↩':'')
-  const warnings=danger.map((glyph,i)=>group(half-21,-28-42*i,1,
-   rectPlate(-20,-20,40,40,glyph==='!'?'#67225b':'#902b1f',glyph==='!'?'#ffafe7':'#ffc38b',9)+
-   sign(0,11,glyph,'#fff5d5',32),`data-warning="${q}" data-glyph="${glyph}"`)).join('')
+  const warnings=danger.map(({v},i)=>{
+   const glyph=threatGlyph(v),trap=glyph==='!',bonus=v.extra
+   return group(half-21,-28-42*i,1,
+    rectPlate(-20,-20,40,40,bonus?'#67420a':trap?'#67225b':'#902b1f',bonus?'#ffe098':trap?'#ffafe7':'#ffc38b',9)+
+    sign(0,bonus?9:11,glyph+(bonus?'+':''),'#fff5d5',bonus?26:32),
+    `data-warning="${q}" data-glyph="${glyph}"${bonus?' data-extra-mark="rush"':''}`)
+  }).join('')
   return group(x,y+6,1,
    rectPlate(-half,0,half*2,42,on?'#104440':'#081c2c',on?c:'#526b78')+
    sign(-half+17,31,columnOf(q)+1,'#ffcd81',fs-2)+
@@ -184,7 +188,7 @@ function timeline(s){
  return `${lookout.lesson(4,'<b>Intel</b> shows who’s at risk. Pick a foe, then Strike.')}<div class="timeline" aria-label="Initiative order"><b data-round="R${f.round+1}">Round ${f.round+1}</b><ol>${inLine(s).map((v,j)=>{
   const ally=v.kind==='hero',haz=v.kind==='trap',text=ally?who(s.party[v.i]):haz?'Trap':letters[v.i]
   return `<li class="token ${v.kind}${v.extra?' extraTurn':''}" aria-label="${actorText(s,v)}${v.extra?' · Extra turn':''}" ${!j?'aria-current="step"':''}>${ally?portrait(s.party[v.i].id):haz?ico('storm',17):ico('sword',15)}<span>${text}${v.extra?' +':''}</span></li>`
- }).join('')}</ol>${btn('intent','Intel '+ico('help',16),'subtle')}</div>`
+ }).join('')}</ol>${btn('intent','Intel '+ico('help',16),'subtle',s.pass?'disabled':'')}</div>`
 }
 // A vacant berth can still be dangerous. Watchkeeper redirects only one live Claw.
 function deckForecast(s){
@@ -206,6 +210,13 @@ function threatLine(s){
  if(!foe&&!trap)return ''
  return `<div class="threatLine">${foe?`<b>Next · ${letters[foe.v.i]} ${foe.v.name}${beatText(foe.v)} → ${foe.v.siphon?'up to +'+foe.v.heal+' HP':foe.dst}</b>`:''}${trap?`<strong>! Trap · ${trap.v.name} → ${trap.dst}</strong>`:''}</div>`
 }
+function bonusWatch(s){
+ const slot=inLine(s).find(v=>v.extra)
+ if(!slot)return ''
+ const ally=slot.kind==='hero'
+ const info=ally?player(s,slot.i):letters[slot.i]+' Rush → '+seatName(slot.seat)
+ return `<div class="bonusWatch" data-extra="${ally?'crew':'rush'}"><b>${slot===s.battle.line[0]?'Extra turn now':'Extra turn'}</b><span>${info}</span></div>`
+}
 function intentRows(s,detail=false){
  const f=s.battle
  return deckForecast(s).map(({v,off,area,targets,intercepted,safety,dst})=>{
@@ -218,7 +229,7 @@ function intentRows(s,detail=false){
   if(v.support)return `<div data-threat="${letters[v.i]}" data-area=""${attrs} class="forecast ${off?'cancelled':''} foe">
    <b>${letters[v.i]} · ${v.name}${beatText(v)}</b><span>${off?'Cancelled':v.support==='cover'?'−3 to next hit':'−4 to next hit'}</span><em>${off?'':dst}</em>
    ${detail&&!off?`<small>${beatWindow(v)||'After hero turns. '}${combatCues[v.cue].counter}</small>`:''}</div>`
-  return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}"${attrs} class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}${beatText(v)}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
+  return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}"${attrs} class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}${beatText(v)}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit">${detail&&s.tempoRules?' base dmg':' dmg'}</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
   ${detail&&!off?`<small>${beatWindow(v)}${targets.map(j=>incomingText(s,v,j,safety)).join(' · ')||'Clear · Attack will miss unless occupied'}${!s.tempoRules&&pushes(s,v)?' · Push on damage unless anchored':''}${v.channel?' · '+(shapeCounter[v.shape]||(s.tempoRules&&binds(v)?'Leave the marked berths, Block, or interrupt this slot.':combatCues[v.cue].counter)):''}${binds(v)&&s.tempoRules?' A successful Bind affects only the hit berth.':v.bind?' Damage binds this row through the next round.':''}</small>`:''}</div>`
  }).join('')
 }
@@ -239,14 +250,14 @@ function incomingText(s,v,j,safety){
 }
 function initiativeText(s){
  if(!s.tempoRules)return ''
- const extra=s.battle.line.find(v=>v.extra)
+ const extra=inLine(s).find(v=>v.extra)
  const odds=tempoCandidates(s).map(v=>actorText(s,v)+' '+v.chance+'%')
  return `<p><b>Initiative</b> · One extra turn at most each round. ${extra?actorText(s,extra)+' has the queued extra turn. ':''}
  Odds at round start by speed · ${odds.join(' · ')}</p>`
 }
 function showIntel(){
  const s=g,f=s.battle
- pop('Round '+(f.round+1)+' · Intent',`${lookout.tip('intel','A <b>forecast</b> shows a foe’s next move and target. Letters mark foes. <b>!</b> marks a trap.')}<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
+ dock('Round '+(f.round+1)+' · Intent',`${lookout.tip('intel','A <b>forecast</b> shows a foe’s next move and target. Letters mark foes. <b>!</b> marks a trap.')}<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  ${initiativeText(s)}<div class="detailRisk">${intentRows(s,true)}</div>
  ${f.foes.filter(e=>alive(e)&&e.enemyId==='stormheart').map(e=>`<p><b>${stormPhases[stormPhase(e)]}</b> · ${stormDefenses[stormPhase(e)]} The marked berths stay locked for this round.</p>`).join('')}
  ${f.foes.some(v=>alive(v)&&v.plate)?'<p><b>Coalback plate</b> · First direct hit loses 3 each round. Bypass it from Prow or with Flux or Quarry.</p>':''}
@@ -278,7 +289,7 @@ function planStep(q){
   const j=f.seats.indexOf(v)
   return `<div class="occupied"><b>${seatName(v)}</b><small>${who(g.party[j])}${v===here?' · Here':''}</small></div>`
  }).join('')
- pop('Step · '+who(h),`${to.includes(q)?'':lookout.tip('step','A berth is one spot on deck. Preview a move for free before spending your secondary action.')}<p>From ${seatName(here)} · One secondary. Assumes no further moves.</p>${threatLine(g)}
+ dock('Step · '+who(h),`${to.includes(q)?'':lookout.tip('step','A berth is one spot on deck. Preview a move for free before spending your secondary action.')}<p>From ${seatName(here)} · One secondary. Assumes no further moves.</p>${threatLine(g)}
  <div class="places">${places}</div>
  ${to.includes(q)?pick('step',q,'Step to '+seatName(q)+ico('arrow'),'gold wide confirmStep'):''}
  ${h.path===0?`<p>Research · ${learned(h).join(' · ')}</p>`:''}`)
@@ -286,7 +297,7 @@ function planStep(q){
 }
 function elementPicker(){
  const s=g,f=s.battle,d=deckPreview(s,'element')
- pop('Gear · Rimeglass',`<p>Hit ${current(s).name} for ${d.dmg} at ${d.chance}%. On hit, the chosen hero resists pushes and blocks 3 per hit until round end. Costs one primary, 0 Focus. Skips next round.</p>
+ dock('Gear · Rimeglass',`<p>Hit ${current(s).name} for ${d.dmg} at ${d.chance}%. On hit, the chosen hero resists pushes and blocks 3 per hit until round end. Costs one primary, 0 Focus. Skips next round.</p>
  <div class="dialoglist">${s.party.map((p,j)=>pick('element',j,portrait(p.id)+`<span>${player(s,j)} · ${seatName(f.seats[j])}<small>${risksAt(f,f.seats[j]).map(v=>v.name).join(' · ')||'No forecast hit'}</small></span>`,'heal',alive(p)?'':'disabled')).join('')}</div>`)
 }
 function skillText(id){
@@ -298,7 +309,7 @@ function talentPicker(){
   const risks=risksAt(s.battle,q).map(v=>v.name).join(' · ')
   return pick('talent',q,`<b>${seatName(q)}</b><small>${risks||'Clear'}${boundRow(s.battle,q)?' · Bound −2 damage':''}</small>`)
  }):s.party.map((p,i)=>pick('talent',i,`${player(s,i)} · ${p.focus}/3 Focus`,'',allyCanReceive(s,i)?'':'disabled'))
- pop(d.name,`${threatLine(s)}<p>${d.copy}</p><div class="items">${items.join('')}</div>`)
+ dock(d.name,`${threatLine(s)}<p>${d.copy}</p><div class="items">${items.join('')}</div>`)
 }
 function foeTags(s,e){
  const f=s.battle
@@ -307,13 +318,27 @@ function foeTags(s,e){
   e.mark?'Flux ×'+e.mark:'',e.quarry?'Quarry ×'+e.quarry:'',linked(f,e)?'Linked':'',e.burn?'Scorch':'',
   e.sight?.until>=f.round?'Foretold':'',e.pin?.until>=f.round?'Pinned':''].filter(Boolean).join(' · ')
 }
+function otherOrders(s){
+ const f=s.battle
+ if(s.waiting)return 'Result'
+ return !s.used&&!f.side&&s.encounterRules&&channelSlot(f,f.target)?'Disrupt &amp; more':'More moves'
+}
 function actionOrders(s){
  const f=s.battle,h=hero(s),id=h.id,d=crew[id],i=f.target,v=current(s),q=f.seats[s.turn],aff=affinity(h),m=elements[aff]
  const a=deckPreview(s,'guard')
  const armed=f.side,spent=armed||s.used
  const order=(op,title,icon,copy,lock=false,extra='')=>{
   const view=deckPreview(s,op)
-  return btn(op==='element'&&aff===1?'anchor':op,`${ico(icon,22)}<span>${title}<small>${op==='guard'?'':`${view.dmg} dmg · `}${copy}</small></span><b>${view.chance}%</b>`,'order '+op+' '+extra,lock?'disabled':'')
+  if(view.impact&&!lock){
+   // The old fixed Scorch and arc descriptions would contradict the forecast.
+   if(op==='element'&&aff!==1||op==='skill'&&[3,5,6].includes(id)){
+    copy=op==='element'&&aff===2&&!view.arcs.length?'Link two via Aim to arc':''
+   }
+   const status=view.status
+   copy=[resistText(view.impact),copy,status?effectText(status)+' on hit'+(status.damage?' · '+status.damage+' at round end':''):'',
+    ...view.arcs.map(a=>'Arc '+a.damage+' to '+letters[a.target])].filter(Boolean).join(' · ')
+  }
+  return btn(op==='element'&&aff===1?'anchor':op,`${ico(icon,22)}<span>${title}<small>${op==='guard'?copy:`${view.dmg} dmg<span class="moveCopy"> · ${copy}</span>`}</small></span><b>${view.chance}%</b>`,'order '+op+' '+extra,lock?'disabled':'')
  }
  const limit=!gearReady(s)
  const arc=linkedOther(f)
@@ -327,25 +352,24 @@ function actionOrders(s){
  const skillNote=f.side?.op==='disrupt'?'Unavailable after Disrupt':id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id)
  const strikeNote=steadyStrike(s)?'+1 Focus on hit · Once per fight':bonus(h,'finisher')?'+1 Focus on kill':'0 Focus'
  return `<section class="desk panel" id="orders">
- <aside class="orderWatch" aria-label="Threats at the helm">${threatLine(s)||'<div class="threatLine"><b>No active threats</b></div>'}${btn('orderIntel','Intel','subtle')}</aside>
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
- ${pocket.matches?'':turnPlanButton(s)}
- <div class="stationline">${ico('compass',16)} ${currentSeat}${boundRow(f,q)?' · Bound −2 damage':''}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
+ <div class="deskTools">${pocket.matches?'':turnPlanButton(s)}${btn('commands',otherOrders(s),'subtle')}</div>
+ <div class="stationline">${ico('compass',16)} ${currentSeat}${boundRow(f,q)?' · Bound −2 damage':''}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}</div>
  ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${['guard','disrupt','center'].includes(w.op)?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
  ${focusReceipt(s)}${endControl()}<small>${next?`Next · ${actorText(s,next)}`:'Start the next round'}</small></div>`:`
- <div><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
+ <div class="optionalMoves"><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
  ${spent?`<div class="spent" role="status">${note}</div>`:`<div class="tactics">
  ${btn('chooseStep','Step<small>Move</small>','walkChoice')}
  ${modernVoyage(s)&&special?btn('disrupt','Disrupt<small>'+ (f.disrupted?'Crew interrupt spent this round':'1 Focus + secondary · Cancel '+special.name+beatText(special)+' · −2 damage · No Class or Center')+'</small>','disrupt',mayDisrupt(s)?'':'disabled'):''}
  ${s.encounterRules?btn(talent(s).pick?'talentPicker':'talent','<span>'+talent(s).name+'</span><small>'+talent(s).copy+'</small>','talent',mayTalent(s)?'':'disabled'):''}
  ${s.artifact==null?'':btn('artifactPicker',artifacts[s.artifact].name+'<small>1 charge</small>','',s.party.some((_,i)=>artifactTarget(s,i))?'':'disabled')}
  ${sideOptions(s).filter(o=>o.op!=='snip'||trapLive(f)).map(o=>btn(o.op,`${o.name} ${o.chance}%<small>${o.op==='aim'?aimText(s):o.op==='riposte'?`Return ${5+bonus(h,'rip')} once`:'Cut trap'}</small>`)).join('')}</div>`}</div>
- <div><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
+ <div class="coreMoves"><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
  <div class="primaries">${order('strike','Strike','sword',strikeNote)}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}
  ${modernVoyage(s)?btn('center','Center<small>'+ (f.side?.op==='disrupt'?'Unavailable after Disrupt':centerGain(s)?'+'+centerGain(s)+' Focus · Spend primary · No damage':'Focus full')+'</small>','order center',mayCenter(s)?'':'disabled'):''}
  ${special&&!modernVoyage(s)?btn('disrupt','Disrupt<small>1 Focus · Cancel '+special.name+'</small>','order disrupt',mayDisrupt(s)?'':'disabled'):''}
- ${order('skill','Class · '+d.skill+' · 2 Focus','spark',skillNote,!maySkill(s))}
- ${m?order('element','Gear · '+m.name+' · 0 Focus','storm',limit?(f.side?.talent===5?'Ground link used':'Cooling · Ready next round'):rules,limit,'element'+aff):''}
+ ${order('skill',d.skill+' · 2 Focus','spark',skillNote,!maySkill(s))}
+ ${m?order('element',m.name+' · 0 Focus','storm',limit?(f.side?.talent===5?'Ground link used':'Cooling · Ready next round'):rules,limit,'element'+aff):''}
  </div></div>`}
  <div class="notes">
  <small>${classNote(s,h)}</small>
@@ -368,7 +392,9 @@ function deckShortcuts(s){
    'data-order="'+op+'" '+(off?'disabled':''))
  const hit=op=>deckPreview(s,op).dmg+' dmg'
  const block=deckPreview(s,'guard')
- const row=s.waiting?btn('quick','End turn '+ico('arrow',17),'gold','data-order="endTurn"'):
+ const w=s.waiting
+ const outcome=w?(w.op==='guard'||w.op==='center'||w.op==='disrupt'?w.title:w.ok?w.dmg+' damage':'Miss'):''
+ const row=w?`<span class="settled">${outcome}</span>`+btn('quick','End turn '+ico('arrow',17),'gold','data-order="endTurn"'):
    (s.used||f.side?'':key('chooseStep','Step','Move','sideKey')+
     key('aim','Aim',sideOptions(s).find(v=>v.op==='aim').chance+'%','sideKey'))+
    key('strike','Strike',hit('strike'),'gold')+
@@ -376,6 +402,9 @@ function deckShortcuts(s){
    key('skill','Class','2 Focus','',!maySkill(s))+
    (gear==null?'':key(gear===1?'anchor':'element','Gear',!gearReady(s)?'Wait':hit('element'),'',!gearReady(s)))
  return '<div class="deckKeys" role="group" aria-label="Battle shortcuts">'+row+'</div>'
+}
+function relayBar(s){
+ return `<section class="curtain relay" aria-label="Player handoff">${portrait(hero(s).id)}<div><small>Pass to Player ${s.turn+1}</small><b>${who(hero(s))} · ${hero(s).focus}/3 Focus</b></div>${btn('ready','Ready '+ico('arrow',16),'gold')}</section>`
 }
 function bridgePanel(s){
  const f=s.battle
@@ -385,12 +414,12 @@ function bridgePanel(s){
  return `<div class="modern">${timeline(s)}
  <div class="play skirmish"><section class="panel theatre">
  <div class="capline">${label('flag',titles)}<span data-style="${paceName(s)}">Turn ${s.number} · ${paceName(s)}</span></div>
- ${threatLine(s)}${battlefield(s)}<div class="foelist">${targets}</div>
- ${s.waiting?'':`<div class="odds" aria-live="polite"><b>${letters[f.target]} · ${current(s).name}</b><span>Strike ${deckPreview(s,'strike').chance}% · Class ${deckPreview(s,'skill').chance}%${affinity(hero(s))!=null?' · Gear '+deckPreview(s,'element').chance+'%':''}</span></div>`}
- ${deckShortcuts(s)}
- ${pocket.matches?turnPlanButton(s):''}
+ ${threatLine(s)}${bonusWatch(s)}${battlefield(s)}<div class="foelist">${targets}</div>
+ ${s.waiting||s.pass?'':`<div class="odds" aria-live="polite"><b>${letters[f.target]} · ${current(s).name}</b><span>Strike ${deckPreview(s,'strike').chance}% · Class ${deckPreview(s,'skill').chance}%${affinity(hero(s))!=null?' · Gear '+deckPreview(s,'element').chance+'%':''}</span></div>`}
+ ${s.pass?(pocket.matches?relayBar(s):''):deckShortcuts(s)}
+ ${pocket.matches&&!s.pass?turnPlanButton(s):''}
  <div class="predictions">${intentRows(s)}</div>
- ${rolls(s)}</section>${actionOrders(s)}</div></div>`
+ ${rolls(s)}</section>${s.pass?(pocket.matches?'':relayBar(s)):actionOrders(s)}</div></div>`
 }
 function researchPanel(s){
  const p=hero(s)

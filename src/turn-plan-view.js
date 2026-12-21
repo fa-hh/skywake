@@ -62,7 +62,7 @@ function turnPlanButton(s){
  const live=turnPilot.active(s)
  return `<div class="turnTools" role="group" aria-label="Plan this turn">
  ${btn('turnPlan','Plan turn','turnPlanOpen subtle')}
- ${live?btn('takeTurnControl','Take control','turnPlanOpen gold'):'<small>Compare Aim &amp; attacks</small>'}</div>`
+ ${live?btn('takeTurnControl','Take control','turnPlanOpen gold'):pocket.matches?btn('commands',otherOrders(s),'subtle moreOrders'):''}</div>`
 }
 function planImpact(view){
  if(view.focus!==undefined)return '+'+view.focus+' Focus'
@@ -81,8 +81,15 @@ function showTurnPlan(target=g.battle.target,focusTarget=false,suggest=false){
   i===target?'chosen':'',`aria-pressed="${i===target}"`)]:[]).join('')
  const cards=plan.rows.slice().sort((a,b)=>Number(planAttacks.includes(b.op))-Number(planAttacks.includes(a.op))).map(({op,direct,success,miss,combined})=>{
   const cost=op==='skill'?' · 2 Focus':op==='element'?' · skips next round':''
-  const details=success?(combined!==null?`<small>Aim succeeds: ${planImpact(success)}</small>
-   <small>Aim misses: ${planImpact(miss)}</small><small>Overall with Aim: ${combined}% hit</small>`:
+  // The direct line gives the full resistance breakdown. Only repeat
+  // modifiers if the Aim branch would change them, e.g. a lethal link.
+  const branchImpact=view=>{
+   const sameType=view.tuning?.type===direct.tuning?.type&&view.tuning?.resistance===direct.tuning?.resistance
+   const sameEffects=JSON.stringify(view.status)===JSON.stringify(direct.status)&&JSON.stringify(view.arcs)===JSON.stringify(direct.arcs)
+   return planImpact(sameType&&sameEffects?{...view,tuning:null,status:null,arcs:null}:view)
+  }
+  const details=success?(combined!==null?`<small>Aim succeeds: ${branchImpact(success)}</small>
+   <small>Aim misses: ${branchImpact(miss)}</small><small>Overall with Aim: ${combined}% hit</small>`:
    op==='center'?`<small>After Aim: ${planImpact(success)}</small>`:''):''
   const anchor=op==='element'&&affinity(h)===1?`<small>Rimeglass anchors a standing ally on hit. Suggest and Auto anchor ${who(h)}.</small>`:''
   const name=op==='skill'?crew[h.id].skill:op==='element'?elements[affinity(h)].name:planNames[op]
@@ -98,7 +105,7 @@ function showTurnPlan(target=g.battle.target,focusTarget=false,suggest=false){
    <div class="planTargets">${pick('suggestTurn',target,'Suggest')}${pick('autoTurn',target,'Auto for this hero')}</div>
    <p>Auto starts with this target and uses the highlighted foe on later turns. It waits during menus and for End turn. Take control or use a manual action to stop it.</p>`:
    `<p>${planWeights(g)?.slice(1).some(Boolean)?'No weighted primary is currently available. Choose a manual move or edit weights.':'Manual play · Weighted turns are off.'}</p>`
- pop('Plan turn · '+player(g,g.turn),`<section class="turnPlan planGrid">
+ dock('Plan turn · '+player(g,g.turn),`<section class="turnPlan planGrid">
   <div class="planDetail">
   <div class="planTargets" role="group" aria-label="Preview target">${targets}</div>
   <div class="planSummary"><b>Damage on hit</b>${btn('jumpWeights','Weights ↓','subtle')}</div>
@@ -117,7 +124,7 @@ function editTurnWeights(target){
  if(!canPlanTarget(g,target))return
  const weights=planWeights(g)||[0,0,0,0,0,0]
  const fields=['Aim first (%)',...planPrimaries.map(op=>planNames[op]+' weight')]
- pop('Action weights · '+player(g,g.turn),`<section class="turnPlan">
+ dock('Action weights · '+player(g,g.turn),`<section class="turnPlan">
  <p>Aim is a percentage. Available primary moves share the chance in proportion to their weights. Hit odds stay the same.</p>
  <p>Use 0 to exclude a move. Leave all at 0 for manual play.</p>
  <form class="planWeights">${fields.map((name,i)=>`<label>${name}

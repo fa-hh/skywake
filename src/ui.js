@@ -29,8 +29,8 @@ function chime(notes=[440],duration=.16){
 }
 const shortcuts=[
  ['M','Game menu','menu'],['G','Crew gear','pack'],['L','Voyage log','log'],
- ['V','Saved voyages','saves'],['?','Field guide','guide'],['I','Battle intel','intent','orderIntel'],
- ['P','Plan turn','turnPlan'],['1','Strike','strike'],['2','Block','guard'],['3','Class move','skill'],['4','Gear move','element','anchor'],
+ ['V','Saved voyages','saves'],['?','Field guide','guide'],['I','Battle intel','intent'],
+ ['P','Plan turn','turnPlan'],['D','All actions','commands'],['1','Strike','strike'],['2','Block','guard'],['3','Class move','skill'],['4','Gear move','element','anchor'],
  ['A','Aim','aim'],['S','Step','chooseStep'],['E','End turn','endTurn'],['R','Ready after handoff','ready']
 ]
 const shortcutFor=op=>shortcuts.find(([, ,...ops])=>ops.includes(op))?.[0]
@@ -109,7 +109,7 @@ function HUD(){
  const s=g
  return `<header>${wordmark}<div class="resources">${deck(s)?`<b class="phoneTurn">${player(s,s.turn)}<span>${hero(s).focus}/3 Focus</span></b>`:""}${s.phase==='battle'?`<span class="shortTurn">Turn ${s.number}</span>`:''}
  ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${!fair(s)||s.roomRules?mini(s.coins,'coin','gold'):''}${mini(s.tonics,'flask','tonics')}
- </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Turn ↓':'Actions ↓','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${lookout.practice?btn('home','Exit','practiceExit','aria-label="Exit practice"'):btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
+ </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Result':'Actions','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${lookout.practice?btn('home','Exit','practiceExit','aria-label="Exit practice"'):btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
 }
 function turn(s){
  return `<div class="lead">${ico('wing',22)}${s.local?'P'+(s.turn+1)+' · ':'Solo · '}${who(hero(s))}’s turn</div>`
@@ -196,13 +196,14 @@ function endView(){
  <div class="row">${btn('home','Main menu')}${btn('new','New voyage'+ico('arrow'),'gold')}</div></section>`
 }
 function turnControl(){
- return (pocket.matches&&app.querySelector('.deckKeys [data-order=endTurn]'))||app.querySelector('.advanceTurn')
+ return (pocket.matches&&app.querySelector('.deckKeys [data-order=endTurn]'))||app.querySelector('.advanceTurn,.relay [data-do=ready]')
 }
 function draw(focus=''){
  const old=document.activeElement,wasKey=old!==document.body&&old?.matches(':focus-visible')
- document.body.className='p-'+page+(page==='game'?' '+(g.pass?'pass':g.phase):'')
+ document.body.className='p-'+page+(page==='game'?' '+(g.pass&&!deck(g)?'pass':g.phase):'')
  const view=page==='home'?home:page==='new'?newVoyage:page==='crew'?recruit:null
- app.innerHTML=view?view():`<div class="game">${HUD()}${lookout.practice?'<div class="practiceNotice">Practice · Exit returns to your save</div>':!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():g.phase==='room'?roomPanel(g):eventView())}</div>`
+ app.innerHTML=view?view():`<div class="game">${HUD()}${lookout.practice?'<div class="practiceNotice">Practice · Exit returns to your save</div>':!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass&&!deck(g)?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():g.phase==='room'?roomPanel(g):eventView())}</div>`
+ if(g?.pass&&deck(g))for(const el of app.querySelectorAll('.theatre .field,.theatre .foelist'))el.inert=true
  lookout.bind()
  idle()
  if(focus)app.querySelector(focus)?.focus({preventScroll:true})
@@ -213,10 +214,43 @@ function draw(focus=''){
  turnPilot.schedule()
 }
 pocket.addEventListener('change',()=>{
- if(!busy&&page==='game'&&deck(g)&&!g.pass)draw()
+ if(!busy&&page==='game'&&deck(g)){if(modal.open)closePanel();draw()}
 })
 function go(name){if(name!=='game')turnPilot.reset();page=name;draw();window.scrollTo(0,0)}
-function pop(title,body){
+// Keep native focus containment and Escape. The combat sheet occupies the
+// command column or the space below the deck, never the target controls.
+function dock(title,body){pop(title,body,page==='game'&&deck(g))}
+function fitDock(){
+ if(!modal.open||!modal.classList.contains('docked'))return
+ const play=app.querySelector('.modern .skirmish')
+ if(!play)return
+ const board=play.querySelector('.theatre').getBoundingClientRect()
+ const field=play.querySelector('.field').getBoundingClientRect()
+ const bounds=play.getBoundingClientRect(),side=bounds.right-board.right>300
+ const left=side?board.right+10:bounds.left
+ const top=side?Math.max(4,board.top):Math.min(field.bottom+3,innerHeight-195)
+ modal.style.setProperty('--dock-left',left+'px')
+ modal.style.setProperty('--dock-top',top+'px')
+ modal.style.setProperty('--dock-width',bounds.right-left+'px')
+}
+window.addEventListener('resize',fitDock)
+// All actions uses the live controls. Return them synchronously even if
+// a second picker opens in the same click event.
+function returnOrders(){
+ const tray=modal.querySelector('#orders')
+ const play=app.querySelector('.modern .skirmish')
+ if(tray&&play&&!play.querySelector('#orders'))play.append(tray)
+}
+function closePanel(){returnOrders();modal.close()}
+modal.addEventListener('cancel',returnOrders)
+function showOrders(){
+ const tray=app.querySelector('#orders')
+ if(!tray)return
+ dock('Actions · '+player(g,g.turn),'<div class="modern extended"></div>')
+ modal.querySelector('.extended').append(tray)
+}
+function pop(title,body,docked=false){
+ modal.classList.toggle('docked',docked)
  turnPilot.pause()
  modal.innerHTML=`<div class="modalhead"><h2 id="modalTitle">${title}</h2>${iconButton('close','cross','Close')}</div>${body}`
  // The dialog owns the keyboard until it closes. Do not advertise
@@ -225,7 +259,13 @@ function pop(title,body){
   button.removeAttribute('aria-keyshortcuts')
   button.querySelector('.shortcutKey')?.remove()
  }
+ if(docked){
+  window.scrollTo(0,0)
+  // Mobile WebKit may not focus a tapped button by default.
+  if(app.contains(document.activeElement))modal.launcher=document.activeElement
+ }else modal.launcher=null
  if(!modal.open)modal.showModal()
+ if(docked)fitDock()
  modal.scrollTop=0;modal.querySelector('button').focus()
 }
 function releaseNotes(){
@@ -243,7 +283,7 @@ function releaseNotes(){
   </div><h3>What’s new</h3><ul class="releaseList">
    <li>Speed can earn one extra turn per round. An enemy Rush locks one berth.</li>
    <li>Check damage and effect resistance in Plan turn and Intel. Format 13 includes optional weights. Saving them on a format 11 voyage upgrades it to 12.</li>
-   <li>Eight ways to stand, step and recover after a blow, in 3D and Illustrated.</li>
+   <li>Press D for all actions. Intel, Plan turn and movement choices leave the deck visible. Pass the device at the Ready bar.</li>
    <li>Use the key labels or tap the toolbar to open crew gear, the log, saves and the game menu.</li>
    <li>Mica introduces each menu. Choose Got it to dismiss a tip.</li>
   </ul><p>Older crews keep their original rules. Export your voyage before moving the game file.</p>
@@ -262,11 +302,11 @@ function help(){
  <p>Use at most one secondary before your primary. Aim links its target through the following round. A successful Aim grants ${(!g||g.combatRules)?'10 percentage points to hit':'20 percentage points to hit and 2 damage'} on your next attack against it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
  <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Each row is one station. Berth 1 is on the left and berth 2 on the right. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A letter or ! marks an incoming attack or trap. Claw tracks a berth and station attacks hit both berths. ${(!g||g.combatRules)?'Crosswind pushes on damage. Step away or anchor the threatened hero.':'Squall can push on damage.'}</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next attacking foe this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
  ${focusGuide()}
- <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>The Tidekeeper</h3><p>In a new Night fair voyage, follow the Lookout or Wreck lane twice before the final choice. Each chart cuts 4 boss HP and adds 2 ward if you quiet the wheel. Both salvages double the starting Focus gift if you light the beacon. Either ending stays open. Find your route in the Voyage log.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
+ <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. Cinder Coil can Scorch through round end. On hit, Rimeglass anchors one hero against pushes and reduces hits by 3 this round. Stormwire arcs to a second linked enemy if both are linked. Check Plan turn for damage and effect chances. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>The Tidekeeper</h3><p>In a new Night fair voyage, follow the Lookout or Wreck lane twice before the final choice. Each chart cuts 4 boss HP and adds 2 ward if you quiet the wheel. Both salvages double the starting Focus gift if you light the beacon. Either ending stays open. Find your route in the Voyage log.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
  <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
  <h3>Plan a turn</h3><p>Compare a primary now and after Aim succeeds or misses. Suggest and Auto use your active hero's selection weights. The forecast shows hit chances. Suggest waits for your confirmation. Use Take control or choose a manual action to stop Auto.</p>
- <h3>Initiative &amp; resistance</h3><p>New crews and foes can compete for one extra turn each round. Speed is the percentage chance at the round start. A + in the queue marks the winner. Plan turn shows outgoing damage and effect odds. Intel shows incoming damage and the chance to Bind or Shove on damage after resistance.</p>
+ <h3>Initiative &amp; resistance</h3><p>New crews and foes can compete for one extra turn each round. Speed is the percentage chance at the round start. A + in the queue marks the winner. A gold letter with + marks the locked Rush berth. Step away or defeat its attacker before the extra turn. Plan turn shows outgoing damage and effect odds. Intel shows incoming damage and the chance to Bind or Shove on damage after resistance.</p>
  <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 13. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
@@ -315,7 +355,7 @@ function start(s,kind){
  if(g.phase==='loot'&&g.loot.length)compareLoot()
  // Focus before returning control. A deferred callback could steal focus
  // from the first keyboard action after a fast restore.
- else (app.querySelector('[data-do=ready],.timeline [data-do=intent],.tile[tabindex="0"]')||app.querySelector('button'))?.focus({preventScroll:true})
+ else (app.querySelector('[data-do=ready],.timeline [data-do=intent]:enabled,.tile[tabindex="0"]')||app.querySelector('button'))?.focus({preventScroll:true})
  lookout.frameBattle()
  chime([330,440,659],.48)
 }
@@ -338,8 +378,7 @@ function move(...a){
   const keep=['step','talent','disrupt','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
   draw()
   if(before==='battle'&&g.phase==='battle'&&!g.pass)markContacts(g.fx)
-  // The supply picker opens below the deck. Once a dose is spent the
-  // supply row disappears, leaving the shortcut strip above a short phone.
+  // A supply can consume the secondary and change the visible controls.
   const served=pocket.matches&&g.phase==='battle'&&(op==='tea'||op==='drink')
   if(!keep||op==='collect'||served)window.scrollTo(0,0)
   const guiding=lookout.frameBattle()
@@ -349,6 +388,7 @@ function move(...a){
   if(key){
    const el=turnControl()||app.querySelector('.aimpoint[aria-pressed=true]:enabled,.tile[tabindex="0"],.items button:enabled,.gold:enabled')
    if(guiding&&op!=='target')app.querySelector('.micaTarget').focus({preventScroll:true})
+   else if(deck(g)){el?.focus({preventScroll:true});window.scrollTo(0,0)}
    else {el?.focus();el?.scrollIntoView({block:'nearest'})}
   }
  }
@@ -375,6 +415,7 @@ function handle(el,key){
  let op=el.dataset.do,n=Number(el.dataset.i)
  if(busy||!el.isConnected||el.matches(':disabled'))return
  if(lookout.handleGuide(op,el,key))return
+ if(op==='commands')el.focus({preventScroll:true})
  if(op==='quick'){
   const control=app.querySelector('#orders [data-do="'+el.dataset.order+'"]')
   if(control)return handle(control,key)
@@ -405,7 +446,7 @@ function handle(el,key){
  if(op==='suggestTurn')return showTurnPlan(n,false,true)
  if(op==='editTurnWeights')return editTurnWeights(n)
  if(op==='saveTurnWeights')return saveTurnWeights(n)
- if(modal.open)modal.close()
+ if(modal.open)closePanel()
  if(!['strike','guard','skill','go','ready','take','drink','sound'].includes(op))chime([523],.095)
  switch(op){
   case 'close':return
@@ -414,15 +455,9 @@ function handle(el,key){
   case 'new':lookout.finish();if(fair(setup)){setup.mode=0;setup.crew=[0,1,2]}return go(op)
   case 'fair':setup.mode=3;setup.crew=[4,5,6,7];return go('new')
   case 'backSetup':return go('new')
-  case 'seeDeck':{
-   app.querySelector('[data-do=intent]')?.focus({preventScroll:true});window.scrollTo(0,0);return
-  }
-  case 'commands':{
-   const first=app.querySelector('.desk .advanceTurn,.desk .walkChoice,.desk .order:enabled')
-   first?.focus({preventScroll:true});app.querySelector('.desk').scrollIntoView({block:'start'});return
-  }
+  case 'commands':return showOrders()
   case 'plates':return fieldPlates()
-  case 'orderIntel':case 'intent':return showIntel()
+  case 'intent':el.focus({preventScroll:true});return showIntel()
   case 'chooseStep':return planStep(-1)
   case 'turnPlan':return showTurnPlan()
   case 'useTurnSuggestion':case 'autoTurn':return turnPilot.begin(n,op==='autoTurn')
@@ -498,7 +533,7 @@ document.addEventListener('click',ev=>{
  if(busy||ev.target.closest('[inert]'))return
  const el=ev.target.closest('[data-do]')
  if(el)handle(el,ev.detail===0)
- else if(ev.target===modal){const r=modal.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)modal.close()}
+ else if(ev.target===modal){const r=modal.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)closePanel()}
 })
 document.addEventListener('keydown',ev=>{
  if(ev.defaultPrevented||ev.isComposing||ev.keyCode===229||
@@ -533,5 +568,12 @@ document.addEventListener('keydown',ev=>{
  let i=cells.findIndex(v=>v.r===r&&v.c===c)
  if(i>=0&&i!==sel)chooseHex(i,true)
 })
-modal.addEventListener('close',()=>turnPilot.schedule())
+modal.addEventListener('close',()=>{
+ if(!modal.open&&modal.launcher?.isConnected){
+  modal.launcher.focus({preventScroll:true})
+  modal.launcher=null
+  lookout.frameBattle()
+ }
+ turnPilot.schedule()
+})
 draw()
