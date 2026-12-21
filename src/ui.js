@@ -30,7 +30,7 @@ function chime(notes=[440],duration=.16){
 const shortcuts=[
  ['M','Game menu','menu'],['G','Crew gear','pack'],['L','Voyage log','log'],
  ['V','Saved voyages','saves'],['?','Field guide','guide'],['I','Battle intel','intent','orderIntel'],
- ['1','Strike','strike'],['2','Block','guard'],['3','Class move','skill'],['4','Gear move','element','anchor'],
+ ['P','Plan turn','turnPlan'],['1','Strike','strike'],['2','Block','guard'],['3','Class move','skill'],['4','Gear move','element','anchor'],
  ['A','Aim','aim'],['S','Step','chooseStep'],['E','End turn','endTurn'],['R','Ready after handoff','ready']
 ]
 const shortcutFor=op=>shortcuts.find(([, ,...ops])=>ops.includes(op))?.[0]
@@ -210,12 +210,14 @@ function draw(focus=''){
    let target=turnControl()||app.querySelector('.gold:enabled,.tile[tabindex="0"],.moves button,.items button:enabled,h1')
    if(target){if(target.tagName==='H1')target.tabIndex=-1;target.focus({preventScroll:true})}
  }
+ turnPilot.schedule()
 }
 pocket.addEventListener('change',()=>{
  if(!busy&&page==='game'&&deck(g)&&!g.pass)draw()
 })
-function go(name){page=name;draw();window.scrollTo(0,0)}
+function go(name){if(name!=='game')turnPilot.reset();page=name;draw();window.scrollTo(0,0)}
 function pop(title,body){
+ turnPilot.pause()
  modal.innerHTML=`<div class="modalhead"><h2 id="modalTitle">${title}</h2>${iconButton('close','cross','Close')}</div>${body}`
  // The dialog owns the keyboard until it closes. Do not advertise
  // bindings for controls on the surface underneath it.
@@ -228,13 +230,17 @@ function pop(title,body){
 }
 function releaseNotes(){
  const current=page==='game'?g:saved
- const rules=s=>s.voyageRules?'voyage rules '+s.voyageRules:'legacy rules'
+ const rules=s=>[
+  s.voyageRules?'voyage rules '+s.voyageRules:'legacy rules',
+  s.turnPlanRules?'planner '+s.turnPlanRules:''
+ ].filter(Boolean).join(' · ')
  const version=s=>'Format '+JSON.parse(pack(s)).version+' · '+rules(s)
  pop('Skywake · '+buildVersion,`<div class="versions">
   <b>New voyages</b><span>Format 11 · voyage rules ${voyageRevision}</span>
   ${current?`<b>${page==='game'?'Playing':'Autosave'}</b><span>${version(current)}</span>`:''}
   ${bookmark?`<b>Bookmark</b><span>${version(bookmark)}</span>`:''}
   </div><h3>What’s new</h3><ul class="releaseList">
+   <li>Plan turn compares direct attacks with both Aim outcomes. Saving weights opts this voyage into format 12 · planner ${turnPlanRevision}.</li>
    <li>Eight ways to stand, step and recover after a blow, in 3D and Illustrated.</li>
    <li>Use the key labels or tap the toolbar to open crew gear, the log, saves and the game menu.</li>
    <li>Mica introduces each menu. Choose Got it to dismiss a tip.</li>
@@ -257,7 +263,8 @@ function help(){
  <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>The Tidekeeper</h3><p>In a new Night fair voyage, follow the Lookout or Wreck lane twice before the final choice. Each chart cuts 4 boss HP and adds 2 ward if you quiet the wheel. Both salvages double the starting Focus gift if you light the beacon. Either ending stays open. Find your route in the Voyage log.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
  <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 11. Imported voyages keep the rules they started with. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Plan a turn</h3><p>Compare a primary now and after Aim succeeds or misses. Suggest and Auto use your active hero's selection weights. The forecast shows hit chances. Suggest waits for your confirmation. Use Take control or choose a manual action to stop Auto.</p>
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages start in save format 11. Saved action weights use format 12. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -299,6 +306,7 @@ fileInput.addEventListener('change',async()=>{
  }catch{pending=null;pop('Cannot read save','<p role="alert">This file is damaged or incompatible with Skywake. Your voyage is unchanged.</p>'+btn('saves','Back to saves'))}
 })
 function start(s,kind){
+ turnPilot.reset()
  lookout.launch(kind)
  g=s;recipient=g.turn;sel=g.pos;auto=storeRun();go('game')
  if(g.phase==='loot'&&g.loot.length)compareLoot()
@@ -311,6 +319,7 @@ function start(s,kind){
 function move(...a){
  if(busy)return
  const op=a[0],before=g.phase,from=g.pos,walker=hero(g).id
+ turnPilot.beforeManual(op)
  // Keep the caster before Quick play hands the turn to somebody else.
  const breath=op==='center'?{op,n:g.turn,i:g.battle.target,ok:true,focus:centerGain(g),title:'Center · +'+centerGain(g)+' Focus'}:null
  const key=document.activeElement?.matches(':focus-visible')&&document.activeElement!==document.body
@@ -385,6 +394,14 @@ function handle(el,key){
   recipient=n
   return compareLoot()
  }
+ if(op==='jumpWeights'){
+  modal.querySelector('[data-do=editTurnWeights]').focus({preventScroll:true})
+  return modal.querySelector('.planAuto').scrollIntoView({block:'start'})
+ }
+ if(op==='planTarget')return showTurnPlan(n,true)
+ if(op==='suggestTurn')return showTurnPlan(n,false,true)
+ if(op==='editTurnWeights')return editTurnWeights(n)
+ if(op==='saveTurnWeights')return saveTurnWeights(n)
  if(modal.open)modal.close()
  if(!['strike','guard','skill','go','ready','take','drink','sound'].includes(op))chime([523],.095)
  switch(op){
@@ -404,6 +421,9 @@ function handle(el,key){
   case 'plates':return fieldPlates()
   case 'orderIntel':case 'intent':return showIntel()
   case 'chooseStep':return planStep(-1)
+  case 'turnPlan':return showTurnPlan()
+  case 'useTurnSuggestion':case 'autoTurn':return turnPilot.begin(n,op==='autoTurn')
+  case 'takeTurnControl':turnPilot.stop();return draw('[data-do=turnPlan]')
   case 'artifactPicker':return artifactPicker()
   case 'artifactUse':case 'roomPick':case 'roomResolve':case 'roomBuy':return move(op,n)
   case 'roomBack':return move(op)
@@ -479,7 +499,7 @@ document.addEventListener('click',ev=>{
 })
 document.addEventListener('keydown',ev=>{
  if(ev.defaultPrevented||ev.isComposing||ev.keyCode===229||
-   ev.target.closest('input,textarea,select,[role="textbox"],[role="spinbutton"],[role="combobox"],[role="slider"]')||ev.target.isContentEditable)return
+   ev.target.closest?.('input,textarea,select,[role="textbox"],[role="spinbutton"],[role="combobox"],[role="slider"]')||ev.target.isContentEditable)return
  if((ev.key==='Enter'||ev.key===' ')&&(busy||ev.repeat)){ev.preventDefault();return}
  if(busy||modal.open||ev.ctrlKey||ev.altKey||ev.metaKey)return
  const binding=shortcuts.find(([key])=>key===ev.key.toUpperCase())
@@ -510,4 +530,5 @@ document.addEventListener('keydown',ev=>{
  let i=cells.findIndex(v=>v.r===r&&v.c===c)
  if(i>=0&&i!==sel)chooseHex(i,true)
 })
+modal.addEventListener('close',()=>turnPilot.schedule())
 draw()

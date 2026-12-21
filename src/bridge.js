@@ -306,7 +306,7 @@ function actionOrders(s){
  return `<section class="desk panel" id="orders">
  <aside class="orderWatch" aria-label="Threats at the helm">${threatLine(s)||'<div class="threatLine"><b>No active threats</b></div>'}${btn('orderIntel','Intel','subtle')}</aside>
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
- <div class="turnTools" role="group" aria-label="Plan this turn"></div>
+ ${pocket.matches?'':turnPlanButton(s)}
  <div class="stationline">${ico('compass',16)} ${currentSeat}${boundRow(f,q)?' · Bound −2 damage':''}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
  ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${['guard','disrupt','center'].includes(w.op)?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
  ${focusReceipt(s)}${endControl()}<small>${next?`Next · ${actorText(s,next)}`:'Start the next round'}</small></div>`:`
@@ -365,6 +365,7 @@ function bridgePanel(s){
  ${threatLine(s)}${battlefield(s)}<div class="foelist">${targets}</div>
  ${s.waiting?'':`<div class="odds" aria-live="polite"><b>${letters[f.target]} · ${current(s).name}</b><span>Strike ${deckPreview(s,'strike').chance}% · Class ${deckPreview(s,'skill').chance}%${affinity(hero(s))!=null?' · Gear '+deckPreview(s,'element').chance+'%':''}</span></div>`}
  ${deckShortcuts(s)}
+ ${pocket.matches?turnPlanButton(s):''}
  <div class="predictions">${intentRows(s)}</div>
  ${rolls(s)}</section>${actionOrders(s)}</div></div>`
 }

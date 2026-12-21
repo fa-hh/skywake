@@ -58,6 +58,9 @@ Saves record the starting configuration, seed, ordered actions and version marke
 | 9 | Class revision 1 at `data[7]`. Combat and rooms have independent selectors at `data[8]` and `data[9]`. |
 | 10 | Format 9 fields plus the encounter revision at `data[10]`. Revision 1 keeps single slots. New games use `voyageSix` revision 2 with shaped and staggered attacks. Keep `expedition` available for historical replays. |
 | 11 | Encounter revision 2 plus the economy selector at `data[11]`. Replay revision 1 without a Wreck charge. Revision 2 grants up to 2 Focus per standing hero on either early Wreck departure. Keep the final Beacon gift separate. |
+| 12 | Format 11 plus planner revision 1 at `data[12]`. Only Save weights upgrades the voyage. Replay `turnWeights` before subsequent ordinary orders. Auto never arms on load. |
+
+Use `node tests/plan-compat.cjs` in a full checkout to compare formats 11 and 12 with the pre-planner release. Run `node tests/turn-plan-browser.cjs` to check availability, typing, confirmation, overrides and handoffs. Run `node tests/plan-replays.cjs` for six Yva checkpoints in both graphics modes. Seed 0 links A, then rolls 20 against 85 for 8 damage. Seed 8 misses Aim, then rolls 31 against 75 for 5 damage. In both, reload after Aim and try the same Strike manually.
 
 The reader rejects format 8. Format 9 uses `[1,0]` for stories and earlier combat-only fairs and `[1,1]` for new fairs. Never infer rooms from the mode alone. Unpack sets the rules **before** replaying commands. A trap roll and the stall stock use separate seed and floor streams, leaving battle draws intact. Persist a purchase, charge use or pending choice through the command log. Reject impossible selector combinations even on a valid checksum.
 

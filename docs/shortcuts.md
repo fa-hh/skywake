@@ -1,6 +1,6 @@
-# Skywake 7.1 · Controls
+# Skywake 7.2 · Controls
 
-Press **?** or choose **Field guide** to see the key list. Choose **v7.1.0** on the title screen or **What’s new** in the game menu for the build and save rules.
+Press **?** or choose **Field guide** to see the key list. Choose **v7.2.0** on the title screen or **What’s new** in the game menu for the build and save rules.
 
 | Key | Menu or action |
 | --- | --- |
@@ -10,6 +10,7 @@ Press **?** or choose **Field guide** to see the key list. Choose **v7.1.0** on 
 | V | Saved voyages |
 | ? | Field guide |
 | I | Battle intel |
+| P | Plan turn |
 | 1 | Strike |
 | 2 | Block |
 | 3 | Class move |
@@ -22,5 +23,13 @@ Press **?** or choose **Field guide** to see the key list. Choose **v7.1.0** on 
 Shortcuts follow the current screen and each action’s availability. Gear moves and Step may open a picker. In a dialog, use Tab to move, Enter to activate and Escape to close. Text fields keep normal typing and editing. Held keys do not repeat actions. Release a key before using it again. On the island chart, use the arrows to select a hex and Enter to move to Sail.
 
 On phones, tap Crew gear, Voyage log, Save or Game menu in the header. Tap Intel above the deck. Use the battle row for primary attacks, Aim, Step and End turn. Choose **Actions ↓** to reach the full order list. The Game menu opens the Field guide and graphics settings. In practice, Exit replaces Save and the V key stays inactive. Co-op handoffs have an **I’m ready** button.
+
+## Plan a turn
+
+Press **P** or tap **Plan turn** during a Tidekeeper battle. Select a foe to compare a direct attack with both Aim outcomes. The preview spends nothing. Use **Edit weights** to set the current hero’s preferences. Aim is the chance of trying Aim before an attack. Strike 80 and Block 20 give four chances in five to choose Strike when both are available. The hit chance still comes from combat.
+
+**Saving weights upgrades that voyage to format 12.** Older versions cannot open the new file. Export first with **V** if you need a format 11 copy. You can stay on manual play and use the previews without saving weights.
+
+**Suggest** waits for **Use suggestion**. **Auto for this hero** plays that hero’s eligible orders until you choose **Take control**, make a manual move, reach a co-op handoff or reload. A reload retains the weights. You still press **E** in Turn-based play and **R** at a handoff.
 
 Mica explains menus on first use. Choose **Got it** to save the dismissal or **Field guide → Show all hints again** to reset it.

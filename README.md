@@ -14,11 +14,11 @@ Choose **Got it** to dismiss one tip or switch **Hints** off on the main menu or
 
 ![Tao faces Stormheart, Riveter and Lurewing at the Midnight Wheel. Static wake threatens Rigging and Bell toll covers the whole crew.](docs/deck.png)
 
-## Shortcuts and movement in 7.1
+## Shortcuts and movement in 7.2
 
 Press **?** for the [key list](docs/shortcuts.md). Use **I** to see threats, **S** to choose a Step, **1** to Strike and **E** to end a turn. In pass-and-play, release the previous key before the next player presses **R**. Phones have a menu bar above the deck and action buttons below it.
 
-Watch Brin plant behind his shield, then try Nix’s low crossing stride or Una’s skip. The same movement cues play in 3D and Illustrated. Turn on reduced motion in your device settings to skip the animation. Choose **v7.1.0** on the title screen or **Game menu → What’s new** to check your crew’s save format and rules.
+Watch Brin plant behind his shield, then try Nix’s low crossing stride or Una’s skip. The same movement cues play in 3D and Illustrated. Turn on reduced motion in your device settings to skip the animation. Choose **v7.2.0** on the title screen or **Game menu → What’s new** to check your crew’s save format and rules.
 
 ## The deck in 3D
 
@@ -53,6 +53,16 @@ Letters on berths identify the attacking foe. A purple **!** marks a trap. On a 
 6. When an enemy drops gear, the comparison opens after battle. Choose a hero to compare the item with what they wear in that slot. **Equip** puts the old item in the stash. **Stash** keeps the drop for later. Escape closes the comparison without spending the drop. Choose **Compare gear** to reopen it.
 
 Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the chart and Escape to close dialogs. On a Mac, Option-Tab may be needed. On small screens, tap the shortcuts below the battlefield for common moves and **End turn**. Use **Actions ↓** and **↑ Deck** for the full list and supplies. The game respects reduced motion. Sound is optional.
+
+## Plan a turn
+
+In a Tidekeeper battle, **Plan turn** (**P**) previews the selected foe before spending any actions. Compare attacking now with the Aim success and miss forecasts. Aim uses a secondary even when it misses. Check damage on hit, Class Focus costs, Gear cooldown and the effects shown for the selected target.
+
+**Edit weights** sets action selection for the active hero. Aim is a percentage before an attacking primary. The other numbers are weights shared among currently legal primaries. Zero excludes an action. **Suggest** is read-only until you choose **Use suggestion**. **Auto for this hero** plays eligible moves until you take control, use a manual action, reach a co-op handoff or reload. Your existing End turn and Ready controls remain in charge of progression.
+
+Saving weights upgrades this voyage to format 12. Older versions can’t read it. Export your format 11 file before saving weights if you want to keep both. Previewing a turn leaves the format unchanged.
+
+Try [Yva’s successful Aim](tests/plans/yva-0-before-aim.json) and [her missed Aim](tests/plans/yva-8-before-aim.json). Choose **Plan turn → Suggest → Use suggestion**. Watch how Strike changes from 75% for 5 damage to 85% for 8 when the link lands.
 
 ## Recover Focus
 
@@ -94,7 +104,7 @@ Try [two charts](tests/departures/finale-two-charts.json) or [two salvages](test
 
 The browser holds one autosave and one optional bookmark when local storage is available. Local files can have separate storage in different locations or browsers. Before moving the HTML, clearing site data or starting over, open **Save** or **Saved voyages** and choose **Export save file**.
 
-To pick up on another device, open the game, choose **Saves → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7 and 9–11. An imported fight from formats 1–4 finishes under its original rules. Formats 1–6 keep classic ratings. Format 7 keeps individual classes and the previous combat rules. Format 9 preserves its own combat and room rules. New voyages use format 11 with encounter revision 2 and voyage revision 2. Imported format 11 revision 1 voyages keep their original rewards. Imported format 10 voyages retain their combat costs, patterns and post-fight route rewards. New Night fair runs include rooms. Stories and earlier combat-only fair saves keep their original routes. Use a reader that supports your save's rules and actions, including direct trades. Keep the previous HTML alongside a backup export before upgrading.
+To pick up on another device, open the game, choose **Saves → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7 and 9–12. An imported fight from formats 1–4 finishes under its original rules. Formats 1–6 keep classic ratings. Format 7 keeps individual classes and the previous combat rules. Format 9 preserves its own combat and room rules. New voyages start in format 11 with encounter revision 2 and voyage revision 2. Saving action weights switches that log to format 12, which adds turn-plan rules revision 1. Auto starts off on import and reload. Imported format 11 revision 1 voyages keep their original rewards. Imported format 10 voyages retain their combat costs, patterns and post-fight route rewards. New Night fair runs include rooms. Stories and earlier combat-only fair saves keep their original routes. Use a reader that supports your save's rules and actions, including direct trades. Keep the previous HTML alongside a backup export before upgrading.
 
 ## Trade gear
 

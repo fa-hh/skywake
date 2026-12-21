@@ -1,0 +1,57 @@
+.turnTools{align-items:center;justify-content:space-between}
+.turnTools small{font-size:13px;color:var(--muted)}
+.turnPlanOpen.subtle{border:1px solid #6292a5;background:#18384b;color:#a6edff}
+#weightFormat{border-left:3px solid var(--gold);padding:5px 9px;margin:10px 0;font-size:14px;background:#243440;line-height:1.35}
+#weightFormat b{color:#ffdc95}
+.turnPlanOpen{min-height:44px}
+.turnPlan p,.turnPlan small{color:var(--muted)}
+.planTargets,.planMoves{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr))}
+.planTargets button{min-height:44px;justify-content:center;text-align:center;padding:6px}
+.planTargets .chosen{border-color:var(--gold);color:var(--gold)}
+.planMoves>div{border:1px solid #536a74;border-radius:8px;padding:8px}
+.planMoves small{display:block;line-height:1.35}
+.planAuto{margin-top:12px;padding-top:8px;border-top:1px solid #536a74}
+.planWeights{display:grid;gap:6px;margin:12px 0}
+.planWeights label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.planWeights input{width:5.25rem;min-height:44px;border:1px solid #536a74;border-radius:8px;background:#10293b;color:inherit;padding:5px;font:inherit}
+@media(max-width:600px){
+ .turnTools{padding:0 4px 4px}
+ .turnPlanOpen{flex:1;justify-content:center;padding:6px}
+ .turnTools small{padding-inline:6px}
+ .turnPlan .row{flex-wrap:wrap}
+ .turnPlan .row button{min-height:44px}
+ .planWeights input{font-size:16px}
+}
+
+.planSummary{display:flex;align-items:center;justify-content:space-between;margin-top:8px;color:var(--gold)}
+.planSummary button{min-height:44px}
+.planMoves>div{background:#102a3a}
+.planMoves b{display:block;color:#ffdc95;margin-bottom:4px}
+.planMoves small+small{margin-top:5px}
+.planMoves small:last-child:not(:only-of-type){color:var(--sea)}
+.planAuto .row{gap:4px;flex-wrap:wrap}
+.planAuto .row button{padding:7px;min-height:44px}
+.planAuto .micaTip{margin-top:10px}
+.planAuto [role=status]{color:var(--gold)}
+dialog:has(.planGrid){width:min(1080px,96vw);padding:18px;max-height:94svh}
+@media(min-width:861px){
+ .planGrid{display:grid;grid-template-columns:minmax(0,1fr) 316px;gap:16px}
+ .planGrid .planAuto{margin:0;padding:0 0 0 16px;border:0;border-left:1px solid #536a74}
+ .planMoves{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .planSummary button{display:none}
+}
+@media(max-width:860px){
+ .planMoves{grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr))}
+}
+@media(max-width:600px){
+ dialog:has(.turnPlan){width:96vw;padding:12px;max-height:94svh}
+ dialog:has(.turnPlan) .modalhead{margin-bottom:9px;padding-bottom:8px}
+ .turnPlan p{font-size:14px;line-height:1.35;margin-bottom:9px}
+ .planTargets{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+ .planTargets button{font-size:14px}
+ .planMoves small{font-size:14px}
+ .turnTools small{font-size:12px}
+}
+@media(max-width:365px) and (max-height:590px){
+ .modern .theatre:has(.turnTools) .field{width:258px}
+}

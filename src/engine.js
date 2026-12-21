@@ -169,6 +169,11 @@ function transferGear(s,n,len){
 function action(s,a){
  expect(Array.isArray(a)&&a.length<=2&&a.length&&s.phase!=='end'&&s.actions.length<maxSteps)
  const [op,n]=a,k=s.phase
+ if(op==='turnWeights'){
+  expect(a.length===2)
+  setTurnWeights(s,n)
+  return record(s,a)
+ }
  if(op==='transfer'){transferGear(s,n,a.length);return record(s,a)}
  if(roomAction(s,op,n,a.length))return record(s,a)
  if(s.deckAt!=null&&deckAction(s,op,n,a.length))return record(s,a)
@@ -272,7 +277,10 @@ function pack(s){
  if(s.deckAt!=null){
   const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
   const first=firstWideStep(s.actions)
-  if(s.voyageRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules,s.voyageRules],11)
+  if(s.voyageRules){
+   const voyage=[...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules,s.voyageRules]
+   return s.turnPlanRules?encode([...voyage,s.turnPlanRules],12):encode(voyage,11)
+  }
   if(s.encounterRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules],10)
   if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0],9)
   if(s.classRules)return encode([...data,first,s.classRules],7)
@@ -284,7 +292,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11,12].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -318,10 +326,11 @@ function unpack(text){
   expect([1,encounterRevision].includes(o.data[10])&&Boolean(s.roomRules)===fair(s))
   s.encounterRules=o.data[10]
  }
- if(o.version===11){
+ if(o.version>=11){
   expect(s.encounterRules===encounterRevision&&[firstVoyageRevision,voyageRevision].includes(o.data[11]))
   enableVoyage(s,o.data[11])
  }
+ if(o.version===12)expect(o.data[12]===turnPlanRevision)
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)
   if(i===focusAt)focusRules(s,focusAt)
@@ -331,5 +340,6 @@ function unpack(text){
   if(o.version===1)expect(Array.isArray(a)&&a[0]!=='pace')
   action(s,a)
  }
+ expect(o.version===12?s.turnPlanRules===o.data[12]:!s.turnPlanRules)
  return s
 }

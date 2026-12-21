@@ -9,7 +9,7 @@ const output = path.join(root, 'Skywake-7.html')
 const read = file => fs.readFileSync(path.join(root, file), 'utf8')
 const readScripts = names => names.map(name => read(`src/${name}.js`)).join('\n')
 // The classic scripts share one scope. Keep their evaluation order stable.
-const rules = () => readScripts(['sky', 'cast', 'engine', 'tactics', 'initiative', 'classes', 'fair-combat', 'fair-rooms', 'voyage-six', 'enemy-sequences', 'voyage-seven'])
+const rules = () => readScripts(['sky', 'cast', 'engine', 'tactics', 'initiative', 'classes', 'fair-combat', 'fair-rooms', 'voyage-six', 'enemy-sequences', 'voyage-seven', 'turn-plan'])
 
 function build() {
   let css = ''
@@ -23,9 +23,9 @@ function build() {
     }
     licenses += read(`${dir}/LICENSE`) + '\n'
   }
-  for (const name of ['style', 'three', 'bridge', 'revision', 'tide', 'lookout']) css += read(`src/${name}.css`) + '\n'
+  for (const name of ['style', 'three', 'bridge', 'revision', 'tide', 'lookout', 'turn-plan']) css += read(`src/${name}.css`) + '\n'
   const buildVersion = JSON.stringify(JSON.parse(read('package.json')).version)
-  const views = readScripts(['board', 'actors', 'duel', 'company', 'formation', 'menagerie', 'signals', 'stage', 'tide-art', 'tide-story', 'panels', 'bridge', 'lookout', 'ui'])
+  const views = readScripts(['board', 'actors', 'duel', 'company', 'formation', 'menagerie', 'signals', 'stage', 'tide-art', 'tide-story', 'panels', 'bridge', 'lookout', 'turn-plan-view', 'ui'])
   const { outputFiles } = require('esbuild').buildSync({
     absWorkingDir: root, entryPoints: ['src/deck/index.ts'], bundle: true,
     write: false, format: 'iife', globalName: 'Fleet', target: 'es2022',

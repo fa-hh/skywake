@@ -44,7 +44,7 @@ async function controls(browser) {
     const printed = [...guide.matchAll(/^\| (.) \| ([^|]+) \|$/gm)].map(([,key,name]) => [key,name]);
     assert.deepEqual(printed,await p.evaluate(() => shortcuts.map(([key,name]) => [key,name])));
     await tap('[data-do=release]');
-    assert.match(await title(),/Skywake · 7\.1/);
+    assert.match(await title(),/Skywake · 7\.2/);
     assert.match(await p.locator('.versions').innerText(),/Format 11 · voyage rules 2/);
     await p.keyboard.press('Escape');
     await p.keyboard.press('?');
@@ -64,7 +64,7 @@ async function controls(browser) {
     await press('sail');
     assert.ok(await p.evaluate(() => g.pass));
     const handoff = await state();
-    for (const key of ['1','2','3','4','a','s','e','i']) await p.keyboard.press(key);
+    for (const key of ['1','2','3','4','a','s','e','i','p']) await p.keyboard.press(key);
     assert.equal(await state(), handoff);
     await p.keyboard.press('r');
     assert.equal(await p.evaluate(() => g.pass), false);
@@ -193,10 +193,10 @@ async function held(browser, pace) {
     await down('1');
     assert.ok(await p.evaluate(()=>busy));
     const once=await state();
-    for(const key of ['r','e','m','g','v','a','?','2'])await down(key);
+    for(const key of ['r','e','m','g','v','a','p','?','2'])await down(key);
     for(let i=0;i<3;i++)await down('1');
     await p.waitForFunction(()=>!busy);
-    for(const key of ['1','e','r','m','g','v','a','?','2'])await down(key);
+    for(const key of ['1','e','r','m','g','v','a','p','?','2'])await down(key);
     assert.equal(await state(),once);
     assert.ok(!await p.evaluate(()=>modal.open));
     if(pace) {
@@ -210,7 +210,7 @@ async function held(browser, pace) {
     await up('r');await down('r');
     assert.ok(!await p.evaluate(()=>g.pass));
     const next=await state();
-    for(const key of ['1','e','r','m','g','v','a','?','2']){
+    for(const key of ['1','e','r','m','g','v','a','p','?','2']){
       await down(key);await up(key);
     }
     assert.equal(await state(),next);

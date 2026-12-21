@@ -187,12 +187,14 @@ function crewSecondary(s,op){
   if(s.combatRules&&h.id===4)f.kitSnipped=true
   if(trained(h,4,0)){cancelFoe(s);forewarned(s,h,'Snip reinforced.')}
  }
- if(op==='aim'){
-  e.link=f.round+1
-  if(s.encounterRules)revealDecoy(s,f.target,'Aim')
-  tell(s,`Aim · ${letters[f.target]} linked through round ${f.round+2}.`)
-  if(trained(h,6,1)){e.quarry=2;forewarned(s,h,'Quarry ×2')}
- }
+ if(op==='aim')applyAim(s,e)
+}
+function applyAim(s,e){
+ const f=s.battle,h=hero(s)
+ e.link=f.round+1
+ if(s.encounterRules)revealDecoy(s,f.target,'Aim')
+ tell(s,`Aim · ${letters[f.target]} linked through round ${f.round+2}.`)
+ if(trained(h,6,1)){e.quarry=2;forewarned(s,h,'Quarry ×2')}
 }
 function deckPreview(s,op){
  const h=hero(s),f=s.battle,e=current(s),pos=station(f.seats[s.turn])
