@@ -100,7 +100,10 @@ function soles(parts,knee,step,road,travel=0,scale=1,id=0,shift=0,walking=false)
    roll=foot.roll*36
   }else dx+=i*step*.25
   const angle=-Math.atan2(dx,dy)*180/Math.PI
-  const stretch=Math.max(.4,Math.hypot(dx,dy)/26)
+  // Nix's low lunge can bring a boot almost level with the hip. Keep
+  // the sole at its solved point instead of swinging a minimum-length leg.
+  const minimum=road&&id===2&&!walking ? .001 : .4
+  const stretch=Math.max(minimum,Math.hypot(dx,dy)/26)
   parts['leg'+i].setAttribute('transform',tr(hipX,hipY,angle)+' scale(1 '+stretch+')')
   parts['boot'+i].setAttribute('transform','translate(0 26) scale(1 '+1/stretch+') rotate('+(roll-angle)+')')
  }

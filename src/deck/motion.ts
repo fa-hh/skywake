@@ -328,12 +328,12 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   handle(a,p,dest,t,accent.grip)
 }
 
-// The authored and IK rotations of two grips pass through a half turn.
+// Authored and IK rotations can pass through a half turn.
 // Choosing the shortest arc per frame flips the bend at that crossing.
 // Bisect the authored arc so both halves interpolate in the same direction,
 // independent of which frames ran before this one.
-function blendGrip(q:Quaternion,target:Quaternion,mix:number,authoredArc:boolean){
-  if(authoredArc && q.dot(target)<0 && mix<1){
+function blendGrip(q:Quaternion,target:Quaternion,mix:number){
+  if(q.dot(target)<0 && mix<1){
     const mid=new Quaternion(q.x+target.x,q.y+target.y,q.z+target.z,q.w+target.w)
     if(mid.lengthSq()>1e-8){
       mid.normalize()
@@ -343,6 +343,9 @@ function blendGrip(q:Quaternion,target:Quaternion,mix:number,authoredArc:boolean
   }
   return q.slerp(target,mix)
 }
+
+const bowArmGuide=V(-.4,-.25,1).normalize()
+const bowArmGuideRotation=new Quaternion().setFromUnitVectors(V(-1,0,0),bowArmGuide)
 
 // Bend toward a hand target in chest space. The upper and lower arms keep
 // their lengths, even when the off hand cannot reach a distant tool.
@@ -354,13 +357,26 @@ function grip(a:Hero,i:number,goal:Vector3,mix:number,axis?:Vector3){
   pole.addScaledVector(to,-pole.dot(to)/to.lengthSq()).normalize()
   const elbow=to.clone().multiplyScalar(.5).addScaledVector(pole,Math.sqrt(576-to.lengthSq()*.25))
   const along=V(side,0,0)
-  const upper=new Quaternion().setFromUnitVectors(along,elbow.normalize())
-  const lower=new Quaternion().setFromUnitVectors(along,to.sub(elbow.multiplyScalar(24)).normalize())
-  blendGrip(arm.shoulder.quaternion,upper,mix,a.id===3&&i===0)
-  arm.elbow.quaternion.slerp(upper.invert().multiply(lower),mix)
+  const drawArm=a.id===6&&i===0
+  const upperDirection=elbow.normalize()
+  // The drawing hand can pass directly across the shoulder. Use a
+  // forward swing as the reference so this path has no antipodal axis.
+  const upper=drawArm?new Quaternion().setFromUnitVectors(bowArmGuide,upperDirection).multiply(bowArmGuideRotation):
+    new Quaternion().setFromUnitVectors(along,upperDirection)
+  const lowerDirection=to.sub(elbow.multiplyScalar(24)).normalize()
+  const upperInverse=upper.clone().invert()
+  // The drawing arm folds enough that a chest-space forearm rotation
+  // can swing around its antipodal direction. Solve that bend in the
+  // upper arm's frame, where the hinge determines the orientation.
+  const lower=drawArm?null:new Quaternion().setFromUnitVectors(along,lowerDirection)
+  const bend=lower?upperInverse.multiply(lower):
+    new Quaternion().setFromUnitVectors(along,lowerDirection.applyQuaternion(upperInverse))
+  blendGrip(arm.shoulder.quaternion,upper,mix)
+  blendGrip(arm.elbow.quaternion,bend,mix)
   if(axis){
     const held=new Quaternion().setFromUnitVectors(V(1,0,0),axis.normalize())
-    blendGrip(arm.tool.quaternion,lower.invert().multiply(held),mix,a.id===7&&i===1)
+    const forearm=lower??upper.clone().multiply(bend)
+    blendGrip(arm.tool.quaternion,forearm.invert().multiply(held),mix)
   }
 }
 
@@ -377,7 +393,7 @@ function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number,shift:number){
  const local=(point:Vector3)=>chest.worldToLocal(socket.localToWorld(point.clone()))
  if(bow){
    // The string, nock and drawing hand share a point until loose.
-   const pull=attack?ease(t,.015,.19)-ease(t,.194,.23):.83*sight
+   const pull=attack?ease(t,.015,.19)*(1-ease(t,.169,.255)):.83*sight
    const x=-20-39*pull+6*springBack
    const nock=V(x,0,0)
    if(cast){

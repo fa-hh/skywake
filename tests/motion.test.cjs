@@ -363,30 +363,65 @@ test('Step, Strike, class moves and Block meet the live guard at both boundaries
   }
 })
 
-// A change of quaternion hemisphere can send the hand around the other
-// side of its target in a single frame, even when the root is stationary.
-for(const [id,name] of [[3,'Pip'],[7,'Una']]){
-  test(name+' holds a continuous grip through wind-up and recovery',()=>{
+test('Class, Strike and Aim keep both grips and tools continuous through every swing form',()=>{
+  const names=['Brin','Orris','Nix','Pip','Kit','Yva','Tao','Una']
+  const cases=[
+    // Include Iron wake's recovery, Tao's folded bow arm, and Nix's alternate Class.
+    [0,wide,6,0,0],[1,wide,0,0,0],[2,wide,2,0,1903],[3,tall,6,0,1903],
+    [4,tall,6,0,0],[5,wide,0,0,0],[6,wide,5,0,1903],[7,tall,5,0,0]
+  ]
+  for(const [id,plan,seat,target,clock] of cases){
+    const layout={...plan,enemies:plan.spots.map(()=>({alive:true}))}
     const unit=recruit(new Workshop(new Scene()),id)
-    const hand=unit.arms[id===3?0:1].tool
-    for(const form of [1,2,0])for(const op of ['skill','strike']){
-      const p={op,n:0,i:0,ok:true,form}
-      const start=V(),end=V(300,69,100)
-      let prev
-      for(let k=0;k<=2000;k++){
-        const u=k/2000
-        if(u>.19&&u<.42){prev=undefined;continue}
-        stance(unit,start,end,p,u,900+1200*u,0,false,tall.w)
-        const point=hand.localToWorld(V(id===3?0:40,0,0))
-        if(prev){
-          const gap=point.distanceTo(prev)
-          assert.ok(gap<3,`${op} form ${form} at ${u} moved ${gap} units in 0.0005 of the pose`)
-        }
-        prev=point
+    if(plan===wide)unit.chest.scale.setScalar(1.06)
+    const positions=[seat,...[0,2,4,5].filter(n=>n!==seat).slice(0,3)].map(q=>plan.seats[q])
+    const home=deckPoint(positions[0],layout)
+    const dest=deckPoint(plan.spots[target],layout).add(V(0,69,69/Math.tan(tilt)))
+    const axes=[V(),V(40,0,0),V(0,40,0),V(0,0,40)]
+    const points=Array.from({length:8},()=>V()),before=points.map(point=>point.clone())
+    for(const form of [0,1,2])for(const op of ['skill','strike','aim']){
+      const p={op,n:0,i:target,title:op,ok:true,form,
+        line:Math.max(-1,Math.min(1,(positions[0][1]-78-plan.spots[target][1])/295))}
+      if(op!=='aim'&&[0,2,4].includes(id))p.road=course(layout,positions,p,id)
+      const ms=duration(p,id,Math.max(p.road?.ms||0,op==='skill'?1040:op==='aim'?510:720))
+      for(let elapsed=0;elapsed<=ms+.25;elapsed+=.25){
+        const u=poseTime(Math.min(1,elapsed/ms),form)
+        stance(unit,home,dest,p,u,clock+elapsed,0,false,plan.w)
+        unit.arms.forEach(({tool},side)=>{
+          tool.updateWorldMatrix(true,false)
+          axes.forEach((axis,j)=>{
+            const i=side*4+j
+            points[i].copy(axis).applyMatrix4(tool.matrixWorld)
+            if(elapsed){
+              const distance=points[i].distanceTo(before[i])
+              assert.ok(distance<3,`${names[id]} ${op} form ${form} moved ${distance} at ${elapsed} ms`)
+            }
+            before[i].copy(points[i])
+          })
+        })
       }
     }
-  })
-}
+  }
+})
+
+test('Illustrated Nix keeps the ankle at the solved point through a compressed plant',()=>{
+  const bridge=require('node:fs').readFileSync(path.join(__dirname,'../src/bridge.js'),'utf8')
+  const soles=new Function('Fleet','tr',
+    bridge.slice(bridge.indexOf('function smoothStep('),bridge.indexOf('function walkFrame('))
+    +'\nfunction between(t,a,b){return Math.max(0,Math.min(1,(t-a)/(b-a)))}\nreturn soles'
+  )({footfall:()=>({from:0,to:0,swing:0,up:0,roll:0})},(x,y,a)=>`translate(${x} ${y}) rotate(${a})`)
+  for(const horizontal of [-.25,0,.25]){
+    const values={}
+    const parts=new Proxy({},{get:(_,key)=>({setAttribute:(name,value)=>values[key]=value})})
+    // The path puts the left boot 0.1 units below the hip at its closest point.
+    const road={beats:2,length:100,delta:t=>t===0?[0,0]:[-7-horizontal,28.9]}
+    soles(parts,9,0,road,.5,1,2,0,false)
+    const [x,y,a,,stretch]=values['leg-1'].match(/[-+\d.e]+/g).filter(x=>/\d/.test(x)).map(Number)
+    const radians=a*Math.PI/180
+    assert.ok(Math.abs(x-Math.sin(radians)*26*stretch-(-12+horizontal))<1e-6)
+    assert.ok(Math.abs(y+Math.cos(radians)*26*stretch-(-58.9))<1e-6)
+  }
+})
 
 test('eight independent idle and stride cycles ease into and out of travel',()=>{
   const idle=new Set(),stride=new Set()
