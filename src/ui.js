@@ -228,7 +228,10 @@ function fitDock(){
  const field=play.querySelector('.field').getBoundingClientRect()
  const bounds=play.getBoundingClientRect(),side=bounds.right-board.right>300
  const left=side?board.right+10:bounds.left
- const top=side?Math.max(4,board.top):Math.min(field.bottom+3,innerHeight-195)
+ // Keep the full-size deck clear of the planner. On very short screens
+ // reserve at least the sticky header and one row of controls.
+ const minRoom=modal.classList.contains('phonePlan')?150:195
+ const top=side?Math.max(4,board.top):Math.min(field.bottom+3,innerHeight-minRoom)
  modal.style.setProperty('--dock-left',left+'px')
  modal.style.setProperty('--dock-top',top+'px')
  modal.style.setProperty('--dock-width',bounds.right-left+'px')
@@ -259,6 +262,7 @@ function pop(title,body,docked=false){
   button.removeAttribute('aria-keyshortcuts')
   button.querySelector('.shortcutKey')?.remove()
  }
+ modal.classList.toggle('phonePlan',docked&&pocket.matches&&!!modal.querySelector('.turnPlan'))
  if(docked){
   window.scrollTo(0,0)
   // Mobile WebKit may not focus a tapped button by default.
@@ -285,7 +289,7 @@ function releaseNotes(){
    <li>Check damage and effect resistance in Plan turn and Intel. Format 13 includes optional weights. Saving them on a format 11 voyage upgrades it to 12.</li>
    <li>Press D for all actions. Intel, Plan turn and movement choices leave the deck visible. Pass the device at the Ready bar.</li>
    <li>Use the key labels or tap the toolbar to open crew gear, the log, saves and the game menu.</li>
-   <li>Mica introduces each menu. Choose Got it to dismiss a tip.</li>
+   <li>Plan turn opens with Mica’s tip. In co-op, Auto stops at handoff and keeps your weights.</li>
   </ul><p>Older crews keep their original rules. Export your voyage before moving the game file.</p>
   ${btn('guide','Field guide · Shortcuts','wide')}`)
 }
@@ -305,7 +309,7 @@ function help(){
  <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. Cinder Coil can Scorch through round end. On hit, Rimeglass anchors one hero against pushes and reduces hits by 3 this round. Stormwire arcs to a second linked enemy if both are linked. Check Plan turn for damage and effect chances. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>The Tidekeeper</h3><p>In a new Night fair voyage, follow the Lookout or Wreck lane twice before the final choice. Each chart cuts 4 boss HP and adds 2 ward if you quiet the wheel. Both salvages double the starting Focus gift if you light the beacon. Either ending stays open. Find your route in the Voyage log.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
  <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
- <h3>Plan a turn</h3><p>Compare a primary now and after Aim succeeds or misses. Suggest and Auto use your active hero's selection weights. The forecast shows hit chances. Suggest waits for your confirmation. Use Take control or choose a manual action to stop Auto.</p>
+ <h3>Plan a turn</h3><p>Compare a primary now and after Aim succeeds or misses. Suggest and Auto use your active hero's selection weights. The forecast shows hit chances. Suggest waits for your confirmation. In solo play, Auto repeats on this hero’s turns. In co-op, Auto stops at the next handoff. Your weights stay saved. Use Take control or choose a manual action to stop Auto.</p>
  <h3>Initiative &amp; resistance</h3><p>New crews and foes can compete for one extra turn each round. Speed is the percentage chance at the round start. A + in the queue marks the winner. A gold letter with + marks the locked Rush berth. Step away or defeat its attacker before the extra turn. Plan turn shows outgoing damage and effect odds. Intel shows incoming damage and the chance to Bind or Shove on damage after resistance.</p>
  <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 13. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
 }
@@ -459,7 +463,7 @@ function handle(el,key){
   case 'plates':return fieldPlates()
   case 'intent':el.focus({preventScroll:true});return showIntel()
   case 'chooseStep':return planStep(-1)
-  case 'turnPlan':return showTurnPlan()
+  case 'turnPlan':el.focus({preventScroll:true});return showTurnPlan()
   case 'useTurnSuggestion':case 'autoTurn':return turnPilot.begin(n,op==='autoTurn')
   case 'takeTurnControl':turnPilot.stop();return draw('[data-do=turnPlan]')
   case 'artifactPicker':return artifactPicker()

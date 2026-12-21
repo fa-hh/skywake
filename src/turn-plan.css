@@ -31,7 +31,9 @@
 .planMoves small:last-child:not(:only-of-type){color:var(--sea)}
 .planAuto .row{gap:4px;flex-wrap:wrap}
 .planAuto .row button{padding:7px;min-height:44px}
-.planAuto .micaTip{margin-top:10px}
+.planDetail .micaTip{margin-bottom:8px}
+.planAuto #autoScope{color:var(--sea);font-weight:700;margin-block:8px}
+.planAuto .planTargets button{scroll-margin-top:44px}
 .planAuto [role=status]{color:var(--gold)}
 dialog:has(.planGrid){width:min(1080px,96vw);padding:18px;max-height:94svh}
 @media(min-width:861px){

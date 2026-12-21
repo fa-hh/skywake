@@ -1,6 +1,6 @@
 # Skywake 7.3 · Controls
 
-Press **?** or choose **Field guide** to see the key list. Choose **v7.3.1** on the title screen or **What’s new** in the game menu for the build and save rules.
+Press **?** or choose **Field guide** to see the key list. Choose **v7.3.2** on the title screen or **What’s new** in the game menu for the build and save rules.
 
 | Key | Menu or action |
 | --- | --- |
@@ -31,6 +31,6 @@ Press **P** or tap **Plan turn** during a Tidekeeper battle. Select a foe to com
 
 New voyages use format 13. **Saving weights on format 11 upgrades it to 12.** Older versions cannot open the new file. Export first with **V** if you need a format 11 copy. You can stay on manual play and use the previews without saving weights.
 
-**Suggest** waits for **Use suggestion**. **Auto for this hero** plays that hero’s eligible orders until you choose **Take control**, make a manual move, reach a co-op handoff or reload. A reload retains the weights. You still press **E** in Turn-based play and **R** at a handoff.
+**Suggest** waits for **Use suggestion**. **Auto for this hero** starts on the previewed foe. In solo play it repeats on that hero’s turns using the highlighted foe. In co-op, Auto stops at the next handoff. Choose **Take control** or make a manual move to stop it sooner. Reloading stops Auto. Your weights stay saved in each case. You still press **E** in Turn-based play and **R** at a handoff.
 
 Mica explains menus on first use. Choose **Got it** to save the dismissal or **Field guide → Show all hints again** to reset it.

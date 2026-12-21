@@ -98,7 +98,7 @@ dialog.docked .modalhead button{flex:none;color:#b4fff3;border:1px solid #6ea69f
  body:has(.docked[open]) .modern .timeline,
  body:has(.docked[open]) .modern .micaNote,
  body:has(.docked[open]) .practiceNotice{display:none}
- body:has(.docked[open]) .modern .skirmish .theatre.panel .field{width:clamp(148px,100svh - 402px,100%);align-self:center}
+ body:has(.docked[open]:not(:where(.phonePlan))) .modern .skirmish .theatre.panel .field{width:clamp(148px,100svh - 402px,100%);align-self:center}
  body:has(.docked[open]) .modern .skirmish .theatre{justify-items:center}
  dialog.docked[open]{padding:0 9px 10px}
  dialog.docked .modalhead h2{font-size:16px}
@@ -106,6 +106,17 @@ dialog.docked .modalhead button{flex:none;color:#b4fff3;border:1px solid #6ea69f
  .docked #weightFormat{font-size:13px;line-height:1.22;margin:5px 0}
  .docked .places small{font-size:13px}
  .docked .places button{padding:7px}
+}
+
+/* Free the inert toolbar's space on short phones, keeping the active
+   hero, Focus and full-size board above the planner. */
+@media(max-width:600px) and (max-height:740px){
+ .docked .planGrid .planAuto{padding-top:0}
+ .docked .planGrid #autoScope{margin-block:4px}
+ body:has(.phonePlan[open]) .game header{height:22px;padding-inline:6px}
+ body:has(.phonePlan[open]) header .actions{display:none}
+ body:has(.phonePlan[open]) .phoneTurn span{display:inline}
+ body:has(.phonePlan[open]) .phoneTurn span::before{content:' · '}
 }
 
 .skirmish .settled{color:var(--sea);font-size:14px;flex:1;align-self:center;text-align:center}

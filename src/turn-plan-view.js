@@ -102,11 +102,13 @@ function showTurnPlan(target=g.battle.target,focusTarget=false,suggest=false){
  const auto=total?`<p>Primary selection · ${shares}<br>Aim selection before an attack · ${aimShare}%</p>
    ${orders?`<p role="status">Suggested for ${letters[target]} · ${orders.aim?'Aim then ':''}${planNames[orders.op]}</p>
     ${pick('useTurnSuggestion',target,'Use suggestion','gold wide')}`:''}
-   <div class="planTargets">${pick('suggestTurn',target,'Suggest')}${pick('autoTurn',target,'Auto for this hero')}</div>
-   <p>Auto starts with this target and uses the highlighted foe on later turns. It waits during menus and for End turn. Take control or use a manual action to stop it.</p>`:
+   <p id="autoScope">${g.local?'Auto stops at handoff. Weights persist.':'Auto repeats on this hero’s turns.'}</p>
+   <div class="planTargets">${pick('suggestTurn',target,'Suggest')}${pick('autoTurn',target,'Auto for this hero','','aria-describedby="autoScope"')}</div>
+   <p>Auto starts with this target.${g.local?'':' On later turns it uses the highlighted foe.'} It pauses for menus and End turn. Choose Take control or make a manual move to stop it.</p>`:
    `<p>${planWeights(g)?.slice(1).some(Boolean)?'No weighted primary is currently available. Choose a manual move or edit weights.':'Manual play · Weighted turns are off.'}</p>`
  dock('Plan turn · '+player(g,g.turn),`<section class="turnPlan planGrid">
   <div class="planDetail">
+  ${lookout.tip('turn-plan','Selection odds pick a move. Hit odds show its chance to land.')}
   <div class="planTargets" role="group" aria-label="Preview target">${targets}</div>
   <div class="planSummary"><b>Damage on hit</b>${btn('jumpWeights','Weights ↓','subtle')}</div>
   <p>${plan.aim===null?'Secondary already spent.':'Aim · '+plan.aim+'% success · Uses your secondary. '+plan.aimEffects.join(' · ')+' on success.'}${plan.steady?' A Strike without a secondary can earn 1 Focus.':''}</p>
@@ -114,7 +116,6 @@ function showTurnPlan(target=g.battle.target,focusTarget=false,suggest=false){
   ${target===f.target?'':pick('target',target,'Select '+letters[target]+' as battle target','wide')}
   </div><div class="planAuto"><div class="row"><b>Weighted turns</b>${pick('editTurnWeights',target,'Edit weights','subtle')}</div>
   ${turnPilot.active(g)?btn('takeTurnControl','Take control','gold wide'):''}
-  ${lookout.tip('turn-plan','Selection odds tell you which order the crew may choose. Hit odds tell you whether the chosen attack lands.')}
   ${auto}</div></section>`)
  if(focusTarget)modal.querySelector('[data-do=planTarget][aria-pressed=true]').focus()
  else if(suggest)modal.querySelector('[data-do=useTurnSuggestion]')?.focus()
@@ -144,6 +145,8 @@ function saveTurnWeights(target){
  action(g,['turnWeights',settings])
  auto=storeRun()
  draw()
+ // Saving replaces the underlying buttons while the dialog stays open.
+ modal.launcher=app.querySelector('[data-do=turnPlan]')
  showTurnPlan(target)
  modal.querySelector('[data-do=editTurnWeights]').focus()
 }
