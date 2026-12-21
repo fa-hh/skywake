@@ -1,10 +1,6 @@
 let recipient=0,inspectIndex=0
-function fairSetup(){
- return `<div class="setup">${setupHeader('home','The Moonbell Fair')}<section class="poster panel">
- ${svg('0 0 920 248',midway(0))}<div><h2>Night fair · Four floors</h2><p>${floors[0].copy} Fight your way up the midway, recover gear from each foe and disarm the traps before they spring.</p></div></section>
- <div class="timing"><div><h2>Turn style</h2>${options('pace',['Quick play','Turn-based'],setup.pace)}</div><p>${setup.pace?'Review the roll, then End turn to advance the queue.':'The same queue advances automatically after each primary.'}</p><div class="advance">${btn('recruit','Choose crew'+ico('arrow'),'gold')}</div></div></div>`
-}
 function landing(){
+ if(onWhale(g))return tideLanding(g)
  const t=floorOf(g)
  const grant=modernVoyage(g)&&g.floor>0&&g.floor<3?departureGift(g,g.route):null
  return `<section class="panel event arrival"><div class="banner">${svg('0 0 920 225',midway(g.floor))}</div>${label('spark',`Moonbell Fair · Floor ${g.floor+1} of 4`)}<h1>${t.title}</h1><p>${t.copy}</p>
@@ -41,7 +37,7 @@ function roomPanel(s){
     `<div class="items">${stock.map((x,i)=>show('roomBuy',i,x.name+' · '+x.cost+' gold',
       x.copy+(x.gear!=null&&slot(x.gear)===0?' · '+elements[elementOf(x.gear)].name:'')+(x.artifact!==undefined&&s.artifact!=null?' · Artifact slot occupied':x.gear!==undefined?' · Goes to the stash':''),
       s.coins>=x.cost&&(x.artifact===undefined||s.artifact==null))).join('')}</div>`}
-   </div>${s.encounterRules?`<h2>Route to ${floorOf(s).title}</h2><div class="items">${routeNames.map((_,i)=>pick('roomLeave',i,`<span><b>${voyageRouteName(s,i)}</b><small>${routeOffer(s,i)}</small></span>`)).join('')}</div>`:btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
+   ${onWhale(s)?`<div class="mooring">${portPainting(s.floor,s.floor>1?s.routeLedger.at(-1):0)}<small>One purchase per stop. Choose a route to leave the stall.</small></div>`:''}</div>${onWhale(s)?routesPanel(s):s.encounterRules?`<h2>Route to ${floorOf(s).title}</h2><div class="items">${routeNames.map((_,i)=>pick('roomLeave',i,`<span><b>${voyageRouteName(s,i)}</b><small>${routeOffer(s,i)}</small></span>`)).join('')}</div>`:btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
  }else if(choice===null){
   options=`<div class="items">
    ${show('roomPick',0,roomNames[0],'Take 3 gold')}
@@ -59,7 +55,7 @@ function roomPanel(s){
    })
   options=`<h2>${roomNames[choice]}</h2><div class="items">${choices.join('')}</div>${btn('roomBack','Choose another room','subtle')}`
  }
- return `<section class="panel event arrival intermission"><h1>Between floors</h1>
+ return `<section class="panel event arrival intermission${onWhale(s)&&result!=null?' preparing':''}"><h1>${onWhale(s)?'Harbor stop':'Between floors'}</h1>
   <p>${s.coins} gold${s.artifact==null?'':' · '+artifacts[s.artifact].name+' ×1'}${s.local?' · '+player(s,s.turn)+' chooses':''}</p>
   ${options}</section>`
 }

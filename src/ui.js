@@ -1,6 +1,6 @@
 const app=$('#app'),modal=$('#dialog'),fileInput=$('#import')
 let g=null,page='home',setup={pace:1,mode:0,story:0,local:0,crew:[0,1,2]},sel=port,sound=false,audio,notice,auto=true,pending=null,bookmark=null,saved=null,storageWarning=false
-$('#world').innerHTML=landscape()
+$('#world').innerHTML=landscape()+tideSky()
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 function read(name){try{let v=localStorage.getItem(keys+name);return v?unpack(v):null}catch{storageWarning=true;return null}}
 saved=read('auto');bookmark=read('slot')
@@ -38,13 +38,13 @@ desc=s=>`${paceName(s)} · ${fair(s)?'Floor '+(s.floor+1):tales[s.story].name} �
 choice=(op,i,t,b,icon,on,art='')=>pick(op,i,`${art}<span class="row">${ico(icon)}<strong>${t}</strong>${on?ico('check'):''}</span><small>${b}</small>`,'choice'+(on?' active':''),`aria-pressed="${on}"`),
 options=(op,arr,val)=>`<div class="switch">${arr.map((t,i)=>pick(op,i,t,i===val?'active':'',`aria-pressed="${i===val}"`)).join('')}</div>`
 function home(){
- return `<div class="home"><div class="corner">${audioBtn()}</div><div class="intro">
+ return `<div class="home">${arrivalArt()}<div class="corner">${audioBtn()}</div><div class="intro">
  <div class="crest">${svg('0 0 300 102',group(150,51,1,compass(50)+mirror(P('M-42 -9L-148 -24L-129 -11L-44 -4ZM-43 0L-121 -4L-105 5L-43 6ZM-42 10L-96 12L-82 18L-40 15Z','#f6c972'))))}</div>
- <h1>Skywake</h1><div class="subtitle">The Tidekeeper · 7</div>
+ <h1>Skywake</h1><div class="subtitle">The seventh voyage</div>
  <div class="mainmenu">${saved?btn('resume',`${ico(saved.result?'help':'compass',24)}<span>${saved.result?'View ending':'Continue'}<small>${desc(saved)}</small></span>${ico('arrow')}`,'gold'):''}
- ${btn('new',ico('compass',23)+'New voyage'+ico('arrow'),saved?'':'gold')}
- ${btn('fair',ico('spark',23)+'Night fair'+ico('arrow'),'night')}
- ${btn('saves',ico('save',21)+'Saved voyages')}${btn('guide',ico('help',21)+'Field guide')}
+ ${btn('fair',ico('spark',25)+'<span>The Tidekeeper<small>Night fair · Branching story</small></span>'+ico('arrow'),saved?'night':'gold')}
+ ${btn('new',ico('compass',23)+'Island voyages'+ico('arrow'))}
+ <div class="homeTools">${btn('saves',ico('save',20)+'Saves')}${btn('guide',ico('help',20)+'Field guide')}</div>
  </div>${storageWarning?'<p role="alert">Browser saves unavailable or unreadable. Use file import and export.</p>':''}
  </div><div class="foot">${ico('people',18)} Solo &amp; local co-op <i></i> 1–4 players</div></div>`
 }
@@ -52,7 +52,7 @@ function setupHeader(back,name){
  return `<header>${btn(back,ico('back')+'Back','subtle')}${wordmark}<div class="actions">${iconButton('guide','help','Field guide')}${audioBtn()}</div></header><div class="title"><h1>${name}</h1></div>`
 }
 function newVoyage(){
- if(fair(setup))return fairSetup()
+ if(fair(setup))return tidePoster()
  const s=setup,t=tales[s.story],m=modes[s.mode]
  return `<div class="setup">${setupHeader('home','Chart a voyage')}
  <section><h2>Choose a story</h2><div class="grid3 books">${tales.map((a,i)=>choice('story',i,a.name,a.place,a.icon,s.story===i,`<div class="art a${i}">${beast(i)}</div>`)).join('')}</div>
@@ -164,6 +164,7 @@ function eventView(){
  ${k==='inn'?btn('leave','Leave camp','subtle'):''}${k==='site'?'<small>Your crew gains the upgrade. The most frequent choice shapes the ending, with ties going to the first option.</small>':''}</section>`
 }
 function endView(){
+ if(onWhale(g)&&g.result==='won')return tideEnding(g)
  if(fair(g)){
   const {title,copy}=fairEnding(g)
   return `<section class="event panel ending">${seal(75)}${label('spark','Moonbell Fair · Floor '+(g.floor+1))}<h1>${title}</h1><p>${copy}</p>${rolls(g)}${btn('home','Main menu','gold')}</section>`
@@ -209,7 +210,7 @@ function help(){
  <p>Use at most one secondary before your primary. Aim links its target through the following round. A successful Aim grants ${(!g||g.combatRules)?'10 percentage points to hit':'20 percentage points to hit and 2 damage'} on your next attack against it this turn. Riposte uses your secondary (90% to arm). After an attacking primary, survive a damaging enemy hit this round to strike back once. Snip cancels the round trap. A tonic restores up to 16 HP to one hero and uses the secondary in battle.</p>
  <h3>Step &amp; stations</h3><p>Choose Step or a vacant + berth to scout danger before spending your secondary. Each row is one station. Berth 1 is on the left and berth 2 on the right. Helm reduces damage by 2, Rigging adds 10 percentage points to hit, Prow adds 2 damage and Hold reduces trap damage by 4. A letter or ! marks an incoming attack or trap. Claw tracks a berth and station attacks hit both berths. ${(!g||g.combatRules)?'Crosswind pushes on damage. Step away or anchor the threatened hero.':'Squall can push on damage.'}</p><p>Block takes your primary, deals no damage and prevents Riposte. Block protects against the next attacking foe this round. The first Block absorbs 9 per hero, the next 4, then 0. From the third, fatigue costs 3 HP, then 6, then 9 and so on, even if the enemy misses. Only a damaging primary resets the crew’s defense. Block never protects against traps.</p>
  ${focusGuide()}
- <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
+ <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>The Tidekeeper</h3><p>In a new Night fair voyage, follow the Lookout or Wreck lane twice before the final choice. Each chart cuts 4 boss HP and adds 2 ward if you quiet the wheel. Both salvages double the starting Focus gift if you light the beacon. Either ending stays open. Find your route in the Voyage log.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
  <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
  <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 11. Imported voyages keep the rules they started with. Sound effects are optional. Motion follows your device setting.</p>`)
@@ -219,7 +220,7 @@ function mapKey(){
 }
 function log(){
  const s=g,t=tales[s.story]
-pop('Voyage log',`<h3>${fair(s)?floorOf(s).title:t.name}</h3><p>${fair(s)?floorOf(s).copy:t.intro}</p><p>${modes[s.mode].goal}</p>
+pop('Voyage log',`${ledger(s)}<h3>${fair(s)?floorOf(s).title:t.name}</h3><p>${onWhale(s)?portLine(s):fair(s)?floorOf(s).copy:t.intro}</p><p>${modes[s.mode].goal}</p>
  <p>Turn ${s.number} · ${fair(s)?'Floor '+(s.floor+1):'Beacons '+s.marks.length+' · Gold '+s.coins} · Tonics ${s.tonics} · Spark tea ${s.tea}<br>Attack +${s.force} · Max HP +${s.armor*4}</p>
  <h3>Recent events</h3><ol>${s.log.map(v=>`<li>${esc(v)}</li>`).join('')}</ol>
  <h3>Focus changes</h3>${focusHistory(s)}
@@ -264,6 +265,8 @@ function start(s){
 function move(...a){
  if(busy)return
  const op=a[0],before=g.phase,from=g.pos,walker=hero(g).id
+ // Keep the caster before Quick play hands the turn to somebody else.
+ const breath=op==='center'?{op,n:g.turn,i:g.battle.target,ok:true,focus:centerGain(g),title:'Center · +'+centerGain(g)+' Focus'}:null
  const key=document.activeElement?.matches(':focus-visible')&&document.activeElement!==document.body
  // Commit before drawing. A reload during a swing restores that action exactly once.
  const watched=g.battle?.line?.filter(v=>v.kind==='foe'&&!v.cancel)||[]
@@ -285,8 +288,9 @@ function move(...a){
   }
  }
  if(op==='move'&&!motion.matches)return animateSail(from,g.pos,walker,finishUI)
- if(before==='battle'&&!motion.matches&&(g.fx.length||op==='talent')){
-  const phases=g.fx.length?timelineEffects(g.fx,watched):[setupGesture(g,a[1])]
+ if(before==='battle'&&!motion.matches&&(g.fx.length||op==='talent'||breath)){
+  const phases=g.fx.length||breath?timelineEffects(g.fx,watched):[setupGesture(g,a[1])]
+  if(breath)phases.unshift(breath)
   const board=app.querySelector('.modern .theatre')
   if(board&&pocket.matches){
    if(app.querySelector('.timeline').getBoundingClientRect().top<0)window.scrollTo(0,0)

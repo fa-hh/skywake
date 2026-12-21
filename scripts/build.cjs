@@ -24,7 +24,7 @@ function build() {
     licenses += read(`${dir}/LICENSE`) + '\n'
   }
   for (const name of ['style', 'three', 'bridge', 'revision', 'tide']) css += read(`src/${name}.css`) + '\n'
-  const views = readScripts(['board', 'actors', 'duel', 'company', 'formation', 'menagerie', 'signals', 'stage', 'panels', 'bridge', 'ui'])
+  const views = readScripts(['board', 'actors', 'duel', 'company', 'formation', 'menagerie', 'signals', 'stage', 'tide-art', 'tide-story', 'panels', 'bridge', 'ui'])
   const { outputFiles } = require('esbuild').buildSync({
     absWorkingDir: root, entryPoints: ['src/deck/index.ts'], bundle: true,
     write: false, format: 'iife', globalName: 'Fleet', target: 'es2022',

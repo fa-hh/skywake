@@ -127,7 +127,7 @@ function paintPhase(r,o,t){
    else if(/Squall|Crosswind/.test(o.title))art+=seq(3,j=>group(u,b-45-j*29,leap,E(0,0,82-j*9,22,'none',red,4)))
    else if(!o.enemyId)art+=arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
   }
- }else if(['guard','aim','snip','riposte'].includes(o.op)){
+ }else if(['guard','aim','snip','riposte','center'].includes(o.op)){
   readyPose(r.actors[o.n],o,t)
  }else{
   const melee=id===0||id===2||id===4||o.op==='return',cut=skill&&id===2?wave(t,.47,.77):0
@@ -350,7 +350,7 @@ function animateCompany(phases,done){
    }
   }
   if(o.setup!=null)paintSetup(r,o,p)
-  else if(['guard','aim','snip','riposte'].includes(o.op)){
+  else if(['guard','aim','snip','riposte','center'].includes(o.op)){
    r.fx.insertAdjacentHTML('beforeend',signalArt(r,o,p))
   }
   if(o.struck&&o.ok&&p>=contact)r.fx.insertAdjacentHTML('beforeend',incomingArt(r,o,p))

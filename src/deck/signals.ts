@@ -4,7 +4,7 @@ import { ease, hump, type Phase } from './shop'
 // Keep weight on the deck. Legs solve against the planted ankles.
 export function signal(id:number,p:Phase|undefined,t:number){
  const op=p?.op
- if(!p||!(op==='aim'||op==='snip'||op==='riposte'||op==='guard'||op==='interrupt'))return
+ if(!p||!(op==='center'||op==='aim'||op==='snip'||op==='riposte'||op==='guard'||op==='interrupt'))return
  const side=[0,1,-1][p.form||0]
  const draw=ease(t,.015,.29)-ease(t,.56,.96)
  const release=hump(t,.30,.68),gather=hump(t,.01,.37),exit=hump(t,.59,.98)
@@ -13,7 +13,19 @@ export function signal(id:number,p:Phase|undefined,t:number){
  const swing=draw+.21*release
  let lean=0,bend=0,yaw=0,right=0,left=0,edge=0,wrist=0,fore=0,head=0
  const mark=p.setup!=null
- if(op==='guard'){
+ if(op==='center'){
+  // Lower the weapon to inhale, bring both palms to the chest, then open out.
+  const exhale=hump(t,.44,.94)
+  bend=.9*gather+.36*draw
+  lean=.44*gather-.24*release
+  head=-.3*gather+.36*release
+  right=(id===3||id===6?.58:.99)*draw+.83*exhale
+  left=1.48*draw-.31*exhale
+  edge=-.76*draw+1.84*exhale
+  wrist=-1.24*draw
+  fore=-.81*draw
+  yaw=.52*gather-.44*release
+ }else if(op==='guard'){
   // Brace high with a shield, bind paired blades or turn a long haft across the body.
   const brace=ease(t,.12,.43)-ease(t,.68,.99)
   const set=hump(t,.30,.66)

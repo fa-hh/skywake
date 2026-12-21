@@ -170,7 +170,7 @@ export class Effects {
     }
     if(p.op==='walk'){
       if(rich)for(let i=0;i<6;i++)this.spark(actor.root.position.clone().add(V(28*Math.sin(i*23),2+7*Math.abs(Math.sin(t*23+i)),17*Math.cos(i))),3*swing,i)
-    }else if(['guard','riposte','aim','snip'].includes(p.op)){
+    }else if(['guard','riposte','aim','snip','center'].includes(p.op)){
       // The HUD carries the sight, wire or ward. Light the user's weapon.
       if(t<.68)for(let i=0;i<4;i++){
         const angle=i*Math.PI/2+t*7

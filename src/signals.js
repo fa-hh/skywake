@@ -18,6 +18,18 @@ function signalArt(r,o,t){
  const line=(d,col,width)=>P(d,'none',inkD,width+4)+P(d,'none',col,width)
  const wind=[0,1,-1][o.form||0]
  const fade=1-smoothStep(t,.71,.99)
+ if(o.op==='center'){
+  const inhale=smoothStep(t,.05,.5),out=smoothStep(t,.48,.94)
+  const mint='#94fff7',radius=99-78*inhale+47*out
+  const trail=seq(7,j=>{
+   const a=j*2*Math.PI/7+inhale*1.7+out
+   return group(Math.cos(a)*radius,Math.sin(a)*radius*.76,k,P('M0 -14L7 0L0 14L-7 0Z',mint,inkD,3))
+  })
+  return group(x,b,1,trail+E(0,66,radius,18,'none',mint,4)+
+    seq(o.focus,j=>group((j-(o.focus-1)*.5)*38,11-51*out,wave(t,.32,1),
+     P('M0 -30L18 0L0 30L-18 0Z',inkD,mint,4)+P('M0 -18L10 0L0 18L-10 0Z',mint))),
+     `opacity="${k}" data-focus-pulse="${o.focus}"`)
+ }
  if(o.op==='guard'){
   const ready=smoothStep(t,.13,.48)*fade
   // The ward hinges open on the forward arm, then locks into the deck.
