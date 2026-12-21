@@ -454,8 +454,15 @@ dialog .treasure{display:grid;max-width:none;min-height:0;gap:8px 18px;grid-temp
  .modern .odds{padding:2px 5px}
  .modern .deckKeys{padding-bottom:3px}
 }
-@media(max-width:600px) and (max-height:675px){
- .modern .theatre:has(.threatLine) .field{width:clamp(280px,calc(98svh - 262px),100%);align-self:center}
+/* Reserve space for a wrapped trap warning and two lines of foe effects.
+   The smaller type below 366px leaves more room for the square stage. */
+@media(max-width:600px) and (max-height:710px){
+ .modern .theatre:has(.threatLine) .field{width:clamp(258px,calc(100svh - 326px),100%);align-self:center}
+ .modern .victim{padding-block:3px;gap:2px}
+ .modern .foelist .foeid{gap:2px}
+}
+@media(max-width:365px) and (max-height:710px){
+ .modern .theatre:has(.threatLine) .field{width:clamp(280px,calc(100svh - 290px),100%)}
 }
 
 /* Intermissions use the same portraits and gear icons as the crew sheet. */
@@ -515,7 +522,7 @@ dialog:has(.plateBook){width:min(920px,96vw)}
  .modern .tactics:has(.talent) [data-do=artifactPicker]{flex-basis:100%}
  .modern .tactics .talent,.modern .primaries .disrupt{grid-template-columns:33% 1fr}
 }
-@media(max-width:600px) and (max-height:610px){
+@media(max-width:365px) and (max-height:610px){
  .modern .theatre:has([data-enemy-id]) .field{width:clamp(258px,calc(100svh - 304px),100%)}
  .modern .theatre:has([data-enemy-id]) .victim{gap:2px;padding-block:2px}
  .modern .theatre:has([data-enemy-id]) .victim small{line-height:1.11}

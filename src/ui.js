@@ -279,7 +279,11 @@ function move(...a){
   const keep=['step','talent','disrupt','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
   draw()
   if(before==='battle'&&g.phase==='battle'&&!g.pass)markContacts(g.fx)
-  if(!keep||op==='collect')window.scrollTo(0,0)
+  // The supply picker opens below the deck. Once a dose is spent the
+  // supply row disappears, leaving the shortcut strip above a short phone.
+  const served=pocket.matches&&g.phase==='battle'&&(op==='tea'||op==='drink')
+  if(!keep||op==='collect'||served)window.scrollTo(0,0)
+  if(served&&!key)app.querySelector('.deckKeys')?.scrollIntoView({block:'nearest'})
   if(g.phase==='loot'&&g.loot.length&&(before!=='loot'||op==='collect'))return compareLoot()
   if(g.waiting&&!key)turnControl()?.scrollIntoView({block:'nearest'})
   if(key){

@@ -42,6 +42,31 @@ async function exercise(b,w,h){
  await snap('defense')
  assert.ok(await p.locator('[data-last-hit]').count())
  await overflow()
+ if(w<=600){
+  // A wrapped threat and a supply dialog used to strand shortcuts partly
+  // outside the viewport. Check geometry before Playwright can auto-scroll.
+  const deckVisible=async()=>{
+   const boxes=await p.locator('.theatre .threatLine,.field,.deckKeys button').evaluateAll(nodes=>nodes.map(el=>{
+    const r=el.getBoundingClientRect()
+    return [el.className,r.top,r.bottom]
+   }))
+   assert.ok(boxes.length>=5)
+   for(const [name,top,bottom] of boxes)assert.ok(top>=0&&bottom<=h,tag+' '+name+' '+top+'..'+bottom)
+   await overflow()
+  }
+  await load('static')
+  await deckVisible()
+  for(const tea of [true,false]){
+   await load('combat-only-siphon')
+   await press('commands')
+   await press(tea?'teaPicker':'heal')
+   await press(tea?'confirmTea':'confirmCare',tea?1:13)
+   await press(tea?'tea':'drink',1)
+   await deckVisible()
+   assert.deepEqual(await p.evaluate(()=>[g.tea,g.tonics,g.party[1].focus]),tea?[1,5,3]:[2,4,1])
+   await snap(tea?'tea':'tonic')
+  }
+ }
  await load('room-route-choice')
  await snap('route')
  const r=await p.locator('[data-do=roomLeave]').last().boundingBox()
@@ -53,7 +78,7 @@ async function exercise(b,w,h){
 ;(async()=>{
  for(const type of [webkit,chromium]){
   const b=await type.launch(type===chromium?{args:metal}:{})
-  try{for(const [w,h] of [[320,568],[390,844],[1376,733]])await exercise(b,w,h)}
+  try{for(const [w,h] of [[320,568],[375,667],[390,844],[1376,733]])await exercise(b,w,h)}
   finally{await b.close()}
  }
 })().catch(err=>{console.error(err);process.exitCode=1})
