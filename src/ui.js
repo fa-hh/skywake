@@ -27,7 +27,20 @@ function chime(notes=[440],duration=.16){
   })
  }catch{sound=false;toast('Sound unavailable in this browser.')}
 }
-const btn=(action,text,cl='',attrs='')=>`<button type="button" class="${cl}" data-do="${action}" ${attrs}>${text}</button>`,
+const shortcuts=[
+ ['M','Game menu','menu'],['G','Crew gear','pack'],['L','Voyage log','log'],
+ ['V','Saved voyages','saves'],['?','Field guide','guide'],['I','Battle intel','intent','orderIntel'],
+ ['1','Strike','strike'],['2','Block','guard'],['3','Class move','skill'],['4','Gear move','element','anchor'],
+ ['A','Aim','aim'],['S','Step','chooseStep'],['E','End turn','endTurn'],['R','Ready after handoff','ready']
+]
+const shortcutFor=op=>shortcuts.find(([, ,...ops])=>ops.includes(op))?.[0]
+const btn=(action,text,cl='',attrs='')=>{
+ const op=action==='quick'?attrs.match(/data-order="([^"]+)"/)?.[1]:action
+ const key=attrs.includes('data-i=')?'':shortcutFor(op)
+ const badge=key?`<kbd class="shortcutKey" aria-hidden="true">${key}</kbd>`:''
+ const label=action==='chooseStep'||action==='aim'?text.replace('<small>',badge+'<small>'):text+badge
+ return `<button type="button" class="${cl}" data-do="${action}" ${attrs}${key?` aria-keyshortcuts="${key}"`:''}>${label}</button>`
+},
 pick=(op,n,text,cl='',attrs='')=>btn(op,text,cl,`data-i="${n}" ${attrs}`),
 iconButton=(act,icon,label,cl='')=>btn(act,ico(icon),'icon '+cl,`title="${label}" aria-label="${label}"`),
 audioBtn=()=>iconButton('sound',sound?'sound':'mute',sound?'Mute sound':'Enable sound'),
@@ -40,7 +53,7 @@ desc=s=>`${paceName(s)} · ${fair(s)?'Floor '+(s.floor+1):tales[s.story].name} �
 choice=(op,i,t,b,icon,on,art='')=>pick(op,i,`${art}<span class="row">${ico(icon)}<strong>${t}</strong>${on?ico('check'):''}</span><small>${b}</small>`,'choice'+(on?' active':''),`aria-pressed="${on}"`),
 options=(op,arr,val)=>`<div class="switch">${arr.map((t,i)=>pick(op,i,t,i===val?'active':'',`aria-pressed="${i===val}"`)).join('')}</div>`
 function home(){
- return `<div class="home">${arrivalArt()}<div class="corner">${audioBtn()}</div><div class="intro">
+ return `<div class="home">${arrivalArt()}${btn('release','v'+buildVersion+ico('help',15),'releaseBtn','aria-label="Build '+buildVersion+' and changes"')}<div class="corner">${audioBtn()}</div><div class="intro">
  <div class="crest">${svg('0 0 300 102',group(150,51,1,compass(50)+mirror(P('M-42 -9L-148 -24L-129 -11L-44 -4ZM-43 0L-121 -4L-105 5L-43 6ZM-42 10L-96 12L-82 18L-40 15Z','#f6c972'))))}</div>
  <h1>Skywake</h1><div class="subtitle">The seventh voyage</div>
  <div class="mainmenu">${saved?btn('resume',`${ico(saved.result?'help':'compass',24)}<span>${saved.result?'View ending':'Continue'}<small>${desc(saved)}</small></span>${ico('arrow')}`,'gold'):''}
@@ -94,7 +107,7 @@ function recruit(){
 }
 function HUD(){
  const s=g
- return `<header>${wordmark}<div class="resources">${deck(s)?`<b class="phoneTurn">${player(s,s.turn)} · ${hero(s).focus}/3 Focus</b>`:""}${s.phase==='battle'?`<span class="shortTurn">Turn ${s.number}</span>`:''}
+ return `<header>${wordmark}<div class="resources">${deck(s)?`<b class="phoneTurn">${player(s,s.turn)}<span>${hero(s).focus}/3 Focus</span></b>`:""}${s.phase==='battle'?`<span class="shortTurn">Turn ${s.number}</span>`:''}
  ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${!fair(s)||s.roomRules?mini(s.coins,'coin','gold'):''}${mini(s.tonics,'flask','tonics')}
  </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Turn ↓':'Actions ↓','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${lookout.practice?btn('home','Exit','practiceExit','aria-label="Exit practice"'):btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
 }
@@ -204,11 +217,34 @@ pocket.addEventListener('change',()=>{
 function go(name){page=name;draw();window.scrollTo(0,0)}
 function pop(title,body){
  modal.innerHTML=`<div class="modalhead"><h2 id="modalTitle">${title}</h2>${iconButton('close','cross','Close')}</div>${body}`
+ // The dialog owns the keyboard until it closes. Do not advertise
+ // bindings for controls on the surface underneath it.
+ for(const button of modal.querySelectorAll('button[aria-keyshortcuts]')){
+  button.removeAttribute('aria-keyshortcuts')
+  button.querySelector('.shortcutKey')?.remove()
+ }
  if(!modal.open)modal.showModal()
  modal.scrollTop=0;modal.querySelector('button').focus()
 }
+function releaseNotes(){
+ const current=page==='game'?g:saved
+ const rules=s=>s.voyageRules?'voyage rules '+s.voyageRules:'legacy rules'
+ const version=s=>'Format '+JSON.parse(pack(s)).version+' · '+rules(s)
+ pop('Skywake · '+buildVersion,`<div class="versions">
+  <b>New voyages</b><span>Format 11 · voyage rules ${voyageRevision}</span>
+  ${current?`<b>${page==='game'?'Playing':'Autosave'}</b><span>${version(current)}</span>`:''}
+  ${bookmark?`<b>Bookmark</b><span>${version(bookmark)}</span>`:''}
+  </div><h3>What’s new</h3><ul class="releaseList">
+   <li>Eight ways to stand, step and recover after a blow, in 3D and Illustrated.</li>
+   <li>Use the key labels or tap the toolbar to open crew gear, the log, saves and the game menu.</li>
+   <li>Mica introduces each menu. Choose Got it to dismiss a tip.</li>
+  </ul><p>Older crews keep their original rules. Export your voyage before moving the game file.</p>
+  ${btn('guide','Field guide · Shortcuts','wide')}`)
+}
 function help(){
- pop('Field guide',`<div class="micaSettings">${lookout.toggle()}${btn('resetHints','Show all hints again')}</div><p>Choose <b>Replay tutorial</b> on the main menu to sail with Mica. With an autosave, you’ll practise on a separate voyage.</p>${btn('plates',ico('compass')+'Sky bestiary · Four new threats','wide')}<h3>At the helm</h3><p>Choose your story, mode and 2–4 heroes. Solo controls the whole crew. In pass &amp; play, hand the device to the named player before their turn.</p>
+ pop('Field guide',`${lookout.tip('guide','Find keyboard shortcuts, how combat works and how to keep a portable save.')}<div class="micaSettings">${lookout.toggle()}${btn('resetHints','Show all hints again')}</div><p>Choose <b>Replay tutorial</b> on the main menu to sail with Mica. With an autosave, you’ll practise on a separate voyage.</p>${btn('plates',ico('compass')+'Sky bestiary · Four new threats','wide')} <h3>Keyboard shortcuts</h3><dl class="shortcutList">${shortcuts.map(([key,name])=>`<div><dt><kbd>${key}</kbd></dt><dd>${name}</dd></div>`).join('')}</dl>
+ <p>Shortcuts work when their control is available. While a dialog is open, use Tab, Enter or Escape.</p>
+ <h3>At the helm</h3><p>Choose your story, mode and 2–4 heroes. Solo controls the whole crew. In pass &amp; play, hand the device to the named player before their turn.</p>
  <h3>Turn order</h3><p>Follow the round strip from left to right. The first two standing heroes act together, then heroes and foes share the queue. Downed actors skip their slot. In Turn-based, choose End turn after a stop or primary to advance to the next hero. Quick play advances the same queue automatically. Imported fights keep their original response rules until the next battle. First edition saves load in Quick play. Switch styles in the game menu between actions.</p>
  <h3>Sailing</h3><p>Select a neighbouring gold hex, then Sail. Each move passes the helm after the stop. Visit two beacons (all three in Hunt) and defeat the foe in the east. In Tempest you must enter the final hex by move 12. Battles cost no moves.</p>
  ${btn('key','Map key'+ico('chart'),'wide')}
@@ -228,7 +264,7 @@ function mapKey(){
 }
 function log(){
  const s=g,t=tales[s.story]
-pop('Voyage log',`${ledger(s)}<h3>${fair(s)?floorOf(s).title:t.name}</h3><p>${onWhale(s)?portLine(s):fair(s)?floorOf(s).copy:t.intro}</p><p>${modes[s.mode].goal}</p>
+pop('Voyage log',`${lookout.tip('log','Read recent events, roll receipts and the route your crew has taken.')}${ledger(s)}<h3>${fair(s)?floorOf(s).title:t.name}</h3><p>${onWhale(s)?portLine(s):fair(s)?floorOf(s).copy:t.intro}</p><p>${modes[s.mode].goal}</p>
  <p>Turn ${s.number} · ${fair(s)?'Floor '+(s.floor+1):'Beacons '+s.marks.length+' · Gold '+s.coins} · Tonics ${s.tonics} · Spark tea ${s.tea}<br>Attack +${s.force} · Max HP +${s.armor*4}</p>
  <h3>Recent events</h3><ol>${s.log.map(v=>`<li>${esc(v)}</li>`).join('')}</ol>
  <h3>Focus changes</h3>${focusHistory(s)}
@@ -398,6 +434,7 @@ function handle(el,key){
   case 'collect':case 'enter':case 'care':return move(op,n)
   case 'continue':case 'leave':case 'aim':case 'riposte':case 'snip':return move(op)
   case 'resume':return start(saved,'resume')
+  case 'release':return releaseNotes()
   case 'guide':return help()
   case 'key':return mapKey()
   case 'recruit':return go('crew')
@@ -428,10 +465,10 @@ case 'log':return log()
   case 'load':pending=unpack(pack(bookmark));return askConfirm('Load bookmark?',desc(bookmark)+'. This replaces the autosave.','restore','Load')
   case 'restore':return start(pending)
   case 'changePace':return move('pace',1-g.pace)
-  case 'graphics':return pop('Battle graphics',`<div class="dialoglist">${['3D · Shadows & effects','3D · Light','Illustrated'].map((name,i)=>pick('viewMode',i,name,Fleet.mode()===['lit','light','flat'][i]?'gold':'')).join('')}</div>
+  case 'graphics':return pop('Battle graphics',`${lookout.tip('graphics','Choose full 3D, lighter 3D or illustrated figures for this device.')}<div class="dialoglist">${['3D · Shadows & effects','3D · Light','Illustrated'].map((name,i)=>pick('viewMode',i,name,Fleet.mode()===['lit','light','flat'][i]?'gold':'')).join('')}</div>
   <p>Light reduces the resolution and particles and uses contact shadows. Without WebGL 2 the deck switches to illustrated figures. Reduced motion follows your device.</p>`)
   case 'viewMode':Fleet.quality(['lit','light','flat'][n]);draw('[data-do=menu]');return
-  case 'menu':return pop('Game menu',`<div class="dialoglist">${btn('close','Resume','gold')}${g.result?'':g.waiting?'<small>End this turn to change turn style.</small>':btn('changePace',g.pace?'Switch to Quick play':'Switch to Turn-based')}${btn('graphics','Battle graphics')}${btn('log','Voyage log')}${btn('guide','Field guide')}${lookout.toggle()}${lookout.practice?'':btn('saves','Saved voyages')}${btn('sound',sound?'Mute sound':'Enable sound')}${btn('home',lookout.practice?'Exit practice':'Main menu')}</div><small>${lookout.practice?'Practice leaves your saved voyage untouched.':auto?'Your voyage is autosaved in this browser.':'Session only. Export before closing.'}</small>`)
+  case 'menu':return pop('Game menu',`${lookout.tip('menu','Change turn style, graphics, sound or hints, or return to the main menu.')}<div class="dialoglist">${btn('close','Resume','gold')}${g.result?'':g.waiting?'<small>End this turn to change turn style.</small>':btn('changePace',g.pace?'Switch to Quick play':'Switch to Turn-based')}${btn('graphics','Battle graphics')}${btn('log','Voyage log')}${btn('guide','Field guide')}${btn('release','What’s new · '+buildVersion)}${lookout.toggle()}${lookout.practice?'':btn('saves','Saved voyages')}${btn('sound',sound?'Mute sound':'Enable sound')}${btn('home',lookout.practice?'Exit practice':'Main menu')}</div><small>${lookout.practice?'Practice leaves your saved voyage untouched.':auto?'Your voyage is autosaved in this browser.':'Session only. Export before closing.'}</small>`)
  }
 }
 document.addEventListener('click',ev=>{
@@ -441,8 +478,29 @@ document.addEventListener('click',ev=>{
  else if(ev.target===modal){const r=modal.getBoundingClientRect();if(ev.clientX<r.left||ev.clientX>r.right||ev.clientY<r.top||ev.clientY>r.bottom)modal.close()}
 })
 document.addEventListener('keydown',ev=>{
+ if(ev.defaultPrevented||ev.isComposing||ev.keyCode===229||
+   ev.target.closest('input,textarea,select,[role="textbox"],[role="spinbutton"],[role="combobox"],[role="slider"]')||ev.target.isContentEditable)return
  if((ev.key==='Enter'||ev.key===' ')&&(busy||ev.repeat)){ev.preventDefault();return}
- if(busy||modal.open||!ev.target.matches('.tile'))return
+ if(busy||modal.open||ev.ctrlKey||ev.altKey||ev.metaKey)return
+ const binding=shortcuts.find(([key])=>key===ev.key.toUpperCase())
+ if(binding&&!ev.repeat){
+  const [shortcut, ,...ops]=binding
+  if(shortcut==='?'&&page==='game'){
+   ev.preventDefault()
+   return help()
+  }
+  const allowedDuringPass=['menu','pack','log','saves','guide','ready']
+  if(page==='game'&&g.pass&&!ops.some(op=>allowedDuringPass.includes(op)))return
+  const controls=[...app.querySelectorAll('button[aria-keyshortcuts]:enabled')]
+  const control=controls.find(el=>el.getAttribute('aria-keyshortcuts')===shortcut&&
+   el.getClientRects().length&&!el.closest('[inert]'))
+  if(control){
+   ev.preventDefault()
+   control.focus({preventScroll:true})
+   return handle(control,true)
+  }
+ }
+ if(!ev.target.matches('.tile'))return
  if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();return chooseHex(sel,true)}
  const cell=cells[sel],dir=ev.key
  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(dir))return

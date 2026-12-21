@@ -26,6 +26,7 @@ Open `Skywake-7.html` directly in a browser to play your changes. Send a pull re
 | --- | --- |
 | `deck/index.ts`, `deck/shop.ts`, `deck/planks.ts` | WebGL lifecycle, instanced geometry, lighting and deck |
 | `deck/crew.ts`, `deck/foes.ts` | Original joint hierarchies, held props and facial geometry |
+| `deck/character.ts` | Shared breathing, weight shifts, cadence and foot plants for both renderers |
 | `deck/motion.ts`, `deck/effects.ts`, `deck/physics.ts` | Authored poses, springs, ballistics, swept collision and particle response |
 | `engine.js` | Stories, world map, original rules, action log and save replay |
 | `tactics.js`, `initiative.js` | Night fair, equipment, Focus, shared queue, stations, weapons and research |
@@ -69,6 +70,12 @@ Keep the forecast, telegraph and contact on the same `intentId`. Two slots can s
 Use `ratings` for pre-combat values and `deckPreview` for an actual target. The accuracy cap belongs after target and situational modifiers.
 
 Use `seatRows`, `station`, `paired` and `columnOf` for formation geometry. The rows use saved IDs `[0,3]`, `[1,4]`, `[2,5]` and `[6,7]` from top to bottom. Look up positions by saved ID in `deckPlans`. Only the visual order changes. Forced moves prefer the original six IDs in numerical order. Save format 6 adds the zero-based index of the first Step into Hold to the replay data. The reader checks it against the command log. See `tests/berths.test.cjs` for hazards, skills and replay checks.
+
+## Controls and movement
+
+Keep the bindings in `src/ui.js` and [the shortcut list](docs/shortcuts.md) together. Run `node tests/controls.cjs` to compare the live guide with the table and test input locks, typing and handoffs. Run `node tests/lookout.cjs` for the tutorial and practice saves. Use a fresh browser profile when testing first-use tips.
+
+For a real-time comparison, set `MEDIA` to an empty output folder and run `node tests/stride.cjs`. Set `GAME` to a previous compatible HTML file and repeat with a second folder. Each JSON trace records the time since input, the active phase, its scheduled duration, the damage marker and the 3D draw count per animation callback. Check the packed saves match before comparing. Set `RECORD=1` for separate video passes. Use the unrecorded runs to compare frame intervals.
 
 ## Browser checks
 

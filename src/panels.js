@@ -276,7 +276,7 @@ function packView(){
  }
  const found=g.bag[inspectIndex],slotIndex=found!=null?slot(found):null
  const actions=enabled&&found!=null?`<div class="row lootActions">${h.gear[slotIndex]!=null?pick('remove',slotIndex*4+recipient,'Stash worn','',`aria-label="Stash worn ${gear[h.gear[slotIndex]].name}"`):''}${pick('swap',inspectIndex*4+recipient,'Equip · '+player(g,recipient),'gold')}</div>`:''
- pop('Crew gear',`<div class="locker">${g.phase==='loot'&&g.loot.length?btn('compareLoot','Back to reward','wide'):''}${recipients('owner')}
+ pop('Crew gear',`${lookout.tip('gear','See hero stats and the shared stash. Equip or trade between encounters.')}<div class="locker">${g.phase==='loot'&&g.loot.length?btn('compareLoot','Back to reward','wide'):''}${recipients('owner')}
  ${crewSheet(h)}
  ${enabled?'':'<small>Change gear between encounters, after ending your turn.</small>'}
  <div class="baghead"><b>Shared stash · ${g.bag.length}</b>${g.bag.length>1?'<small>Choose an item</small>':''}</div>

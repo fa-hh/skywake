@@ -7,6 +7,7 @@ const {outputFiles}=buildSync({
   stdin:{contents:[
     "export {Scene,Box3} from 'three'",
     "export {Workshop,V,deckPoint,tilt,toHUD} from './src/deck/shop.ts'",
+    "export * as character from './src/deck/character.ts'",
     "export {course} from './src/deck/path.ts'",
     "export {stance,hover,spring,hitWeight} from './src/deck/motion.ts'",
     "export {recruit} from './src/deck/crew.ts'",
@@ -16,7 +17,7 @@ const {outputFiles}=buildSync({
   ].join('\n'),resolveDir:path.join(__dirname,'..')},
   write:false,bundle:true,platform:'node',format:'cjs'
 })
-const {Scene,Box3,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch,forge,perform,poseTime,duration}=
+const {character,Scene,Box3,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch,forge,perform,poseTime,duration}=
   new Function('module','require',outputFiles[0].text+'\nreturn module.exports')({exports:{}},require)
 
 const {rules}=require('../scripts/build.cjs')
@@ -314,4 +315,70 @@ test('reloading before each attack reproduces every pose without consuming a rol
   }
   for(const attacks of sequence)assert.deepEqual(attacks.sort(),[0,1,2])
  }
+})
+
+test('Step, Strike, class moves and Block meet the live guard at both boundaries',()=>{
+  const read=file=>require('node:fs').readFileSync(path.join(__dirname,'../src',file),'utf8')
+  const duel=read('duel.js'),bridge=read('bridge.js')
+  const pose=new Function('Fleet',[
+    duel.slice(duel.indexOf('const tr='),duel.indexOf('function idle(')),
+    duel.slice(duel.indexOf('const clamp='),duel.indexOf('const contact=')),
+    bridge.slice(bridge.indexOf('function smoothStep('),bridge.indexOf('function walkFrame(')),
+    'return pose'
+  ].join('\n'))(character)
+  const ink=(id,time,t,q={})=>{
+    const values={}
+    const rig=new Proxy({},{get:(_,key)=>key==='string'?null:{setAttribute:(k,v)=>values[key]=v}})
+    pose(rig,id,q,time,t)
+    return Object.values(values).flatMap(s=>s.match(/[-+\d.e]+/g).filter(x=>/[\d]/.test(x)).map(Number))
+  }
+  const plan={...wide,enemies:wide.spots.map(()=>({alive:true}))}
+  const positions=[0,1,4,5].map(i=>plan.seats[i])
+  const home=deckPoint(positions[0],plan)
+  const error=(a,b)=>Math.max(...a.map((v,i)=>Math.abs(v-b[i])))
+  for(let id=0;id<8;id++){
+    const rig=recruit(new Workshop(new Scene()),id)
+    const solid=(from,dest,time,t,p)=>{
+      stance(rig,from,dest,p,t,time,0,false,plan.w)
+      rig.root.updateMatrixWorld(true)
+      const points=[]
+      rig.root.traverse(node=>points.push(...node.matrixWorld.elements))
+      return points
+    }
+    for(const op of ['walk','strike','skill','guard']){
+      const walk=op==='walk',to=walk?6:undefined
+      const dest=walk?deckPoint(plan.seats[to],plan):deckPoint(plan.spots[0],plan).add(V(0,69,69/Math.tan(tilt)))
+      const p={op,n:0,i:0,to,title:walk?'Step':op,form:1}
+      const road=p.road=course(plan,positions,p,id)
+      for(const t of [0,1]){
+        const time=721+1131*t
+        const base=walk&&t?dest:home
+        const gap=error(solid(base,dest,time,0),solid(home,dest,time,t,p))
+        assert.ok(gap<.001,`3D ${id} ${op} ${t} gap ${gap}`)
+        const q=walk?{road,travel:t,walk:true,scale:.54}:{lean:31,knee:9,wrist:66,arm:48,off:14}
+        const diff=error(ink(id,time,0),ink(id,time,t,q))
+        assert.ok(diff<.001,`Illustrated ${id} ${op} ${t} gap ${diff}`)
+      }
+    }
+  }
+})
+
+test('eight independent idle and stride cycles ease into and out of travel',()=>{
+  const idle=new Set(),stride=new Set()
+  for(let id=0;id<8;id++){
+    const rest=[],steps=[]
+    for(let i=0;i<=120;i++){
+      const u=i/120,x=character.distanceAt(u,id)
+      rest.push(character.poise(id,i*33))
+      steps.push(character.poise(id,i*10,u,true,x*7))
+      if(i)assert.ok(x>character.distanceAt((i-1)/120,id))
+    }
+    assert.ok(character.distanceAt(.001,id)<1e-6&&1-character.distanceAt(.999,id)<1e-6)
+    assert.ok(Math.max(...rest.map(v=>v.shift))-Math.min(...rest.map(v=>v.shift))>3)
+    assert.ok(Math.max(...steps.map(v=>v.arm))-Math.min(...steps.map(v=>v.arm))>.15)
+    idle.add(JSON.stringify(rest.map(v=>v.shift)))
+    stride.add(JSON.stringify(steps.map(v=>v.lean)))
+  }
+  assert.equal(idle.size,8)
+  assert.equal(stride.size,8)
 })

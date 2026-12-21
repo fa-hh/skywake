@@ -222,7 +222,7 @@ function stageSpecial(r,o,p,t){
  if(!Fleet.frame(t,o,p,o.ms)){
   atRest(r,t)
   if(source.dataset.design)animatePaper(source,t,pose,o.form,o.variant)
-  if(cut)readyPose(r.actors[o.n],o,p)
+  if(cut)readyPose(r.actors[o.n],o,p,t)
   if(cut&&p>=contact)source.setAttribute('transform',tr(39*recoil(p),-11*recoil(p),26*recoil(p)))
  }
  const grow=smoothStep(p,.06,.45),fade=1-smoothStep(p,.77,1)

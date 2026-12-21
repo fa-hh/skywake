@@ -24,6 +24,7 @@ function build() {
     licenses += read(`${dir}/LICENSE`) + '\n'
   }
   for (const name of ['style', 'three', 'bridge', 'revision', 'tide', 'lookout']) css += read(`src/${name}.css`) + '\n'
+  const buildVersion = JSON.stringify(JSON.parse(read('package.json')).version)
   const views = readScripts(['board', 'actors', 'duel', 'company', 'formation', 'menagerie', 'signals', 'stage', 'tide-art', 'tide-story', 'panels', 'bridge', 'lookout', 'ui'])
   const { outputFiles } = require('esbuild').buildSync({
     absWorkingDir: root, entryPoints: ['src/deck/index.ts'], bundle: true,
@@ -32,7 +33,7 @@ function build() {
   })
   const renderer = outputFiles[0].text
   if (/<\/script/i.test(renderer)) throw new Error('Unescaped script end')
-  const script = rules() + '\n' + renderer + '\n' + views
+  const script = rules() + '\n' + renderer + '\nconst buildVersion=' + buildVersion + '\n' + views
   licenses += '\nSkywake\n' + read('LICENSE') + '\nThree.js\n' + read('node_modules/three/LICENSE')
   // Syntax check the combined scope without executing browser code.
   new Function("'use strict';\n" + script)

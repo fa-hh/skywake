@@ -1,3 +1,4 @@
+import { distanceAt } from './character'
 import type { Vector3 } from 'three'
 import { V, sat, tilt, deckPoint, type Pair, type Layout, type Phase } from './shop'
 
@@ -69,9 +70,7 @@ export class Course {
   progress(t:number,walk:boolean,id:number){
     const end=id===0?.428:id===2?.391:.415
     const u=walk?sat((t-.035)/.93):t>.5?1-sat((t-.59)/.38):sat((t-.06)/(end-.06))
-    const ramp=.1
-    const edge=(x:number)=>x*x/(2*ramp)
-    return u<ramp?edge(u)/(1-ramp):u>1-ramp?1-edge(1-u)/(1-ramp):(u-ramp/2)/(1-ramp)
+    return distanceAt(u,id)
   }
   delta(progress:number) {
     const v=metric(this.at(progress).sub(this.points[0]))

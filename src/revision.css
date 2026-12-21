@@ -196,7 +196,6 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
  .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle,.modern .seeDeck{min-width:44px;min-height:44px}
  .battle #world #panorama{display:none}
  .game:has(.modern) header .phoneAct{white-space:nowrap;flex-shrink:0}
- .game:has(.modern) header .actions [data-do=log]{display:none}
  .modern .deckKeys{display:flex;padding:2px 4px 6px;gap:4px}
  .deckKeys button{flex:1;min-width:44px;min-height:46px;padding:4px 0;gap:3px;flex-direction:column;border-radius:8px;font-size:14px;line-height:1.08}
  .deckKeys .sideKey{color:#abfff2;border-color:#449a96;background:#16383f}

@@ -1,7 +1,8 @@
+import { footfall, poise } from './character'
 import { signal } from './signals'
 import { Quaternion, type Vector3 } from 'three'
 import { approach, Course } from './path'
-import { V, link, hump, ease, span, sides, type Phase } from './shop'
+import { V, link, hump, ease, sides, type Phase } from './shop'
 import type { Hero } from './crew'
 import { phrase, windup } from './phrasing'
 import type { Monster } from './foes'
@@ -30,50 +31,48 @@ const stances=[
   [15,11,.05,.1,.79,-.08,.4], [19,2,-.04,.26,1.17,.41,-.17],
 ]
 
-type Run={road:Course, count:number, phase:number, duration:number}
+type Run={road:Course, count:number, phase:number, walk:boolean}
 function gait(road:Course,u:number,walk:boolean):Run{
   const count=road.beats||2
   const phase=u*count
-  const duration=Math.min(.5,(walk?22:24)*count/Math.max(1,road.length))
-  return {road,count,phase,duration}
+  return {road,count,phase,walk}
 }
 
 // Lock the supporting sole in world space. During swing interpolate between
 // the previous and next landing, then solve the two-bone leg to the ankle.
-function footwork(a:Hero,run:Run|undefined,lean:number,bend:number,lift:number){
+function footwork(a:Hero,run:Run|undefined,lean:number,bend:number,lift:number,shift:number){
   const turn=-a.root.rotation.y
-  const bob=run?Math.sin(run.phase*Math.PI)**2:0
-  a.hip.position.set(lean*11,55-bend*11-3*bob+lift,0)
+  const bob=run&&!run.walk?Math.sin(run.phase*Math.PI)**2:0
+  a.hip.position.set(lean*11+shift,55-bend*11-3*bob+lift,0)
   for(const [index,s] of sides.entries()){
     const {boot,thigh,shin,knee}=a.legs[index]
-    let up=0
+    let up=0,roll=0
     // Feet hold their world heading as the chest winds up and recovers.
     const rest=V(s*stances[a.id][0],0,s*stances[a.id][1]).applyAxisAngle(V(0,1,0),.34)
     boot.position.copy(rest).applyAxisAngle(V(0,1,0),turn)
     boot.position.y=6+lift
     if(run){
-      const {road,count,phase,duration}=run
-      const k=Math.floor((phase-index)/2)*2+index
-      const start=Math.max(0,k),end=Math.min(count,k+2)
-      const u=span(phase,k<0?0:start+duration,k+2>count?count:end-duration)
-      const swing=ease(u,0,1)
-      // Do not interpolate a planted ankle across a bend in the road.
-      const plant=swing<.00001?0:swing>.99999?1:swing
-      const anchor=road.at(start/count).lerp(road.at(end/count),plant)
-      // During the airborne swing pull the heel under the hip. The support
-      // foot stays pinned through both travel and direction changes.
+      const {road,count,phase,walk}=run
+      const step=footfall(a.id,index,count,phase,road.length,walk)
+      const anchor=road.at(step.from).lerp(road.at(step.to),step.swing)
+      // Let the heel trail the moving hip, easing back to the world
+      // anchor before contact. Never scale the supporting leg's offset.
       const offset=anchor.sub(a.root.position)
-      up=18*Math.sin(Math.PI*plant)
-      if(up>.001)offset.multiplyScalar(1-.97*ease(up,0,5)).clampLength(0,34)
+      up=step.up
+      roll=step.roll
+      offset.multiplyScalar(1-.94*ease(up,0,9)).clampLength(0,39)
       offset.add(rest)
       offset.applyAxisAngle(V(0,1,0),turn)
       boot.position.set(offset.x,6+up+lift,offset.z)
     }
-    boot.rotation.set(-up*.017,s*.13+.34+turn,0)
+    boot.rotation.set(-.56*roll,s*.13+.34+turn,0)
     const hip=V(s*12,0,0).add(a.hip.position)
     const ankle=boot.position.clone().add(V(0,6,-2))
     const line=ankle.clone().sub(hip)
-    const height=Math.sqrt(Math.max(0,25*25-line.lengthSq()/4))
+    // Round the transition into extension instead of snapping the knee
+    // straight as it crosses the reach of the two links.
+    const spare=25*25-line.lengthSq()/4
+    const height=Math.sqrt((spare+Math.hypot(spare,16))*.5)
     const pole=V(s*.28,0,1)
     if(line.lengthSq()>0)pole.addScaledVector(line,-pole.dot(line)/line.lengthSq()).normalize()
     knee.position.lerpVectors(hip,ankle,.5).addScaledVector(pole,height)
@@ -86,11 +85,11 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   const {id,arms,root}=a
   const skill=p?.op==='skill', walk=p?.op==='walk', melee=p&&reach(p,id)
   const ready=signal(id,p,t)
-  const load=p?hump(t,0,.32):0, recovery=p?hump(t,.52,1):0
-  const drive=p?ease(t,.18,.5)-ease(t,.57,.98):0
+  const load=p&&!walk?hump(t,0,.32):0, recovery=p&&!walk?hump(t,.52,1):0
+  const drive=p&&!walk?ease(t,.18,.5)-ease(t,.57,.98):0
   const through=p?ease(t,.25,.51)-ease(t,.66,.97):0
   const [, ,pitch,knee,tempo,free,yaw]=stances[id]
-  const breath=Math.sin(time*.0029*tempo+id)*.035
+  const breath=Math.sin(time*.0029*tempo+id)*.023
   let rise=0, bend=load*.64, lean=.04, twist=.34
   let run:Run|undefined
   let [upper,lower,angle]=style[id]
@@ -104,18 +103,12 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
     root.position.copy(road.at(travel))
     const direction=road.at(travel+.06).sub(road.at(travel-.06))
     const weight=ease(t,0,.14)-ease(t,.86,1)
-    const swing=Math.sin(run.phase*Math.PI)*weight*[.84,.49,1.2,.89,1.16,.5,.57,1.04][id]
-    // A backward step keeps the face toward the opponent. A bounded
-    // yaw also avoids wrapping through 360° on a change of heading.
-    twist+=(Math.atan2(direction.x,Math.abs(direction.z)+1)*.71-.34)*weight
-    lean+=(push?-.36:[.19,.07,.29,.26,.31,.06,.12,.02][id])*weight
-    if(!push){
-      twist+=swing*[.11,.06,.31,.13,.43,.09,.16,.28][id]
-      angle+=swing*[.22,.04,.44,.28,.48,.09,.14,.38][id]
-    }
-    bend=.4*hump(t,.71,.99)
-    upper+=swing*.61
-    off+=swing*.67
+    // Bound heading as a path bends behind another actor. The sine
+    // projection has no discontinuity when the heading passes vertical.
+    const heading=direction.normalize()
+    twist+=(heading.x*.73-.34)*weight
+    if(push)lean-=.49*weight
+    bend=0
   }else if(p&&melee){
     const road=p.road||new Course([home,approach(dest,id,width)])
     const edge=dest.x-road.at(1).x<62
@@ -305,17 +298,25 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   lower+=accent.elbow
   angle+=accent.hand
   off+=accent.off
+  const body=poise(id,time,p?t:0,walk,run?.phase)
+  lean+=body.lean
+  bend+=body.sink/11
+  twist+=body.yaw
+  upper+=body.arm
+  lower+=body.fore
+  angle+=body.edge
+  off+=body.off
   root.rotation.y=twist
   if(down){bend=1.6;lean=.74}
   root.position.x-=hit*15
   lean-=hit*.58
   bend+=hit*.75
-  footwork(a,run,lean,bend,rise)
+  footwork(a,run,lean,bend,rise,body.shift)
   a.chest.rotation.set(breath,-.13*load,-lean)
-  a.head.rotation.set(-.14+breath-hit*.28,.14+load*.25,lean*.41-hit*.18+(ready?.head||0))
-  const lag=p?spring((t-.52)*.85,17,5)*(1-ease(t,.78,1)):0
-  a.cape.rotation.set(.24+(run?.28*Math.abs(Math.sin(run.phase*Math.PI)):0)+.48*load+hit*.33+lag*.3,-.32+breath*2,.15*recovery+lag*.22)
-  a.tail.rotation.set(0,.35+breath*3+drive*.48+(id===5?.63*lag:0),-.1+breath*4+load*.71)
+  a.head.rotation.set(-.14+breath-hit*.28,.14+load*.25+body.head,lean*.41-hit*.18-body.head*.46+(ready?.head||0))
+  const lag=p&&!walk?spring((t-.52)*.85,17,5)*(1-ease(t,.78,1)):0
+  a.cape.rotation.set(.24+(run?.24*Math.sin(run.phase*Math.PI)**2:0)+body.flow+.48*load+hit*.33+lag*.3,-.32+breath*2,.15*recovery+lag*.22)
+  a.tail.rotation.set(0,.35+breath*3+drive*.48+(id===5?.63*lag:0),-.1+body.flow+breath*4+load*.71)
   for(const [i,s] of sides.entries()){
     const arm=arms[i], u=i?upper:off, l=i?lower:second
     arm.shoulder.rotation.set(0,-s*.15,s*(u+breath+hit*.63))

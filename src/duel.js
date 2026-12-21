@@ -3,24 +3,39 @@ let raf=0,busy=false
 const tr=(x,y,a=0)=>`translate(${x} ${y}) rotate(${a})`
 
 const restGrip=[-77,-86,-70,-54,-72,-86,-61,-78]
-function pose(r,n,q={}){
- const {x=0,y=0,lean=3,knee=0,arm=53,elbow=-20,wrist=restGrip[n],off=116,head=0,flow=0,breathe=0,step=0}=q
+function pose(r,n,q={},time=0,t=0){
+ const {x=0,y=0,step=0}=q
+ const walk=!!q.walk,phase=q.road?q.travel*q.road.beats:0
+ const body=Fleet.poise(n,time,t,walk,phase)
+ const idle=walk?1:body.rest,deg=180/Math.PI
+ const forward=q.back?-1:1
+ // Blend from the actual guard on both sides of the action. The weapon
+ // remains under the contact solver throughout the middle of the stroke.
+ const joint=(rest,value=rest)=>rest*idle+value*(1-idle)
+ const lean=joint(3,q.lean)+body.lean*deg*forward
+ const head=joint(0,q.head)+deg*(body.head-.4*body.lean)
+ const knee=joint([2,0,9,3,10,0,3,4][n],q.knee)+body.sink
+ const flow=joint(0,q.flow)+deg*(body.flow+.5*body.yaw)
+ const arm=joint([47,38,61,36,64,28,40,52][n],q.arm)-deg*body.arm
+ const off=joint([94,129,152,91,144,82,119,109][n],q.off)+deg*body.off
+ const elbow=joint([-19,-43,-34,-10,-15,-40,-10,-38][n],q.elbow)-deg*(body.fore+.42*body.arm)
+ const wrist=joint(restGrip[n],q.wrist)-deg*body.edge
  const set=(p,t)=>r[p].setAttribute('transform',t)
  set('actor',tr(200+x,276+y))
  set('shade',tr(200+x,276)+` scale(${Math.max(.5,1+y*.005)} 1)`)
  const offset=[1,-4,8,5,10,-4,1,-2][n]
- set('spine',tr(0,-67+knee+breathe,lean+offset))
+ set('spine',tr(body.shift,-67+knee,lean+offset+body.yaw*14))
  set('head',`rotate(${head} 5 -61)`)
  set('ribbon',`rotate(${flow} -10 -54) scale(.8 1)`)
- set('tail',tr(0,-67+knee,flow*.7)+' scale(.82 1)')
+ set('tail',tr(body.shift,-67+knee,flow*.7)+' scale(.82 1)')
  if(n===6&&r.string){
   r.string.setAttribute('d','M-14 -64L'+(-18-(q.draw||0)*49)+' 0L-14 64')
   set('shaft',tr(-49*(q.draw||0),0))
   r.shaft.style.opacity=String(1-(q.loose||0))
  }
- soles(r,knee,step,q.road,q.travel,q.scale)
+ soles(r,knee,step,q.road,q.travel,q.scale,n,body.shift,walk)
  for(let i of [-1,1]){
-  const a=i===1?arm:off,b=i===1?elbow:q.backElbow??78,w=i===1?wrist:q.backGrip??(n===2?150+flow:n===1?-19:-6)
+  const a=i===1?arm:off,b=i===1?elbow:joint(78,q.backElbow)+body.off*27,w=i===1?wrist:joint(n===2?150+flow:n===1?-19:-6,q.backGrip)
   set('arm'+i,tr(i*[27,22,19,24,20,19,18,25][n],-43,a+(i===1?0:[-16,3,-27,4,9,-14,18,8][n])))
   set('elbow'+i,tr(32,0,b-a))
   set('hand'+i,tr(34,0,w-b-lean)+' scale(.89)')

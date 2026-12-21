@@ -68,10 +68,7 @@ function stageRig(){
 }
 function atRest(r,t){
  r.clock=t
- for(const [i,{parts,id}] of r.actors.entries()){
-  const w=Math.sin(.0027*t*[1,.72,1.27,1.1,1.46,.68,.79,1.17][id]+i)
-  pose(parts,id,{breathe:w*2,flow:w*5,head:w*2,arm:54+w*4,elbow:-18+w*5})
- }
+ for(const {parts,id} of r.actors)pose(parts,id,{},t)
  r.monsters.forEach((v,i)=>{if(v.dataset.design)return animatePaper(v,t);const a=Math.sin(.003*t+i);v.setAttribute('transform',tr(0,-6*a,3*a))})
 }
 function idleCompany(){
@@ -88,7 +85,7 @@ function idleCompany(){
   if(!Fleet.frame(t))atRest(r,t)
   if(!motion.matches)raf=requestAnimationFrame(frame)
  }
- frame(0)
+ frame(motion.matches?0:performance.now())
 }
 function paintPhase(r,o,t){
  if(o.op==='walk')return walkFrame(r,o,t)
@@ -114,12 +111,12 @@ function paintPhase(r,o,t){
   }
   if(!o.ok){
    const dodge=smoothStep(t,.28,.49)-smoothStep(t,.57,.84)
-   pose(parts,id,{lean:3-31*dodge,knee:12*dodge,arm:54+16*dodge,off:116+23*dodge})
+   pose(parts,id,{lean:3-31*dodge,knee:12*dodge,arm:54+16*dodge,off:116+23*dodge},r.clock,t)
   }
   for(let [i,d] of o.struck){
    const [u,b]=positions[i],j=r.actors[i].id
    const impact=hit*(d?Math.min(1.6,.32+d*.083):.17)
-   pose(r.actors[i].parts,j,{x:-impact*41,y:-impact*[4,37,22,32,12,52,15,29][j],lean:3-impact*31,knee:hit*12,arm:54-leap*47,elbow:-18-hit*30,head:-impact*19,flow:24*hit,step:impact*25,off:115+hit*(j%2?54:-67)})
+   pose(r.actors[i].parts,j,{x:-impact*41,y:-impact*[4,37,22,32,12,52,15,29][j],lean:3-impact*31,knee:hit*12,arm:54-leap*47,elbow:-18-hit*30,head:-impact*19,flow:24*hit,step:impact*25,off:115+hit*(j%2?54:-67)},r.clock,t)
    if(trap){
     art+=o.title==='Tripwire'?P(`M${u-72} ${b}l72 ${-59*leap} 72 ${59*leap}`,'none',red,6):
       runes(u,b-56,.78*leap,red,t*160)
@@ -128,7 +125,7 @@ function paintPhase(r,o,t){
    else if(!o.enemyId)art+=arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
   }
  }else if(['guard','aim','snip','riposte','center'].includes(o.op)){
-  readyPose(r.actors[o.n],o,t)
+  readyPose(r.actors[o.n],o,t,r.clock)
  }else{
   const melee=id===0||id===2||id===4||o.op==='return',cut=skill&&id===2?wave(t,.47,.77):0
   let q={x:0,y:0,lean:4-19*load+16*strike,head:8*load-9*strike,knee:load*12,flow:leap*20-load*10,arm:54-123*load-66*strike,elbow:-20-64*load,wrist:-48-77*load+64*wave(t,.32,.72),off:112+strike*51,step:leap*13}
@@ -180,10 +177,7 @@ function paintPhase(r,o,t){
   }
   if(o.op==='strike'||skill)flourish(id,q,t,skill,o.ok)
   if(o.form)articulate(id,o.form,q,t)
-  const relax=smoothStep(t,.77,1)
-  const rest={lean:3,head:0,knee:0,flow:0,arm:53,elbow:-20,wrist:restGrip[id],off:116,step:0}
-  for(const key in rest)q[key]+=(rest[key]-q[key])*relax
-  pose(parts,id,q)
+  pose(parts,id,q,r.clock,t)
   if(o.ok)art+=show(o.i,o.dmg,c)
  }
  r.fx.innerHTML=art

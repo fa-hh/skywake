@@ -1,6 +1,6 @@
 // The SVG and WebGL actors share a clock and a set of joint cues. All
 // indicators are projected onto the deck after the character pose is drawn.
-function readyPose({parts,id},o,p){
+function readyPose({parts,id},o,p,time){
  const s=Fleet.signal(id,o,p)
  if(!s)return
  const deg=180/Math.PI
@@ -9,7 +9,7 @@ function readyPose({parts,id},o,p){
   off:116+deg*s.left,backElbow:78+deg*s.left*.48,
   backGrip:(id===2?150:id===1?-19:-6)-deg*s.wrist,
   knee:19*s.bend,lean:3+deg*s.lean,head:-deg*s.head-18*s.yaw,
-  draw:id===6?.83*s.draw:0,flow:28*s.yaw+17*s.lean})
+  draw:id===6?.83*s.draw:0,flow:28*s.yaw+17*s.lean},time,p)
 }
 function signalArt(r,o,t){
  const id=r.actors[o.n].id

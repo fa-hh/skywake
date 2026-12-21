@@ -80,34 +80,33 @@ function smoothStep(t,a,b){
 // Keep each illustrated boot at its last landing until its swing starts.
 // Solve the thigh transform from the foot rather than rotating a fixed foot
 // through the boards. The inverse scale preserves the shape of the boot.
-function soles(parts,knee,step,road,travel=0,scale=1){
- const count=road?road.beats:0
- const phase=travel*count
+function soles(parts,knee,step,road,travel=0,scale=1,id=0,shift=0,walking=false){
+ const count=road?.beats||0
  for(const i of [-1,1]){
-  const hipX=i*12,hipY=-68+knee
-  let dx=i*12,dy=-30-hipY
+  const hipX=i*12+shift,hipY=-68+knee
+  // The pelvis can move between the ankles without dragging the boots.
+  let dx=i*[21,12,19,15,20,13,16,18][id]-hipX,dy=-30-hipY,roll=0
   if(road){
-   const side=i===1?1:0
-   const j=Math.floor((phase-side)/2)*2+side
-   const a=Math.max(0,j),b=Math.min(count,j+2)
-   const u=smoothStep(phase,j<0?0:a+.22,j+2>count?count:b-.22)
-   const foot=road.delta((a+(b-a)*u)/count),root=road.delta(travel)
-   const lift=Math.sin(u*Math.PI),pull=1-lift*.82
-   dx+=(foot[0]-root[0])*pull/scale
-   dy+=(foot[1]-root[1])*pull/scale-14*lift
+   const foot=Fleet.footfall(id,i===1?1:0,count,travel*count,road.length,walking)
+   const start=road.delta(foot.from),end=road.delta(foot.to),root=road.delta(travel)
+   const pull=1-.94*smoothStep(foot.up,0,9)
+   const gap=j=>(start[j]+(end[j]-start[j])*foot.swing-root[j])*pull/scale
+   dx+=gap(0)
+   dy+=gap(1)-foot.up
+   roll=foot.roll*36
   }else dx+=i*step*.25
   const angle=-Math.atan2(dx,dy)*180/Math.PI
   const stretch=Math.max(.4,Math.hypot(dx,dy)/26)
   parts['leg'+i].setAttribute('transform',tr(hipX,hipY,angle)+' scale(1 '+stretch+')')
-  parts['boot'+i].setAttribute('transform','translate(0 26) scale(1 '+1/stretch+') rotate('+(-angle)+')')
+  parts['boot'+i].setAttribute('transform','translate(0 26) scale(1 '+1/stretch+') rotate('+(roll-angle)+')')
  }
 }
 function walkFrame(r,o,t){
  const [x,y]=r.plan.seats[o.from],[u,b]=r.plan.seats[o.to],a=r.actors[o.n],k=r.scale
- const v=o.road.progress(t,true,a.id),h=wave(t,.05,.95)**2,sway=Math.sin(v*o.road.beats*Math.PI)
- const [dx,dy]=o.road.delta(v),left=u<x?-1:1,ax=x+dx,ay=y+dy
+ const v=o.road.progress(t,true,a.id)
+ const [dx,dy]=o.road.delta(v),ax=x+dx,ay=y+dy
  a.node.setAttribute('transform',unitTransform(ax-unitInset[a.id],ay,k))
- pose(a.parts,a.id,{lean:3+12*left*h,head:-9*left*h,knee:4*sway*sway,arm:53+sway*25,off:116-sway*24,flow:24*h,road:o.road,travel:v,scale:k})
+ pose(a.parts,a.id,{road:o.road,travel:v,scale:k,walk:true,back:u<x},r.clock,t)
  const c=jewels[a.id]
  r.fx.innerHTML=seq(9,i=>{
   const [dx,dy]=o.road.delta(i/8)
@@ -129,7 +128,7 @@ function elementFrame(r,o,t){
  if(o.op==='element'){
   const q={y:-18*strike,lean:-22*warm+17*strike,knee:14*warm,arm:54-108*warm-68*strike,elbow:-18-64*warm,wrist:-48-35*warm+40*strike,off:113+62*strike,flow:21*strike,head:0}
   if(o.form)articulate(id,o.form,q,t)
-  pose(parts,id,q)
+  pose(parts,id,q,r.clock,t)
   art=runes(x+72,y-88,.54*strike,c,t*360)
   const xx=x+72+(X-x-72)*u,yy=y-88+(Y-y+88)*u-(28+Fleet.loft(id,o.form))*4*u*(1-u)
   art+=group(xx,yy,pulse,seq(9,i=>C(-i*8,i%2?7:-7,15-i*1.35,c+'9a'))+compass(31,c)+C(0,0,10,iceD))
@@ -154,11 +153,12 @@ function animateSail(from,to,id,done){
  el.append(frameEl)
  const parts=Object.fromEntries([...frameEl.querySelectorAll('[data-part]')].map(e=>[e.dataset.part,e]))
  busy=true;app.setAttribute('aria-busy','true');app.querySelector('.play').inert=true
+ const gangway={beats:[6,5,7,8,8,5,6,7][id],length:671,delta:v=>[671*v,0]}
  const t0=performance.now()
  function sailFrame(now){
-  const u=clamp((now-t0)/920),v=u*u*(3-2*u),w=Math.sin(v*6*Math.PI)
+  const u=clamp((now-t0)/920),v=Fleet.distanceAt(u,id)
   ship.setAttribute('transform',`translate(${-59+(b.x-a.x)*110*v} ${-58+(b.r-a.r)*95*v-17*Math.sin(Math.PI*v)}) scale(.18)`)
-  pose(parts,id,{x:-35+671*v,y:-43-9*Math.abs(w),lean:13,step:w*27,flow:16,arm:51+32*w,off:119-23*w})
+  pose(parts,id,{x:-35+671*v,y:-43,travel:v,walk:true,road:gangway},now,u)
   if(u>=1||motion.matches){busy=false;app.removeAttribute('aria-busy');done();return}
   raf=requestAnimationFrame(sailFrame)
  }
@@ -306,6 +306,7 @@ function actionOrders(s){
  return `<section class="desk panel" id="orders">
  <aside class="orderWatch" aria-label="Threats at the helm">${threatLine(s)||'<div class="threatLine"><b>No active threats</b></div>'}${btn('orderIntel','Intel','subtle')}</aside>
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
+ <div class="turnTools" role="group" aria-label="Plan this turn"></div>
  <div class="stationline">${ico('compass',16)} ${currentSeat}${boundRow(f,q)?' · Bound −2 damage':''}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
  ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${['guard','disrupt','center'].includes(w.op)?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
  ${focusReceipt(s)}${endControl()}<small>${next?`Next · ${actorText(s,next)}`:'Start the next round'}</small></div>`:`
