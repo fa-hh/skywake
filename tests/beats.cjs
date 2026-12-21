@@ -14,6 +14,21 @@ async function probe(p,mode,hz,gap,reduce){
   const check=(v,why)=>{if(!v)throw Error([mode,hz,gap,why].join(' '))}
   Fleet.quality(mode)
   const real=window.requestAnimationFrame
+  const labels=passingLabels
+  let walkFrames=0
+  // Sample the progress actually handed to both renderers. Only combat
+  // contacts should hold a frame, even when a tick crosses the midpoint.
+  passingLabels=(rig,cue)=>{
+   const paint=labels(rig,cue)
+   if(cue.op!=='walk')return paint
+   let frame=0
+   return u=>{
+    const raw=Math.min(1,frame++*1000/hz/cue.ms)
+    check(Math.abs(u-raw)<1e-6,'Step expected '+raw+' but showed '+u)
+    walkFrames++
+    paint?.(u)
+   }
+  }
   let next
   const checkpoints=[],impacts=[],warnings=[],times=[]
   try{
@@ -60,8 +75,9 @@ async function probe(p,mode,hz,gap,reduce){
      checkpoints.push([saved,g.draws,g.party.map(h=>h.hp),g.battle?.seats,g.battle?.foes.map(e=>e.hp)])
     }
    }
+   check(reduce?walkFrames===0:walkFrames>0,'Step sampling')
    return {checkpoints,impacts,warnings,times}
-  }finally{window.requestAnimationFrame=real}
+  }finally{window.requestAnimationFrame=real;passingLabels=labels}
  },{mode,hz,gap,reduce,fixtures,commands:[pier,garden]})
 }
 ;(async()=>{

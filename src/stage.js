@@ -349,7 +349,8 @@ function animateCompany(phases,done){
   const held=Math.min(o.pause,Math.max(0,elapsed-contact*o.ms))
   const raw=clamp((elapsed-held)/o.ms)
   // Even a dropped frame must show the exact pose where damage registers.
-  const p=!applied&&raw>=contact?contact:Fleet.poseTime(raw,o.form)
+  // Step has no impact. Holding its midpoint would compress the next stride.
+  const p=o.op==='walk'?raw:!applied&&raw>=contact?contact:Fleet.poseTime(raw,o.form)
   labels?.(p)
   if(['enemySupport','interrupt','phaseShift','evade'].includes(o.op)){
    stageSpecial(r,o,p,t)

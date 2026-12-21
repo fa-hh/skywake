@@ -1,6 +1,6 @@
 # Skywake 7.3 · Controls
 
-Press **?** or choose **Field guide** to see the key list. Choose **v7.3.0** on the title screen or **What’s new** in the game menu for the build and save rules.
+Press **?** or choose **Field guide** to see the key list. Choose **v7.3.1** on the title screen or **What’s new** in the game menu for the build and save rules.
 
 | Key | Menu or action |
 | --- | --- |

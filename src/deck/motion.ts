@@ -328,6 +328,22 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   handle(a,p,dest,t,accent.grip)
 }
 
+// The authored and IK rotations of two grips pass through a half turn.
+// Choosing the shortest arc per frame flips the bend at that crossing.
+// Bisect the authored arc so both halves interpolate in the same direction,
+// independent of which frames ran before this one.
+function blendGrip(q:Quaternion,target:Quaternion,mix:number,authoredArc:boolean){
+  if(authoredArc && q.dot(target)<0 && mix<1){
+    const mid=new Quaternion(q.x+target.x,q.y+target.y,q.z+target.z,q.w+target.w)
+    if(mid.lengthSq()>1e-8){
+      mid.normalize()
+      if(mix<=.5)return q.slerp(mid,2*mix)
+      return q.copy(mid).slerp(target,2*mix-1)
+    }
+  }
+  return q.slerp(target,mix)
+}
+
 // Bend toward a hand target in chest space. The upper and lower arms keep
 // their lengths, even when the off hand cannot reach a distant tool.
 function grip(a:Hero,i:number,goal:Vector3,mix:number,axis?:Vector3){
@@ -340,11 +356,11 @@ function grip(a:Hero,i:number,goal:Vector3,mix:number,axis?:Vector3){
   const along=V(side,0,0)
   const upper=new Quaternion().setFromUnitVectors(along,elbow.normalize())
   const lower=new Quaternion().setFromUnitVectors(along,to.sub(elbow.multiplyScalar(24)).normalize())
-  arm.shoulder.quaternion.slerp(upper,mix)
+  blendGrip(arm.shoulder.quaternion,upper,mix,a.id===3&&i===0)
   arm.elbow.quaternion.slerp(upper.invert().multiply(lower),mix)
   if(axis){
     const held=new Quaternion().setFromUnitVectors(V(1,0,0),axis.normalize())
-    arm.tool.quaternion.slerp(lower.invert().multiply(held),mix)
+    blendGrip(arm.tool.quaternion,lower.invert().multiply(held),mix,a.id===7&&i===1)
   }
 }
 

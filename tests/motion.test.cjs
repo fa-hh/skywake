@@ -363,6 +363,31 @@ test('Step, Strike, class moves and Block meet the live guard at both boundaries
   }
 })
 
+// A change of quaternion hemisphere can send the hand around the other
+// side of its target in a single frame, even when the root is stationary.
+for(const [id,name] of [[3,'Pip'],[7,'Una']]){
+  test(name+' holds a continuous grip through wind-up and recovery',()=>{
+    const unit=recruit(new Workshop(new Scene()),id)
+    const hand=unit.arms[id===3?0:1].tool
+    for(const form of [1,2,0])for(const op of ['skill','strike']){
+      const p={op,n:0,i:0,ok:true,form}
+      const start=V(),end=V(300,69,100)
+      let prev
+      for(let k=0;k<=2000;k++){
+        const u=k/2000
+        if(u>.19&&u<.42){prev=undefined;continue}
+        stance(unit,start,end,p,u,900+1200*u,0,false,tall.w)
+        const point=hand.localToWorld(V(id===3?0:40,0,0))
+        if(prev){
+          const gap=point.distanceTo(prev)
+          assert.ok(gap<3,`${op} form ${form} at ${u} moved ${gap} units in 0.0005 of the pose`)
+        }
+        prev=point
+      }
+    }
+  })
+}
+
 test('eight independent idle and stride cycles ease into and out of travel',()=>{
   const idle=new Set(),stride=new Set()
   for(let id=0;id<8;id++){
