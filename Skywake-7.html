@@ -9549,19 +9549,47 @@ function prepareCue(r,phase){
  if(phase.timing&&phase.op!=='interrupt')plan.ms=phase.timing.durationMs
  return plan
 }
+// The labels sit on the shared overlay above the actors. Clear only the
+// panels crossed by the travelling body, keeping the other rows readable.
+function passingLabels(r,o){
+ if(!o.road||!r.plan)return null
+ const {seats,span,left,pitch}=r.plan
+ const edge=left-span/2
+ const panels=[...app.querySelectorAll('.plates [data-plate],.plates [data-station]')].map(node=>{
+  const {plate,station}=node.dataset
+  if(station!==undefined)return {node,x:edge/2,y:(+station+.5)*pitch,w:edge/2,h:pitch/2}
+  const [x,y]=seats[+plate]
+  return {node,x,y:y+27,w:span/2,h:21}
+ })
+ const [startX,startY]=r.positions[o.n],id=r.actors[o.n].id
+ const walk=o.op==='walk'
+ return t=>{
+  const u=o.road.progress(t,walk,id)
+  const [dx,dy]=o.road.delta(u)
+  const x=startX+dx,y=startY+dy-58
+  const moving=smoothStep(t,0,.115)-smoothStep(t,.88,1)
+  for(const panel of panels){
+   const distance=Math.max(Math.abs(x-panel.x)-panel.w-33,Math.abs(y-panel.y)-panel.h-50)
+   const dim=moving*(1-smoothStep(distance,0,38))
+   if(dim>0)panel.node.setAttribute('opacity',(1-.97*dim).toFixed(3))
+   else if(panel.node.hasAttribute('opacity'))panel.node.removeAttribute('opacity')
+  }
+ }
+}
 function animateCompany(phases,done){
  cancelAnimationFrame(raf)
  const r=stageRig(),banner=document.createElement('span')
  busy=true
  app.setAttribute('aria-busy','true');app.querySelector('.play').inert=true
  banner.className='callout';(app.querySelector('.timeline')||app.querySelector('.field')).append(banner)
- let previous,elapsed=0,step=0,applied=false,o
+ let previous,elapsed=0,step=0,applied=false,o,labels
  function frame(t){
   if(!phases[step]||motion.matches){
    busy=false;app.removeAttribute('aria-busy');done();return
   }
   if(!o){
    o=prepareCue(r,phases[step])
+   labels=passingLabels(r,o)
    previous=t;elapsed=0;applied=false
    if(['walk','strike','skill','return'].includes(o.op))app.querySelector('[data-action]').before(r.actors[o.n].node)
    app.querySelector('.field').classList.toggle('inTransit',!!o.road)
@@ -9582,6 +9610,7 @@ function animateCompany(phases,done){
   const raw=clamp((elapsed-held)/o.ms)
   // Even a dropped frame must show the exact pose where damage registers.
   const p=!applied&&raw>=contact?contact:Fleet.poseTime(raw,o.form)
+  labels?.(p)
   if(['enemySupport','interrupt','phaseShift','evade'].includes(o.op)){
    stageSpecial(r,o,p,t)
   }else if(o.op==='siphon'){
