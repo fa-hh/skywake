@@ -175,7 +175,7 @@ function intentArea(v){
  }
  return v.all?'All heroes':v.rows?v.rows.map(i=>stations[i].name).join(' + '):v.area?stations[station(v.seat)].name:seatName(v.seat)
 }
-const beatText=v=>v.beat?` · Beat ${v.beat}/${v.beats}`:''
+const beatText=v=>v.extra?' · Extra':v.beat?` · Beat ${v.beat}/${v.beats}`:''
 const beatWindow=v=>v.beat===1?'After the first hero. ':v.beat===2?'After the remaining heroes. ':''
 const actorText=(s,v)=>v.kind==='hero'?player(s,v.i):v.kind==='trap'?v.name:`${letters[v.i]} · ${s.battle.foes[v.i].name}`
 const inLine=s=>s.battle.line.filter((v,j)=>!j||v.kind==='hero'&&alive(s.party[v.i])||v.kind!=='hero'&&!inactive(s.battle,v))
@@ -183,7 +183,7 @@ function timeline(s){
  const f=s.battle
  return `${lookout.lesson(4,'<b>Intel</b> shows who’s at risk. Pick a foe, then Strike.')}<div class="timeline" aria-label="Initiative order"><b data-round="R${f.round+1}">Round ${f.round+1}</b><ol>${inLine(s).map((v,j)=>{
   const ally=v.kind==='hero',haz=v.kind==='trap',text=ally?who(s.party[v.i]):haz?'Trap':letters[v.i]
-  return `<li class="token ${v.kind}" aria-label="${actorText(s,v)}" ${!j?'aria-current="step"':''}>${ally?portrait(s.party[v.i].id):haz?ico('storm',17):ico('sword',15)}<span>${text}</span></li>`
+  return `<li class="token ${v.kind}${v.extra?' extraTurn':''}" aria-label="${actorText(s,v)}${v.extra?' · Extra turn':''}" ${!j?'aria-current="step"':''}>${ally?portrait(s.party[v.i].id):haz?ico('storm',17):ico('sword',15)}<span>${text}${v.extra?' +':''}</span></li>`
  }).join('')}</ol>${btn('intent','Intel '+ico('help',16),'subtle')}</div>`
 }
 // A vacant berth can still be dangerous. Watchkeeper redirects only one live Claw.
@@ -219,13 +219,35 @@ function intentRows(s,detail=false){
    <b>${letters[v.i]} · ${v.name}${beatText(v)}</b><span>${off?'Cancelled':v.support==='cover'?'−3 to next hit':'−4 to next hit'}</span><em>${off?'':dst}</em>
    ${detail&&!off?`<small>${beatWindow(v)||'After hero turns. '}${combatCues[v.cue].counter}</small>`:''}</div>`
   return `<div data-threat="${threatGlyph(v)}" data-area="${area.join(' ')}"${attrs} class="forecast ${off?'cancelled':''} ${v.kind}"><b>${threatGlyph(v)}<span class="attackName"> · ${v.name}${beatText(v)}</span></b>${off?'<span>Cancelled</span>':`<span class="hitrisk">${v.chance}% · ${v.raw}<span class="damageUnit"> dmg</span></span><em>${intercepted?who(s.party[targets[0]])+' guards · '+dst:dst}${pushes(s,v)?'<span class="pushCue"> ↝</span>':''}</em>`}
-  ${detail&&!off?`<small>${beatWindow(v)}${targets.map(j=>`${who(s.party[j])} −${projectedHarm(s,v,j,f.seats[j],safety)}${pushes(s,v)&&(f.anchor[j]||f.windward?.[j])?' · Push prevented':''}`).join(' · ')||'Clear · Attack will miss unless occupied'}${pushes(s,v)?' · Push on damage unless anchored':''}${v.channel?' · '+(shapeCounter[v.shape]||combatCues[v.cue].counter):''}${v.bind?' Damage binds this row through the next round.':''}</small>`:''}</div>`
+  ${detail&&!off?`<small>${beatWindow(v)}${targets.map(j=>incomingText(s,v,j,safety)).join(' · ')||'Clear · Attack will miss unless occupied'}${!s.tempoRules&&pushes(s,v)?' · Push on damage unless anchored':''}${v.channel?' · '+(shapeCounter[v.shape]||(s.tempoRules&&binds(v)?'Leave the marked berths, Block, or interrupt this slot.':combatCues[v.cue].counter)):''}${binds(v)&&s.tempoRules?' A successful Bind affects only the hit berth.':v.bind?' Damage binds this row through the next round.':''}</small>`:''}</div>`
  }).join('')
+}
+function resistText({type,resistance}){
+ return damageLabels[type]+(resistance===0?'':resistance>0?' · '+resistance+'% resistance':' · '+(-resistance)+'% weakness')
+}
+function effectText({kind,chance,resistance}){
+ const adjustment=resistance===0?'':resistance>0?' (−'+resistance+' pp resistance)':' (+'+(-resistance)+' pp weakness)'
+ return statusLabels[kind]+' '+chance+'%'+adjustment
+}
+function incomingText(s,v,j,safety){
+ const f=s.battle,p=s.party[j]
+ const harm=projectedHarm(s,v,j,f.seats[j],safety)
+ const impact=incomingDamage(s,v,j),effect=incomingEffect(s,v,j,harm)
+ const anchored=pushes(s,v)&&(f.anchor[j]||f.windward?.[j])
+ const modifiers=impact.type?' ('+resistText(impact)+')':''
+ return who(p)+' −'+harm+modifiers+(effect?' · '+effectText(effect)+' on damage':anchored?' · Push prevented':'')
+}
+function initiativeText(s){
+ if(!s.tempoRules)return ''
+ const extra=s.battle.line.find(v=>v.extra)
+ const odds=tempoCandidates(s).map(v=>actorText(s,v)+' '+v.chance+'%')
+ return `<p><b>Initiative</b> · One extra turn at most each round. ${extra?actorText(s,extra)+' has the queued extra turn. ':''}
+ Odds at round start by speed · ${odds.join(' · ')}</p>`
 }
 function showIntel(){
  const s=g,f=s.battle
  pop('Round '+(f.round+1)+' · Intent',`${lookout.tip('intel','A <b>forecast</b> shows a foe’s next move and target. Letters mark foes. <b>!</b> marks a trap.')}<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
- <div class="detailRisk">${intentRows(s,true)}</div>
+ ${initiativeText(s)}<div class="detailRisk">${intentRows(s,true)}</div>
  ${f.foes.filter(e=>alive(e)&&e.enemyId==='stormheart').map(e=>`<p><b>${stormPhases[stormPhase(e)]}</b> · ${stormDefenses[stormPhase(e)]} The marked berths stay locked for this round.</p>`).join('')}
  ${f.foes.some(v=>alive(v)&&v.plate)?'<p><b>Coalback plate</b> · First direct hit loses 3 each round. Bypass it from Prow or with Flux or Quarry.</p>':''}
  <p>Damage above assumes the crew stays put. Row attacks hit both berths. ${modernVoyage(s)?'Disrupt spends 1 Focus and your secondary, once per crew per round. It cancels the selected foe’s next special, costs 2 primary damage and rules out the Class move this turn.':s.encounterRules?'Disrupt spends 1 Focus and your primary to cancel the selected foe’s next special. The announced attack stays locked until it resolves.':s.combatRules?`Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass${s.artifact===0?' or your Windward Seal':''}.`:'Squall pushes wounded heroes to a vacant spot.'} ${usesSequences(s)?'A staggered attack has two separate slots. Block absorbs damage from the next damaging slot. Disrupt cancels only one beat. ':''}Traps resolve last on odd rounds.</p>
@@ -242,7 +264,8 @@ function stepInfo(s,q){
  for(const {v,off,targets,safety,intercepted} of deckForecast(preview)){
   if(off||!targets.includes(s.turn))continue
   const harm=projectedHarm(preview,v,s.turn,q,safety)
-  threats.push(`${threatGlyph(v)} ${v.name} ${v.chance}% · ${harm}&nbsp;dmg${intercepted?' (guard)':''}`)
+  const effect=incomingEffect(preview,v,s.turn,harm)
+  threats.push(`${threatGlyph(v)} ${v.name} ${v.chance}% · ${harm}&nbsp;dmg${effect?' · '+effectText(effect)+' on damage':''}${intercepted?' (guard)':''}`)
  }
  const effect=f.cut&&!s.battle.cut?'Trap disarmed':preview.fx.length>1?`Tow ${who(s.party[preview.fx[1].n])} to ${seatName(paired(q))}`:''
  const risk=threats.map(text=>`<small class="dangerText">${text}</small>`).join('')

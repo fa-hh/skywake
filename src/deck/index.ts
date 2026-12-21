@@ -169,7 +169,7 @@ class Display{
     this.falls=[]
     this.enemies.forEach((e,i)=>{
       const alive=l.enemies[i].alive&&!this.fallen.has(i)
-      const damage=p&&!incoming&&p.ok?(p.i===i?p.dmg:p.chain?.includes(i)?p.arcDamage??5:0):0
+      const damage=p&&!incoming&&p.ok?(p.i===i?p.dmg:p.chain?.includes(i)?p.chainDamage?.[i]??p.arcDamage??5:0):0
       const fall=p?.defeated?.includes(i)?Math.max(0,(t-.5)*2):0
       const shock=damage?kick*hitWeight(damage):0
       const move=p&&p.i===i&&(p.op==='foe'||ritual)?p:undefined

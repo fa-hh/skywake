@@ -279,6 +279,7 @@ function pack(s){
   const first=firstWideStep(s.actions)
   if(s.voyageRules){
    const voyage=[...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules,s.voyageRules]
+   if(s.tempoRules)return encode([...voyage,s.turnPlanRules||0,s.tempoRules],13)
    return s.turnPlanRules?encode([...voyage,s.turnPlanRules],12):encode(voyage,11)
   }
   if(s.encounterRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules],10)
@@ -292,7 +293,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11,12].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11,12,13].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -331,6 +332,10 @@ function unpack(text){
   enableVoyage(s,o.data[11])
  }
  if(o.version===12)expect(o.data[12]===turnPlanRevision)
+ if(o.version===13){
+  expect(o.data[13]===tempoRevision&&(o.data[12]===0||o.data[12]===turnPlanRevision))
+  s.tempoRules=o.data[13]
+ }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)
   if(i===focusAt)focusRules(s,focusAt)
@@ -340,6 +345,6 @@ function unpack(text){
   if(o.version===1)expect(Array.isArray(a)&&a[0]!=='pace')
   action(s,a)
  }
- expect(o.version===12?s.turnPlanRules===o.data[12]:!s.turnPlanRules)
+ expect((s.turnPlanRules||0)===(o.version>=12?o.data[12]:0))
  return s
 }

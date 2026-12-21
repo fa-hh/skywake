@@ -144,7 +144,7 @@ const mayDisrupt=s=>s.encounterRules&&hero(s).focus>0&&!!channelSlot(s.battle,s.
 const gearReady=s=>s.battle.cooled[s.turn]<s.battle.round&&s.battle.side?.talent!==5
 const activeSetup=(s,e,key)=>e[key]?.by!==s.turn&&e[key]?.until>=s.battle.round
 const wardFor=(s,ward)=>s.encounterRules?ward+(s.battle.shelter||0):ward
-const boundRow=(f,seat)=>f.bound?.[station(seat)]>=f.round
+const boundRow=(f,seat)=>f.bound?.[station(seat)]>=f.round||f.gripped?.[seat]>=f.round
 
 function mayTalent(s){
  const f=s.battle,h=hero(s),d=talent(s)

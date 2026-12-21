@@ -33,7 +33,7 @@ async function verify(browser,width,height,mode){
     await press('recruit')
     await press('sail')
     assert.equal(await p.title(),'Skywake 7 · The Tidekeeper')
-    assert.equal(JSON.parse(await save()).version,11)
+    assert.equal(JSON.parse(await save()).version,13)
 
     await load('center-empty-focus')
     await order('center')

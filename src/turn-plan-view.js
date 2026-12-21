@@ -67,8 +67,11 @@ function turnPlanButton(s){
 function planImpact(view){
  if(view.focus!==undefined)return '+'+view.focus+' Focus'
  if(view.ward!==undefined)return (view.ward===100?'Full ward':view.ward+' ward')+(view.strain?' · −'+view.strain+' HP':'')
- return view.chance+'% hit · '+view.dmg+' damage'+(view.defeats?' · Lethal on hit':'')+
-  (view.arc?' · Arc '+view.arc.dmg+' to '+letters[view.arc.target]:'')
+ return view.chance+'% hit · '+view.dmg+' damage on hit'+(view.defeats?' · Lethal on hit':'')+
+  (view.arc?' · Arc '+view.arc.dmg+' to '+letters[view.arc.target]:'')+
+  (view.tuning?' · '+resistText(view.tuning):'')+
+  (view.status?' · '+effectText(view.status)+' on hit'+(view.status.damage!=null?' · '+view.status.damage+' round-end damage':''):'')+
+  (view.arcs?.length?' · Arc '+view.arcs.map(arc=>letters[arc.target]+' '+arc.damage+' dmg ('+resistText(arc)+')').join(', '):'')
 }
 function showTurnPlan(target=g.battle.target,focusTarget=false,suggest=false){
  const plan=turnPreview(g,target)
@@ -82,7 +85,8 @@ function showTurnPlan(target=g.battle.target,focusTarget=false,suggest=false){
    <small>Aim misses: ${planImpact(miss)}</small><small>Overall with Aim: ${combined}% hit</small>`:
    op==='center'?`<small>After Aim: ${planImpact(success)}</small>`:''):''
   const anchor=op==='element'&&affinity(h)===1?`<small>Rimeglass anchors a standing ally on hit. Suggest and Auto anchor ${who(h)}.</small>`:''
-  return `<div><b>${planNames[op]}${cost}</b><small>${plan.aim===null?'Now':'Without Aim'}: ${planImpact(direct)}</small>${details}${anchor}</div>`
+  const name=op==='skill'?crew[h.id].skill:op==='element'?elements[affinity(h)].name:planNames[op]
+  return `<div><b>${name}${cost}</b><small>${plan.aim===null?'Now':'Without Aim'}: ${planImpact(direct)}</small>${details}${anchor}</div>`
  }).join('')
  const options=weightedOptions(g,target),total=options.reduce((sum,row)=>sum+row.weight,0)
  const shares=options.map(({op,weight})=>planNames[op]+' '+new Intl.NumberFormat(undefined,{maximumFractionDigits:2}).format(100*weight/total)+'%').join(' · ')
@@ -118,7 +122,7 @@ function editTurnWeights(target){
  <p>Use 0 to exclude a move. Leave all at 0 for manual play.</p>
  <form class="planWeights">${fields.map((name,i)=>`<label>${name}
   <input type="number" inputmode="numeric" min="0" max="100" step="1" value="${weights[i]}" required></label>`).join('')}</form>
- <div id="weightFormat">${g.turnPlanRules?'Format 12 · planner '+g.turnPlanRules:
+ <div id="weightFormat">${g.tempoRules?'Format 13 · Saving updates this hero’s weights. Auto stays off until you choose it.':g.turnPlanRules?'Format 12 · planner '+g.turnPlanRules:
   '<b>Saving upgrades this voyage to format 12.</b> Older builds can’t load it. Close without saving and export first to keep a format 11 copy.'}
   ${lookout.practice?' Practice leaves your real saves untouched.':''}</div>
  <div class="row">${pick('planTarget',target,'Back')}${pick('saveTurnWeights',target,'Save weights','gold','aria-describedby="weightFormat"')}</div>

@@ -131,6 +131,14 @@ function schedule(s){
  heroes.slice(2).forEach(addHero)
  foes.forEach((v,j)=>{if(heroes.length<=2||j)addFoe(v,j)})
  f.line.push(...delayed,...staggered)
+ if(s.tempoRules){
+  const extra=tempoSlot(s,heroes,foes)
+  if(extra){
+   f.line.push(extra)
+   const name=extra.kind==='hero'?who(s.party[extra.i]):f.foes[extra.i].name
+   tell(s,`Initiative · ${name} gains the extra turn this round.`)
+  }
+ }
  if(fair(s)&&f.round%2===0){
   const t=floorOf(s)
   f.line.push({kind:'trap',seat:f.seats[heroes[(heroes.length-1+f.round)%heroes.length]],area:t.all,all:t.all,chance:t.risk,name:t.trap,raw:t.harm})
@@ -214,16 +222,20 @@ function deckPreview(s,op){
  const dmg=Math.max(1,raw[op]+pierce+(aim?buff.damage:0)+(e.mark?3:0)+(e.quarry?4:0)-shell+(pos===2?2:0)+plus+edge.power-plate+mod.damage)
  const evasion=(enemyFamilies[e.enemyId]?.evasion??[0,6,3][e.type])+(e.boss?4:0)
  const chance=Math.min(100,raw[op+'Hit']-evasion+(aim?buff.hit:0)+(pos===1?10:0)+edge.hit+mod.hit)
- return {dmg,chance,plus,edge}
+ if(!s.tempoRules)return {dmg,chance,plus,edge}
+ const tuning=primaryTuning(s,op,dmg)
+ return {dmg:tuning.impact.damage,chance,plus,edge,...tuning}
 }
 function linkedOther(f){
  return linked(f,f.foes[f.target])?f.foes.findIndex((v,i)=>i!==f.target&&alive(v)&&linked(f,v)):-1
 }
-function castElement(s,fx,n){
+function castElement(s,fx,n,attack={}){
  const f=s.battle,h=hero(s),e=current(s),which=affinity(h)
  if(which===0){
-  e.burn={n:s.turn,d:5}
-  tell(s,`Gear · Cinder Coil scorched ${letters[f.target]} until round end.`)
+  if(!s.tempoRules||attack.status&&effectRoll(s,letters[f.target],attack.status)){
+   e.burn={n:s.turn,d:attack.status?.damage??5}
+   tell(s,`Gear · Cinder Coil scorched ${letters[f.target]} until round end.`)
+  }
  }else if(which===1){
   f.anchor[n]=true;fx.protect=n
   tell(s,`Gear · Rimeglass anchors ${who(s.party[n])} this round.`)
@@ -231,7 +243,7 @@ function castElement(s,fx,n){
   const j=linkedOther(f)
   if(j>=0){
    const boost=trained(h,5,1)
-   fx.arcDamage=boost?12:6
+   fx.arcDamage=attack.arcs?.[0]?.damage??(boost?12:6)
    fx.chain.push(j);harmFoe(s,j,fx.arcDamage)
    if(s.encounterRules)revealDecoy(s,j,'Stormwire')
    if(s.combatRules)breakSiphon(s,j)
@@ -275,18 +287,20 @@ function deckPrimary(s,op,n){
    if(a.plus)forewarned(s,h,`+${a.plus} damage`)
    if(e.mark)e.mark--
    if(e.quarry)e.quarry--
-   if(element)castElement(s,fx,n)
+   if(element)castElement(s,fx,n,a)
    if(op==='strike'){
     recoverSteadyFocus(s)
     if(s.classRules)strikeGift(s,h,fx)
     if(!alive(e)&&bonus(h,'finisher'))changeFocus(s,h,bonus(h,'finisher'),'Echo pin · Finishing Strike')
-    if(trained(h,3,1)&&alive(e)){e.mark=Math.max(e.mark||0,1);forewarned(s,h,'Flux primed')}
+    if(trained(h,3,1)&&alive(e)&&(!s.tempoRules||a.status&&effectRoll(s,letters[i],a.status))){
+     e.mark=Math.max(e.mark||0,1);forewarned(s,h,'Flux primed')
+    }
    }
    if(skill){
     recover(s,h,bonus(h,'heal'))
     if(id===0)f.cover=100
     if(id===1)s.party.filter(alive).forEach(p=>recover(s,p,5))
-    if(id===3)e.mark=2
+    if(id===3&&(!s.tempoRules||a.status&&effectRoll(s,letters[i],a.status)))e.mark=2
     if(id===4){
      const special=s.encounterRules&&channelSlot(f,i)
      if(special)interruptSlot(s,special,title)
@@ -296,12 +310,17 @@ function deckPrimary(s,op,n){
     if(id===5)f.foes.forEach((v,j)=>{
      if(alive(v))v.link=f.round+1
      if(j!==i&&alive(v)){
-      harmFoe(s,j,5);fx.chain.push(j)
+      const damage=a.arcs?.find(arc=>arc.target===j)?.damage??5
+      if(s.tempoRules){
+       fx.chainDamage??={}
+       fx.chainDamage[j]=damage
+      }
+      harmFoe(s,j,damage);fx.chain.push(j)
       if(s.encounterRules)revealDecoy(s,j,'Arc chain')
       if(s.combatRules)breakSiphon(s,j)
      }
     })
-    if(id===6)e.quarry=2
+    if(id===6&&(!s.tempoRules||a.status&&effectRoll(s,letters[i],a.status)))e.quarry=2
     if(id===7){
      for(const p of s.party)if(p!==h){
       if(!alive(p))recover(s,p,9)
@@ -321,7 +340,7 @@ function deckPrimary(s,op,n){
 function projectedHarm(s,v,j,q=s.battle.seats[j],shield=wardFor(s,s.battle.cover)){
  const f=s.battle,p=s.party[j]
  const stats=ratings(s,p),trap=v.kind==='trap'
- return Math.max(0,v.raw-(trap?stats.trap:stats.armor)-(station(q)===0?2:0)-(trap?(station(q)===3?4:0):shield)-(f.anchor[j]?3:0))
+ return Math.max(0,incomingDamage(s,v,j).damage-(trap?stats.trap:stats.armor)-(station(q)===0?2:0)-(trap?(station(q)===3?4:0):shield)-(f.anchor[j]?3:0))
 }
 function intentTargets(s,v,escort=s.battle.escort){
  const f=s.battle
@@ -373,7 +392,7 @@ function runIntent(s,v){
  }
  tell(s,`${label} · ${struck.map(([j,d])=>who(s.party[j])+' −'+d).join(', ')}`)
  if(trap)return
- if((v.bind||v.cue==='constrict'&&!v.variant)&&struck.some(([,damage])=>damage>0)){
+ if(!s.tempoRules&&binds(v)&&struck.some(([,damage])=>damage>0)){
   const row=station(v.seat)
   f.bound[row]=f.round+1
   tell(s,`${stations[row].name} · Bound through round ${f.round+2}. Attacks from that row deal 2 less damage.`)
@@ -383,6 +402,12 @@ function runIntent(s,v){
  for(const [j,d] of struck){
   const p=s.party[j]
   if(!alive(p))continue
+  const effect=incomingEffect(s,v,j,d,p.hp+d)
+  if(effect?.kind==='bind'&&effectRoll(s,who(p),effect)){
+   f.gripped??=[]
+   f.gripped[f.seats[j]]=f.round+1
+   tell(s,`${seatName(f.seats[j])} · Bound through round ${f.round+2}. Attacks from that berth deal 2 less damage.`)
+  }
   if(d&&f.rip[j]&&alive(e)){
    f.rip[j]=false
    const power=5+bonus(p,'rip')
@@ -390,7 +415,7 @@ function runIntent(s,v){
    harmFoe(s,v.i,power)
    tell(s,`Reaction · ${who(p)} returned ${power} to ${letters[v.i]}.`)
   }
-  if(pushes(s,v)&&d&&!f.anchor[j]&&!f.windward?.[j]){
+  if(s.tempoRules?effect?.kind==='shove'&&effectRoll(s,who(p),effect):pushes(s,v)&&d&&!f.anchor[j]&&!f.windward?.[j]){
    const open=openSeats(f).sort((a,b)=>a-b).find(q=>station(q)!==station(v.seat))
    if(open!=null)stepTo(s,j,open,v.name)
   }

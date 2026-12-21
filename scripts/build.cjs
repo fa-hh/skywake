@@ -9,7 +9,7 @@ const output = path.join(root, 'Skywake-7.html')
 const read = file => fs.readFileSync(path.join(root, file), 'utf8')
 const readScripts = names => names.map(name => read(`src/${name}.js`)).join('\n')
 // The classic scripts share one scope. Keep their evaluation order stable.
-const rules = () => readScripts(['sky', 'cast', 'engine', 'tactics', 'initiative', 'classes', 'fair-combat', 'fair-rooms', 'voyage-six', 'enemy-sequences', 'voyage-seven', 'turn-plan'])
+const rules = () => readScripts(['sky', 'cast', 'engine', 'tactics', 'initiative', 'classes', 'fair-combat', 'fair-rooms', 'voyage-six', 'enemy-sequences', 'voyage-seven', 'turn-plan', 'tempo'])
 
 function build() {
   let css = ''

@@ -35,7 +35,7 @@ async function check(browser,width,height,mode){
     await press('fair')
     await press('recruit')
     await press('sail')
-    assert.equal(JSON.parse(await state()).version,11)
+    assert.equal(JSON.parse(await state()).version,13)
     assert.equal(await p.title(),'Skywake 7 · The Tidekeeper')
 
     await restore('coilwyrm-constrict')

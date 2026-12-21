@@ -103,7 +103,7 @@ export const hump=(t:number,a:number,b:number)=>Math.sin(Math.PI*span(t,a,b))
 export const show=(part:Group, k:number)=>part.scale.setScalar(Math.max(.00001,k))
 export type Pair=[number,number]
 export type Phase={setup?:number,line?:number,form?:number,phase?:number,road?:import('./path').Course, defeated?:number[], op:string,title:string,n:number,i:number,ok:boolean,chain?:number[],struck?:Pair[],
-  protect?:number,from?:number,to?:number,dmg?:number,element?:number,arcDamage?:number,
+  protect?:number,from?:number,to?:number,dmg?:number,element?:number,arcDamage?:number,chainDamage?:Record<number,number>,
   enemyId?:string,cue?:string,area?:number[],intentId?:string,variant?:string,sequence?:string,beat?:number,beats?:number,shape?:string,
   timing?:{durationMs:number,impactMs:number}}
 export type Layout={w:number,h:number,spots:Pair[],seats:Pair[],positions:Pair[],tall:boolean,

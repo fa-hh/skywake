@@ -44,8 +44,8 @@ async function controls(browser) {
     const printed = [...guide.matchAll(/^\| (.) \| ([^|]+) \|$/gm)].map(([,key,name]) => [key,name]);
     assert.deepEqual(printed,await p.evaluate(() => shortcuts.map(([key,name]) => [key,name])));
     await tap('[data-do=release]');
-    assert.match(await title(),/Skywake · 7\.2/);
-    assert.match(await p.locator('.versions').innerText(),/Format 11 · voyage rules 2/);
+    assert.match(await title(),/Skywake · 7\.3/);
+    assert.match(await p.locator('.versions').innerText(),/Format 13 · voyage rules 2/);
     await p.keyboard.press('Escape');
     await p.keyboard.press('?');
     assert.equal(await title(), 'Field guide');

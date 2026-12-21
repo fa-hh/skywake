@@ -157,7 +157,7 @@ function paintPhase(r,o,t){
     if(id===5){
      const lightning=(u,b,d,h)=>P(`M${u} ${b}L${(u+d)/2-15} ${(b+h)/2+18}l32 -26L${d} ${h}`,'none',iceD,5,`opacity="${wave(t,.3,.76)}"`)
      art+=lightning(x+110,a+q.y,u,b)
-     if(t>=contact)for(const i of o.chain)art+=lightning(X,Y,...r.spots[i])+show(i,o.arcDamage??5,c)
+     if(t>=contact)for(const i of o.chain)art+=lightning(X,Y,...r.spots[i])+show(i,arcImpact(o,i),c)
     }
    }else if(id===7){
     Object.assign(q,{arm:54-43*leap,wrist:-54+58*strike,off:113-99*leap,lean:5+19*leap})
@@ -207,7 +207,7 @@ function syncHit(o,following){
  }else if(['strike','skill','element','return','burn'].includes(o.op)){
   reduce('foe'+o.i,o.dmg)
   if(o.restored)paintHealth('hero'+o.restored.index,o.restored.hp)
-  for(const j of o.chain||[])reduce('foe'+j,o.arcDamage??5)
+  for(const j of o.chain||[])reduce('foe'+j,arcImpact(o,j))
   // Revives and class healing precede any incoming blows in Quick play.
   if(o.op==='skill')g.party.forEach((p,j)=>{
    const future=following.flatMap(v=>v.struck||[]).filter(([i])=>j===i)
@@ -219,7 +219,7 @@ function syncHit(o,following){
 function paintNumbers(r,o,t){
  const k=impactProgress(t)
  if(o.struck||!o.ok||k<=0||k>=1){r.fx.replaceChildren();return}
- const attacks=o.struck||((o.dmg!=null&&o.op!=='guard')?[[o.i,o.dmg],...(o.chain||[]).map(i=>[i,o.arcDamage??5])]:[])
+ const attacks=o.struck||((o.dmg!=null&&o.op!=='guard')?[[o.i,o.dmg],...(o.chain||[]).map(i=>[i,arcImpact(o,i)])]:[])
  r.fx.innerHTML=attacks.map(([i,d])=>{
   const [x,y]=(o.struck?r.positions:r.spots)[i]
   const top=Math.max(54,y-(o.struck?94:25)-k*38)
@@ -282,7 +282,7 @@ function prepareCue(r,phase){
  if(phase.ok&&phase.dmg&&phase.op!=='guard'){
   for(const i of [phase.i,...(phase.chain||[])]){
    const hp=Number(app.querySelector(`[data-live="foe${i}"]`)?.dataset.value)
-   if(hp>0&&hp<=(i===phase.i?phase.dmg:phase.arcDamage??5))defeated.push(i)
+   if(hp>0&&hp<=(i===phase.i?phase.dmg:arcImpact(phase,i)))defeated.push(i)
   }
  }
  const plan=Fleet.plan({...phase,defeated},r.positions)
@@ -401,3 +401,4 @@ function animateCompany(phases,done){
  }
  raf=requestAnimationFrame(frame)
 }
+const arcImpact=(phase,i)=>phase.chainDamage?.[i]??phase.arcDamage??5
