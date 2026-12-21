@@ -234,7 +234,7 @@ function record(s,a){
   if(!counts){counts=new Map();swingCounts.set(s,counts)}
   // Keep recurring moves independent of the three-round pattern cycle.
   const key=foe?'foe/'+cue.i+'/'+(cue.variant||'regular'):cue.op+'/'+cue.n
-  if(!(s.encounterRules>2)){
+  if(!s.voyageRules){
    // Published recordings and their archived saves keep the same choreography.
    const form=counts.get(key)||0
    swingForms.set(cue,form)
@@ -272,6 +272,7 @@ function pack(s){
  if(s.deckAt!=null){
   const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
   const first=firstWideStep(s.actions)
+  if(s.voyageRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules,s.voyageRules],11)
   if(s.encounterRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules],10)
   if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0],9)
   if(s.classRules)return encode([...data,first,s.classRules],7)
@@ -283,7 +284,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -313,9 +314,13 @@ function unpack(text){
   s.combatRules=combatRevision
   if(o.data[9])s.roomRules=fairRoomRevision
  }
- if(o.version===10){
+ if(o.version>=10){
   expect([1,encounterRevision].includes(o.data[10])&&Boolean(s.roomRules)===fair(s))
   s.encounterRules=o.data[10]
+ }
+ if(o.version===11){
+  expect(s.encounterRules===encounterRevision&&o.data[11]===voyageRevision)
+  enableVoyage(s)
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)

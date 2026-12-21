@@ -40,12 +40,13 @@ function routeReward(s,route){
 }
 
 function routeOffer(s,route){
+ if(modernVoyage(s))return voyageRouteDetail(s,route)
  const names=encounterLineup(s,null,route).map(id=>enemyFamilies[id].name)
  return names.join(' · ')+' · '+(route?'+2 total foe HP per hero · ':'')+'Win: '+routeReward(s,route).label
 }
 
 function awardRoute(s,r){
- if(!s.encounterRules||!fair(s)||!s.floor)return
+ if(!s.encounterRules||!fair(s)||!s.floor||modernVoyage(s))return
  const reward=routeReward(s,s.route)
  if(reward.tea)s.tea+=reward.tea
  if(reward.tonic)s.tonics+=reward.tonic
@@ -134,8 +135,12 @@ const talentList=[
  {name:'Pin the quarry',copy:'Spend 1 Focus. Another hero’s next hit on this foe adds 4 if Quarry is absent. Lasts through next round.',cost:1},
  {name:'Hold a note',copy:'Spend 1 of your Focus to give another standing hero 1 Focus.',cost:1,pick:'ally'}
 ]
-const talent=s=>talentList[hero(s).id]
-const mayDisrupt=s=>s.encounterRules&&hero(s).focus>0&&!!channelSlot(s.battle,s.battle.target)
+const talent=s=>{
+ const id=hero(s).id,d=talentList[id]
+ return modernVoyage(s)&&talentChanges[id]?{...d,...talentChanges[id]}:d
+}
+const mayDisrupt=s=>s.encounterRules&&hero(s).focus>0&&!!channelSlot(s.battle,s.battle.target)&&
+ (!modernVoyage(s)||!s.battle.side&&!s.used&&!s.battle.disrupted)
 const gearReady=s=>s.battle.cooled[s.turn]<s.battle.round&&s.battle.side?.talent!==5
 const activeSetup=(s,e,key)=>e[key]?.by!==s.turn&&e[key]?.until>=s.battle.round
 const wardFor=(s,ward)=>s.encounterRules?ward+(s.battle.shelter||0):ward
@@ -145,6 +150,7 @@ function mayTalent(s){
  const f=s.battle,h=hero(s),d=talent(s)
  if(!s.encounterRules||!deck(s)||s.phase!=='battle'||s.pass||s.waiting||s.used||f.side||h.focus<(d.cost||0))return false
  if(h.id===4)return !!channelSlot(f,f.target)
+ if(h.id===3&&modernVoyage(s))return !!current(s).fortified
  if(h.id===5)return f.foes.filter(alive).length>=2
  if(h.id===7)return s.party.some((p,i)=>allyCanReceive(s,i))
  return true
@@ -161,10 +167,10 @@ function useTalent(s,n,len){
  f.side={op:'talent',talent:h.id,ok:true}
  const setup={by:s.turn,until:f.round+1}
  switch(h.id){
-  case 0:f.shelter=Math.max(f.shelter||0,4);break
+  case 0:f.shelter=Math.max(f.shelter||0,modernVoyage(s)?5:4);break
   case 1:e.sight=setup;break
   case 2:stepTo(s,s.turn,n,'Lunge');break
-  case 3:e.fortified=false;e.mark=Math.max(e.mark,1);break
+  case 3:e.fortified=false;e.mark=Math.max(e.mark,modernVoyage(s)?2:1);break
   case 4:interruptSlot(s,channelSlot(f,f.target),d.name);break
   case 5:{
    const next=f.foes.findIndex((p,i)=>i!==f.target&&alive(p))
@@ -182,7 +188,7 @@ function useTalent(s,n,len){
 function voyageModifiers(s,e){
  if(!s.encounterRules)return {hit:0,damage:0}
  const side=s.battle.side?.talent
- const sight=activeSetup(s,e,'sight'),pin=activeSetup(s,e,'pin')&&!e.quarry
+ const sight=activeSetup(s,e,'sight'),pin=pinDamage(s,e)
  const seat=s.battle.seats[s.turn]
  const protectedHit=!e.mark&&!e.quarry&&station(seat)!==2
  const covered=e.fortified&&protectedHit
@@ -190,21 +196,24 @@ function voyageModifiers(s,e){
  const phase=e.enemyId==='stormheart'?stormPhase(e):null
  return {
   hit:(sight?12:0)-(side===2?8:0)-(phase===1&&!linked(s.battle,e)?5:0),
-  damage:(side===2?4:side===0?-2:side===4?-3:0)+(pin?4:0)-(covered?3:0)-(fooled?4:0)-
+  damage:(side===2?4:side===0||s.battle.side?.op==='disrupt'?-2:side===4?-3:0)+pin-(covered?3:0)-(fooled?4:0)-
    (phase===0&&protectedHit?2:0)-(boundRow(s.battle,seat)?2:0)
  }
 }
+const pinDamage=(s,e)=>activeSetup(s,e,'pin')&&!e.quarry?(modernVoyage(s)?5:4):0
 
 function spendSetups(s,e,ok,i){
  if(!s.encounterRules)return
  if(activeSetup(s,e,'sight')){
   delete e.sight
   tell(s,`${letters[i]} · Foretell added 12 pp to the attack.`)
+  if(modernVoyage(s)&&ok&&hero(s).focus<2)changeFocus(s,hero(s),1,'Foretell · Hit')
  }
  if(!ok)return
- if(activeSetup(s,e,'pin')&&!e.quarry){
+ const extra=pinDamage(s,e)
+ if(extra){
   delete e.pin
-  tell(s,`${letters[i]} · Pin the quarry added 4 damage.`)
+  tell(s,`${letters[i]} · Pin the quarry added ${extra} damage.`)
  }
  if(e.fortified){
   e.fortified=false

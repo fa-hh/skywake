@@ -164,7 +164,10 @@ function eventView(){
  ${k==='inn'?btn('leave','Leave camp','subtle'):''}${k==='site'?'<small>Your crew gains the upgrade. The most frequent choice shapes the ending, with ties going to the first option.</small>':''}</section>`
 }
 function endView(){
- if(fair(g))return `<section class="event panel ending">${seal(75)}${label('spark','Moonbell Fair · Floor '+(g.floor+1))}<h1>${g.result==='won'?'The thirteenth chime':g.result==='limit'?'Logbook full':'The midway goes dark'}</h1><p>${g.result==='won'?'The cage cracks. An extra hour pours over the fair in a bright silver rain. Down at Lantern Pier, the children queue for one last ride.':'The wheel spins on. Disarm traps, use Block before a heavy blow and attack to restore your defense.'}</p>${rolls(g)}${btn('home','Main menu','gold')}</section>`
+ if(fair(g)){
+  const {title,copy}=fairEnding(g)
+  return `<section class="event panel ending">${seal(75)}${label('spark','Moonbell Fair · Floor '+(g.floor+1))}<h1>${title}</h1><p>${copy}</p>${rolls(g)}${btn('home','Main menu','gold')}</section>`
+ }
  const s=g,t=tales[s.story],won=s.result==='won',good=s.marks.filter(m=>!m[1]).length>=s.marks.length/2
  return `<section class="event panel ending">${seal(85)}${label(won?'day':'storm',won?'Victory · '+t.name:'Voyage ended')}<h1>${won?good?t.good:t.alt:s.result==='storm'?'Overtaken by night':s.result==='limit'?'Logbook full':'The last descent'}</h1>
  <p>${won?good?t.end:t.other:s.result==='storm'?'The tempest swallowed the route. Next time, reach the final foe by move twelve.':s.result==='limit'?'After 16,000 actions the crew retires.':'The ship drifts into the clouds. Next time, block heavy blows and use tonics to revive fallen allies.'}</p>
@@ -208,8 +211,8 @@ function help(){
  ${focusGuide()}
  <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
- <h3>Encounter choices</h3><p>In a new Skywake 6 voyage, use Intel to see the locked row or the enemy’s planned cover or decoy. Disrupt costs 1 Focus and your primary. Each class can use a talent instead of its usual secondary. In Night fair, look at the next lineup and victory reward before leaving the stall.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 10. Imported voyages keep the rules they started with. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 11. Imported voyages keep the rules they started with. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -270,7 +273,7 @@ function move(...a){
  else chime([392,523],.31)
  const finishUI=()=>{
   if(g.phase==='loot'&&before!=='loot')recipient=g.turn
-  const keep=['step','talent','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
+  const keep=['step','talent','disrupt','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
   draw()
   if(before==='battle'&&g.phase==='battle'&&!g.pass)markContacts(g.fx)
   if(!keep||op==='collect')window.scrollTo(0,0)
@@ -385,10 +388,10 @@ function handle(el,key){
   case 'pace':case 'mode':case 'story':case 'local':setup[op]=n;return draw(`[data-do=${op}][data-i="${n}"]`)
   case 'sail':
    if(saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
-  case 'begin':return start(voyageSix([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace))
+  case 'begin':return start(voyageSeven([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace))
   case 'hex':return chooseHex(n,key)
   case 'go':return move('move',sel)
-  case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':return move(op)
+  case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':case 'center':return move(op)
   case 'take':case 'drink':return move(op,n)
   case 'teaPicker':return teaPicker()
   case 'confirmTea':return confirmTea(n)

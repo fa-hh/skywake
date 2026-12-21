@@ -2180,7 +2180,7 @@ function record(s,a){
   if(!counts){counts=new Map();swingCounts.set(s,counts)}
   // Keep recurring moves independent of the three-round pattern cycle.
   const key=foe?'foe/'+cue.i+'/'+(cue.variant||'regular'):cue.op+'/'+cue.n
-  if(!(s.encounterRules>2)){
+  if(!s.voyageRules){
    // Published recordings and their archived saves keep the same choreography.
    const form=counts.get(key)||0
    swingForms.set(cue,form)
@@ -2218,6 +2218,7 @@ function pack(s){
  if(s.deckAt!=null){
   const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
   const first=firstWideStep(s.actions)
+  if(s.voyageRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules,s.voyageRules],11)
   if(s.encounterRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules],10)
   if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0],9)
   if(s.classRules)return encode([...data,first,s.classRules],7)
@@ -2229,7 +2230,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -2259,9 +2260,13 @@ function unpack(text){
   s.combatRules=combatRevision
   if(o.data[9])s.roomRules=fairRoomRevision
  }
- if(o.version===10){
+ if(o.version>=10){
   expect([1,encounterRevision].includes(o.data[10])&&Boolean(s.roomRules)===fair(s))
   s.encounterRules=o.data[10]
+ }
+ if(o.version===11){
+  expect(s.encounterRules===encounterRevision&&o.data[11]===voyageRevision)
+  enableVoyage(s)
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)
@@ -2369,6 +2374,7 @@ function encounter(s){
   const type=family?.type??((night?z:base.type)+i)%3
   const head=boss&&!i
   let hp=Math.ceil(total*(head?.6:boss?.2:i===0&&count===2?.58:count===2?.42:1/3))
+  if(head&&night&&s.finale)hp=Math.max(1,hp-s.finale.shell)
   const name=head&&!night?base.name:family?.name??(head?'Hour thief':names[type])
   return {type,name,boss:head,hp,max:hp,extra:night?Math.floor(z/2)+(head?1:0):Math.max(0,base.extra-(i&&boss?1:0)),mark:0,quarry:0,steps:0,...(enemyId?{enemyId}:{})}
  })
@@ -2705,12 +2711,15 @@ function deploy(s){
  const f=s.battle
  Object.assign(f,{seats:[0,2,4,5].slice(0,s.party.length),lead:s.turn,firstDraw:s.draws,cooled:s.party.map(()=>-1)})
  if(s.encounterRules)f.bound=[]
+ if(modernVoyage(s))f.steadied=[]
  schedule(s)
+ if(s.finale?.ward)f.shelter=s.finale.ward
 }
 function schedule(s){
  const f=s.battle,heroes=liveOrder(s.party,f.lead),foes=liveOrder(f.foes,f.round%f.foes.length)
  Object.assign(f,{line:[],rip:[],anchor:[],cover:0,escort:null,cut:false,side:null})
  if(s.encounterRules)f.shelter=0
+ if(modernVoyage(s))f.disrupted=false
  if(s.roomRules)Object.assign(f,{windward:[],artifactUsed:null})
  const addHero=i=>f.line.push({kind:'hero',i})
  const delayed=[],staggered=[]
@@ -2867,7 +2876,7 @@ function castElement(s,fx,n){
 function deckPrimary(s,op,n){
  const h=hero(s),id=h.id,f=s.battle,e=current(s),i=f.target
  const skill=op==='skill',guard=op==='guard',element=op==='element',aff=affinity(h)
- expect(['skill','guard','strike','element'].includes(op)&&alive(h)&&alive(e)&&(!skill||h.focus>=2))
+ expect(['skill','guard','strike','element'].includes(op)&&alive(h)&&alive(e)&&(!skill||maySkill(s)))
  if(element)expect(aff!=null&&gearReady(s)&&(aff===1?int(n,s.party.length-1)&&alive(s.party[n]):n===undefined))
  const a=deckPreview(s,op)
  const source=skill?'Class':element?'Gear':'Crew',title=skill?crew[id].skill:element?elements[aff].name:guard?'Block':'Strike'
@@ -2901,6 +2910,7 @@ function deckPrimary(s,op,n){
    if(e.quarry)e.quarry--
    if(element)castElement(s,fx,n)
    if(op==='strike'){
+    recoverSteadyFocus(s)
     if(s.classRules)strikeGift(s,h,fx)
     if(!alive(e)&&bonus(h,'finisher'))changeFocus(s,h,bonus(h,'finisher'),'Echo pin · Finishing Strike')
     if(trained(h,3,1)&&alive(e)){e.mark=Math.max(e.mark||0,1);forewarned(s,h,'Flux primed')}
@@ -3100,13 +3110,22 @@ function deckAction(s,op,n,len){
  }
  if(['tea','drink','pace','target'].includes(op))return false
  if(op==='talent')useTalent(s,n,len)
+ else if(op==='center'){
+  expect(len===1)
+  center(s)
+ }
  else if(op==='disrupt'){
   expect(len===1&&mayDisrupt(s))
   const v=channelSlot(f,f.target)
   changeFocus(s,hero(s),-1,'Disrupt')
   interruptSlot(s,v,'Disrupt')
-  s.waiting={op,title:'Disrupt',source:'Crew',ok:true,dmg:0}
-  if(!s.pace)advanceDeck(s)
+  if(modernVoyage(s)){
+   f.side={op:'disrupt',ok:true}
+   f.disrupted=true
+  }else{
+   s.waiting={op,title:'Disrupt',source:'Crew',ok:true,dmg:0}
+   if(!s.pace)advanceDeck(s)
+  }
  }else if(['step','aim','riposte','snip'].includes(op)){
   expect(!f.side&&!s.used)
   if(op==='step'){
@@ -3344,6 +3363,7 @@ function roomAction(s,op,n,len){
  }else{
   expect(r.result!==null&&(s.encounterRules?len===2&&int(n,1):len===1))
   if(s.encounterRules)s.route=n
+  commitVoyageRoute(s,n)
   s.room=null
   s.phase='landing'
  }
@@ -3394,12 +3414,13 @@ function routeReward(s,route){
 }
 
 function routeOffer(s,route){
+ if(modernVoyage(s))return voyageRouteDetail(s,route)
  const names=encounterLineup(s,null,route).map(id=>enemyFamilies[id].name)
  return names.join(' · ')+' · '+(route?'+2 total foe HP per hero · ':'')+'Win: '+routeReward(s,route).label
 }
 
 function awardRoute(s,r){
- if(!s.encounterRules||!fair(s)||!s.floor)return
+ if(!s.encounterRules||!fair(s)||!s.floor||modernVoyage(s))return
  const reward=routeReward(s,s.route)
  if(reward.tea)s.tea+=reward.tea
  if(reward.tonic)s.tonics+=reward.tonic
@@ -3488,8 +3509,12 @@ const talentList=[
  {name:'Pin the quarry',copy:'Spend 1 Focus. Another hero’s next hit on this foe adds 4 if Quarry is absent. Lasts through next round.',cost:1},
  {name:'Hold a note',copy:'Spend 1 of your Focus to give another standing hero 1 Focus.',cost:1,pick:'ally'}
 ]
-const talent=s=>talentList[hero(s).id]
-const mayDisrupt=s=>s.encounterRules&&hero(s).focus>0&&!!channelSlot(s.battle,s.battle.target)
+const talent=s=>{
+ const id=hero(s).id,d=talentList[id]
+ return modernVoyage(s)&&talentChanges[id]?{...d,...talentChanges[id]}:d
+}
+const mayDisrupt=s=>s.encounterRules&&hero(s).focus>0&&!!channelSlot(s.battle,s.battle.target)&&
+ (!modernVoyage(s)||!s.battle.side&&!s.used&&!s.battle.disrupted)
 const gearReady=s=>s.battle.cooled[s.turn]<s.battle.round&&s.battle.side?.talent!==5
 const activeSetup=(s,e,key)=>e[key]?.by!==s.turn&&e[key]?.until>=s.battle.round
 const wardFor=(s,ward)=>s.encounterRules?ward+(s.battle.shelter||0):ward
@@ -3499,6 +3524,7 @@ function mayTalent(s){
  const f=s.battle,h=hero(s),d=talent(s)
  if(!s.encounterRules||!deck(s)||s.phase!=='battle'||s.pass||s.waiting||s.used||f.side||h.focus<(d.cost||0))return false
  if(h.id===4)return !!channelSlot(f,f.target)
+ if(h.id===3&&modernVoyage(s))return !!current(s).fortified
  if(h.id===5)return f.foes.filter(alive).length>=2
  if(h.id===7)return s.party.some((p,i)=>allyCanReceive(s,i))
  return true
@@ -3515,10 +3541,10 @@ function useTalent(s,n,len){
  f.side={op:'talent',talent:h.id,ok:true}
  const setup={by:s.turn,until:f.round+1}
  switch(h.id){
-  case 0:f.shelter=Math.max(f.shelter||0,4);break
+  case 0:f.shelter=Math.max(f.shelter||0,modernVoyage(s)?5:4);break
   case 1:e.sight=setup;break
   case 2:stepTo(s,s.turn,n,'Lunge');break
-  case 3:e.fortified=false;e.mark=Math.max(e.mark,1);break
+  case 3:e.fortified=false;e.mark=Math.max(e.mark,modernVoyage(s)?2:1);break
   case 4:interruptSlot(s,channelSlot(f,f.target),d.name);break
   case 5:{
    const next=f.foes.findIndex((p,i)=>i!==f.target&&alive(p))
@@ -3536,7 +3562,7 @@ function useTalent(s,n,len){
 function voyageModifiers(s,e){
  if(!s.encounterRules)return {hit:0,damage:0}
  const side=s.battle.side?.talent
- const sight=activeSetup(s,e,'sight'),pin=activeSetup(s,e,'pin')&&!e.quarry
+ const sight=activeSetup(s,e,'sight'),pin=pinDamage(s,e)
  const seat=s.battle.seats[s.turn]
  const protectedHit=!e.mark&&!e.quarry&&station(seat)!==2
  const covered=e.fortified&&protectedHit
@@ -3544,21 +3570,24 @@ function voyageModifiers(s,e){
  const phase=e.enemyId==='stormheart'?stormPhase(e):null
  return {
   hit:(sight?12:0)-(side===2?8:0)-(phase===1&&!linked(s.battle,e)?5:0),
-  damage:(side===2?4:side===0?-2:side===4?-3:0)+(pin?4:0)-(covered?3:0)-(fooled?4:0)-
+  damage:(side===2?4:side===0||s.battle.side?.op==='disrupt'?-2:side===4?-3:0)+pin-(covered?3:0)-(fooled?4:0)-
    (phase===0&&protectedHit?2:0)-(boundRow(s.battle,seat)?2:0)
  }
 }
+const pinDamage=(s,e)=>activeSetup(s,e,'pin')&&!e.quarry?(modernVoyage(s)?5:4):0
 
 function spendSetups(s,e,ok,i){
  if(!s.encounterRules)return
  if(activeSetup(s,e,'sight')){
   delete e.sight
   tell(s,`${letters[i]} · Foretell added 12 pp to the attack.`)
+  if(modernVoyage(s)&&ok&&hero(s).focus<2)changeFocus(s,hero(s),1,'Foretell · Hit')
  }
  if(!ok)return
- if(activeSetup(s,e,'pin')&&!e.quarry){
+ const extra=pinDamage(s,e)
+ if(extra){
   delete e.pin
-  tell(s,`${letters[i]} · Pin the quarry added 4 damage.`)
+  tell(s,`${letters[i]} · Pin the quarry added ${extra} damage.`)
  }
  if(e.fortified){
   e.fortified=false
@@ -3665,6 +3694,97 @@ function intentPlayback(v){
  if(!v.intentId)return {}
  const {intentId,variant,timing,sequence,beat,beats,shape}=v
  return {intentId,variant,timing,sequence,beat,beats,shape}
+}
+
+// The voyage economy is independent of encounter timing and earlier rules.
+const voyageRevision=1
+const modernVoyage=s=>s.voyageRules===voyageRevision
+function voyageSeven(conf,pace){
+ const s=voyageSix(conf,pace)
+ enableVoyage(s)
+ return s
+}
+function enableVoyage(s){
+ s.voyageRules=voyageRevision
+ if(fair(s))s.routeLedger=[]
+}
+
+const centerGain=s=>Math.min(maxFocus-hero(s).focus,s.used||s.battle.side?1:2)
+const mayCenter=s=>modernVoyage(s)&&s.battle.side?.op!=='disrupt'&&centerGain(s)>0
+const maySkill=s=>hero(s).focus>=2&&s.battle.side?.op!=='disrupt'
+const steadyStrike=s=>modernVoyage(s)&&!s.battle.steadied[s.turn]&&!s.battle.side&&!s.used&&hero(s).focus<maxFocus
+function recoverSteadyFocus(s){
+ if(!steadyStrike(s))return
+ s.battle.steadied[s.turn]=true
+ changeFocus(s,hero(s),1,'Steady Strike')
+}
+function center(s){
+ expect(mayCenter(s))
+ changeFocus(s,hero(s),centerGain(s),'Center')
+ s.waiting={op:'center',title:'Center',source:'Crew',ok:true,dmg:0}
+ if(!s.pace)advanceDeck(s)
+}
+
+const talentChanges={
+ 0:{copy:'Prime +5 crew ward against the next damaging foe. Your primary deals 2 less damage.'},
+ 1:{copy:'Give the next other attacker +12 pp to hit. On hit, an ally with 0–1 Focus also gains 1 Focus. Lasts through next round.'},
+ 3:{copy:'Spend 1 Focus to strip completed cover and prime two Flux hits (+3 each).'},
+ 6:{copy:'Spend 1 Focus to reveal a decoy and give another hero +5 on their next hit. Waits behind Quarry and lasts through next round.'}
+}
+
+const finaleNames=['Quiet the wheel','Light the beacon']
+function voyageRouteName(s,n){
+ return modernVoyage(s)&&s.floor===3?finaleNames[n]:routeNames[n]
+}
+function departureGift(s,n){
+ const reward=routeReward(s,n)
+ if(!reward.gear)return reward
+ const id=fairRoomRng(s,0x53b0c1a7)(9)
+ return {label:gear[id].name+' to stash',item:id}
+}
+function finalePlan(s,n){
+ const support=s.routeLedger.filter(route=>route===n).length
+ return n===0?
+  {support,shell:4*support,ward:3+2*support,focus:0}:
+  {support,shell:0,ward:0,focus:support===2?2:1}
+}
+function voyageRouteDetail(s,n){
+ const names=encounterLineup(s,null,n).map(id=>enemyFamilies[id].name).join(' · ')
+ const risk=n===1?' · +2 total foe HP per hero':''
+ if(s.floor<3)return names+risk+' · Before battle: '+departureGift(s,n).label+
+  ' · '+(n===0?'Chart the wheel':'Salvage for the beacon')
+ const {support,shell,ward,focus}=finalePlan(s,n)
+ const effect=n===0?`Boss starts with ${shell} fewer HP · Opening ward ${ward}`:
+  `Up to +${focus} Focus to each standing hero`
+ return names+risk+' · '+effect+` · ${support}/2 earlier ${n===0?'charts':'salvage routes'}`
+}
+function commitVoyageRoute(s,n){
+ if(!modernVoyage(s))return
+ if(s.floor===3){
+  const plan=finalePlan(s,n)
+  s.finale={...plan,route:n}
+  if(plan.focus)for(const h of s.party)if(alive(h)&&h.focus<maxFocus)
+   changeFocus(s,h,plan.focus,'Beacon charge')
+  tell(s,finaleNames[n]+' · Preparation ready for Stormheart.')
+  return
+ }
+ s.routeLedger.push(n)
+ const reward=departureGift(s,n)
+ if(reward.tea)s.tea+=reward.tea
+ if(reward.tonic)s.tonics+=reward.tonic
+ if(reward.gold)s.coins+=reward.gold
+ if(reward.item!==undefined)s.bag.push(reward.item)
+ tell(s,routeNames[n]+' · Before battle: '+reward.label+'.')
+}
+const finaleStories=[
+ {title:'The still wheel',copy:'Stormheart falls silent. The crew opens the clockwork cage and gives the stolen hour back to Lantern Pier.'},
+ {title:'A beacon of our own',copy:'The crew redirects the storm through the salvaged frame. The old wheel lights a safe passage for ships leaving Lantern Pier.'}
+]
+function fairEnding(s){
+ if(s.result==='won')return modernVoyage(s)?finaleStories[s.finale.route]:
+  {title:'The thirteenth chime',copy:'The cage cracks. An extra hour pours over the fair in a bright silver rain. Down at Lantern Pier, the children queue for one last ride.'}
+ return {title:s.result==='limit'?'Logbook full':'The midway goes dark',
+  copy:'The wheel spins on. Disarm traps, use Block before a heavy blow and attack to restore your defense.'}
 }
 
 "use strict";var Fleet=(()=>{var _a=Object.defineProperty;var vu=Object.getOwnPropertyDescriptor;var yu=Object.getOwnPropertyNames;var Mu=Object.prototype.hasOwnProperty;var Su=(i,t)=>{for(var e in t)_a(i,e,{get:t[e],enumerable:!0})},bu=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of yu(t))!Mu.call(i,s)&&s!==e&&_a(i,s,{get:()=>t[s],enumerable:!(n=vu(t,s))||n.enumerable});return i};var wu=i=>bu(_a({},"__esModule",{value:!0}),i);var _0={};Su(_0,{available:()=>pa,frame:()=>Wl,loft:()=>la,mode:()=>fu,mount:()=>p0,phrase:()=>aa,plan:()=>m0,poseTime:()=>Jh,quality:()=>f0,signal:()=>ua,stats:()=>g0,windup:()=>cs});/**
@@ -8983,9 +9103,11 @@ function fairSetup(){
 }
 function landing(){
  const t=floorOf(g)
+ const grant=modernVoyage(g)&&g.floor>0&&g.floor<3?departureGift(g,g.route):null
  return `<section class="panel event arrival"><div class="banner">${svg('0 0 920 225',midway(g.floor))}</div>${label('spark',`Moonbell Fair · Floor ${g.floor+1} of 4`)}<h1>${t.title}</h1><p>${t.copy}</p>
  <p class="danger">${t.trap} · ${t.risk}% chance of ${t.harm} damage to ${t.all?'everyone':'one marked berth'} on odd rounds. Snip can disarm it.</p>
- ${g.encounterRules?`<p>${g.floor?routeNames[g.route]+' · '+routeOffer(g,g.route):encounterLineup(g,null).map(id=>enemyFamilies[id].name).join(' · ')}</p>`:''}
+ ${g.encounterRules?`<p>${g.floor?voyageRouteName(g,g.route)+' · '+routeOffer(g,g.route):encounterLineup(g,null).map(id=>enemyFamilies[id].name).join(' · ')}</p>`:''}
+ ${grant?.item!==undefined&&g.bag.includes(grant.item)?pick('stallGear',grant.item,ico('gem')+'Equip or trade '+gear[grant.item].name,'wide'):''}
  ${g.floor?`<div class="items">${careButton(0,'Rest by the stalls','Heal one hero up to 15 HP · Store 1 Spark tea')}${pick('enter',1,'<span>Sharpen blades<small>+1 crew damage and 1 tonic</small></span>'+ico('arrow'))}</div>`:pick('enter',0,'Enter the fair'+ico('arrow'),'gold wide')}</section>`
 }
 function artifactArt(id){
@@ -9016,7 +9138,7 @@ function roomPanel(s){
     `<div class="items">${stock.map((x,i)=>show('roomBuy',i,x.name+' · '+x.cost+' gold',
       x.copy+(x.gear!=null&&slot(x.gear)===0?' · '+elements[elementOf(x.gear)].name:'')+(x.artifact!==undefined&&s.artifact!=null?' · Artifact slot occupied':x.gear!==undefined?' · Goes to the stash':''),
       s.coins>=x.cost&&(x.artifact===undefined||s.artifact==null))).join('')}</div>`}
-   </div>${s.encounterRules?`<h2>Route to ${floorOf(s).title}</h2><div class="items">${routeNames.map((name,i)=>pick('roomLeave',i,`<span><b>${name}</b><small>${routeOffer(s,i)}</small></span>`)).join('')}</div>`:btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
+   </div>${s.encounterRules?`<h2>Route to ${floorOf(s).title}</h2><div class="items">${routeNames.map((_,i)=>pick('roomLeave',i,`<span><b>${voyageRouteName(s,i)}</b><small>${routeOffer(s,i)}</small></span>`)).join('')}</div>`:btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
  }else if(choice===null){
   options=`<div class="items">
    ${show('roomPick',0,roomNames[0],'Take 3 gold')}
@@ -9570,7 +9692,7 @@ function showIntel(){
  <div class="detailRisk">${intentRows(s,true)}</div>
  ${f.foes.filter(e=>alive(e)&&e.enemyId==='stormheart').map(e=>`<p><b>${stormPhases[stormPhase(e)]}</b> · ${stormDefenses[stormPhase(e)]} The marked berths stay locked for this round.</p>`).join('')}
  ${f.foes.some(v=>alive(v)&&v.plate)?'<p><b>Coalback plate</b> · First direct hit loses 3 each round. Bypass it from Prow or with Flux or Quarry.</p>':''}
- <p>Damage above assumes the crew stays put. Row attacks hit both berths. ${s.encounterRules?'Disrupt spends 1 Focus and your primary to cancel the selected foe’s next special. The announced attack stays locked until it resolves.':s.combatRules?`Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass${s.artifact===0?' or your Windward Seal':''}.`:'Squall pushes wounded heroes to a vacant spot.'} ${usesSequences(s)?'A staggered attack has two separate slots. Block absorbs damage from the next damaging slot. Disrupt cancels only one beat. ':''}Traps resolve last on odd rounds.</p>
+ <p>Damage above assumes the crew stays put. Row attacks hit both berths. ${modernVoyage(s)?'Disrupt spends 1 Focus and your secondary, once per crew per round. It cancels the selected foe’s next special, costs 2 primary damage and rules out the Class move this turn.':s.encounterRules?'Disrupt spends 1 Focus and your primary to cancel the selected foe’s next special. The announced attack stays locked until it resolves.':s.combatRules?`Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass${s.artifact===0?' or your Windward Seal':''}.`:'Squall pushes wounded heroes to a vacant spot.'} ${usesSequences(s)?'A staggered attack has two separate slots. Block absorbs damage from the next damaging slot. Disrupt cancels only one beat. ':''}Traps resolve last on odd rounds.</p>
  ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':f.windward?.[i]?' · Windward Seal':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
  ${btn('guide','Field guide','wide')}`)
 }
@@ -9641,23 +9763,28 @@ function actionOrders(s){
  const w=s.waiting
  const currentSeat=`${seatName(q)} · ${stations[station(q)].perk}`
  const branch=learned(h)
- const note=armed?armed.op==='step'?'Stepped to '+seatName(q):armed.op==='talent'?talent(s).name:!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.artifactUsed|| (f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used')
+ const note=armed?armed.op==='step'?'Stepped to '+seatName(q):armed.op==='talent'?talent(s).name:armed.op==='disrupt'?'Disrupt · −2 damage · Class and Center unavailable':!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.artifactUsed|| (f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used')
+ const special=s.encounterRules?channelSlot(f,i):null
+ const skillNote=f.side?.op==='disrupt'?'Unavailable after Disrupt':id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id)
+ const strikeNote=steadyStrike(s)?'+1 Focus on hit · Once per fight':bonus(h,'finisher')?'+1 Focus on kill':'0 Focus'
  return `<section class="desk panel" id="orders">
  <aside class="orderWatch" aria-label="Threats at the helm">${threatLine(s)||'<div class="threatLine"><b>No active threats</b></div>'}${btn('orderIntel','Intel','subtle')}</aside>
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
  <div class="stationline">${ico('compass',16)} ${currentSeat}${boundRow(f,q)?' · Bound −2 damage':''}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
- ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${w.op==='guard'||w.op==='disrupt'?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
+ ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${['guard','disrupt','center'].includes(w.op)?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
  ${focusReceipt(s)}${endControl()}<small>${next?`Next · ${actorText(s,next)}`:'Start the next round'}</small></div>`:`
  <div><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
  ${spent?`<div class="spent" role="status">${note}</div>`:`<div class="tactics">
  ${btn('chooseStep','Step<small>Move</small>','walkChoice')}
+ ${modernVoyage(s)&&special?btn('disrupt','Disrupt<small>'+ (f.disrupted?'Crew interrupt spent this round':'1 Focus + secondary · Cancel '+special.name+beatText(special)+' · −2 damage · No Class or Center')+'</small>','disrupt',mayDisrupt(s)?'':'disabled'):''}
  ${s.encounterRules?btn(talent(s).pick?'talentPicker':'talent','<span>'+talent(s).name+'</span><small>'+talent(s).copy+'</small>','talent',mayTalent(s)?'':'disabled'):''}
  ${s.artifact==null?'':btn('artifactPicker',artifacts[s.artifact].name+'<small>1 charge</small>','',s.party.some((_,i)=>artifactTarget(s,i))?'':'disabled')}
  ${sideOptions(s).filter(o=>o.op!=='snip'||trapLive(f)).map(o=>btn(o.op,`${o.name} ${o.chance}%<small>${o.op==='aim'?aimText(s):o.op==='riposte'?`Return ${5+bonus(h,'rip')} once`:'Cut trap'}</small>`)).join('')}</div>`}</div>
  <div><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
- <div class="primaries">${order('strike','Strike','sword',bonus(h,'finisher')?'+1 Focus on kill':'0 Focus')}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}
- ${s.encounterRules&&channelSlot(f,i)?btn('disrupt','Disrupt<small>1 Focus · Cancel '+channelSlot(f,i).name+'</small>','order disrupt',mayDisrupt(s)?'':'disabled'):''}
- ${order('skill','Class · '+d.skill+' · 2 Focus','spark',id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id),h.focus<2)}
+ <div class="primaries">${order('strike','Strike','sword',strikeNote)}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}
+ ${modernVoyage(s)?btn('center','Center<small>'+ (f.side?.op==='disrupt'?'Unavailable after Disrupt':centerGain(s)?'+'+centerGain(s)+' Focus · Spend primary · No damage':'Focus full')+'</small>','order center',mayCenter(s)?'':'disabled'):''}
+ ${special&&!modernVoyage(s)?btn('disrupt','Disrupt<small>1 Focus · Cancel '+special.name+'</small>','order disrupt',mayDisrupt(s)?'':'disabled'):''}
+ ${order('skill','Class · '+d.skill+' · 2 Focus','spark',skillNote,!maySkill(s))}
  ${m?order('element','Gear · '+m.name+' · 0 Focus','storm',limit?(f.side?.talent===5?'Ground link used':'Cooling · Ready next round'):rules,limit,'element'+aff):''}
  </div></div>`}
  <div class="notes">
@@ -9686,7 +9813,7 @@ function deckShortcuts(s){
     key('aim','Aim',sideOptions(s).find(v=>v.op==='aim').chance+'%','sideKey'))+
    key('strike','Strike',hit('strike'),'gold')+
    key('guard','Block',block.strain?'−'+block.strain+' HP':'Stop '+block.ward)+
-   key('skill','Class','2 Focus','',h.focus<2)+
+   key('skill','Class','2 Focus','',!maySkill(s))+
    (gear==null?'':key(gear===1?'anchor':'element','Gear',!gearReady(s)?'Wait':hit('element'),'',!gearReady(s)))
  return '<div class="deckKeys" role="group" aria-label="Battle shortcuts">'+row+'</div>'
 }
@@ -9882,7 +10009,10 @@ function eventView(){
  ${k==='inn'?btn('leave','Leave camp','subtle'):''}${k==='site'?'<small>Your crew gains the upgrade. The most frequent choice shapes the ending, with ties going to the first option.</small>':''}</section>`
 }
 function endView(){
- if(fair(g))return `<section class="event panel ending">${seal(75)}${label('spark','Moonbell Fair · Floor '+(g.floor+1))}<h1>${g.result==='won'?'The thirteenth chime':g.result==='limit'?'Logbook full':'The midway goes dark'}</h1><p>${g.result==='won'?'The cage cracks. An extra hour pours over the fair in a bright silver rain. Down at Lantern Pier, the children queue for one last ride.':'The wheel spins on. Disarm traps, use Block before a heavy blow and attack to restore your defense.'}</p>${rolls(g)}${btn('home','Main menu','gold')}</section>`
+ if(fair(g)){
+  const {title,copy}=fairEnding(g)
+  return `<section class="event panel ending">${seal(75)}${label('spark','Moonbell Fair · Floor '+(g.floor+1))}<h1>${title}</h1><p>${copy}</p>${rolls(g)}${btn('home','Main menu','gold')}</section>`
+ }
  const s=g,t=tales[s.story],won=s.result==='won',good=s.marks.filter(m=>!m[1]).length>=s.marks.length/2
  return `<section class="event panel ending">${seal(85)}${label(won?'day':'storm',won?'Victory · '+t.name:'Voyage ended')}<h1>${won?good?t.good:t.alt:s.result==='storm'?'Overtaken by night':s.result==='limit'?'Logbook full':'The last descent'}</h1>
  <p>${won?good?t.end:t.other:s.result==='storm'?'The tempest swallowed the route. Next time, reach the final foe by move twelve.':s.result==='limit'?'After 16,000 actions the crew retires.':'The ship drifts into the clouds. Next time, block heavy blows and use tonics to revive fallen allies.'}</p>
@@ -9926,8 +10056,8 @@ function help(){
  ${focusGuide()}
  <h3>Gear &amp; research</h3><p>Weapon moves cost a primary and 0 Focus. Each skips the next round even on a miss. On hit, Cinder Coil leaves a 5-damage scorch until round end, Rimeglass anchors one hero against pushes and reduces hits by 3 this round, and Stormwire arcs to a second linked enemy for 6 if both are linked. Link foes with Aim or Arc chain. After your first beacon or fair floor, choose one of two permanent upgrades for each hero for this run.</p><h3>Night fair and equipment</h3><p>Climb four floors. A trap arms on odd rounds. Its roll comes last unless you disarm it or win. Fallen heroes return with 5 HP on victory. New fair voyages offer a room and supply stall between floors. A carried artifact has one charge and uses the secondary in battle. Each drop opens a comparison with the selected hero’s matching slot. Choose another hero to compare, then equip or stash. Close the window to review the log and reopen it with Compare gear. The diamond opens your gear and shared stash. Equip between encounters. Damage, armor and accuracy bonuses are included in previews.</p>
  <h3>Progress</h3><p>Earn gold, improve your whole crew at outfitters and choose a boon after each beacon. The choices shape the ending. Visited islands offer safe passage. Each reward is available once.</p>
- <h3>Encounter choices</h3><p>In a new Skywake 6 voyage, use Intel to see the locked row or the enemy’s planned cover or decoy. Disrupt costs 1 Focus and your primary. Each class can use a talent instead of its usual secondary. In Night fair, look at the next lineup and victory reward before leaving the stall.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 10. Imported voyages keep the rules they started with. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 11. Imported voyages keep the rules they started with. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -9988,7 +10118,7 @@ function move(...a){
  else chime([392,523],.31)
  const finishUI=()=>{
   if(g.phase==='loot'&&before!=='loot')recipient=g.turn
-  const keep=['step','talent','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
+  const keep=['step','talent','disrupt','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
   draw()
   if(before==='battle'&&g.phase==='battle'&&!g.pass)markContacts(g.fx)
   if(!keep||op==='collect')window.scrollTo(0,0)
@@ -10103,10 +10233,10 @@ function handle(el,key){
   case 'pace':case 'mode':case 'story':case 'local':setup[op]=n;return draw(`[data-do=${op}][data-i="${n}"]`)
   case 'sail':
    if(saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
-  case 'begin':return start(voyageSix([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace))
+  case 'begin':return start(voyageSeven([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace))
   case 'hex':return chooseHex(n,key)
   case 'go':return move('move',sel)
-  case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':return move(op)
+  case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':case 'center':return move(op)
   case 'take':case 'drink':return move(op,n)
   case 'teaPicker':return teaPicker()
   case 'confirmTea':return confirmTea(n)

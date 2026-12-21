@@ -102,6 +102,7 @@ function roomAction(s,op,n,len){
  }else{
   expect(r.result!==null&&(s.encounterRules?len===2&&int(n,1):len===1))
   if(s.encounterRules)s.route=n
+  commitVoyageRoute(s,n)
   s.room=null
   s.phase='landing'
  }

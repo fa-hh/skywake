@@ -76,12 +76,15 @@ function deploy(s){
  const f=s.battle
  Object.assign(f,{seats:[0,2,4,5].slice(0,s.party.length),lead:s.turn,firstDraw:s.draws,cooled:s.party.map(()=>-1)})
  if(s.encounterRules)f.bound=[]
+ if(modernVoyage(s))f.steadied=[]
  schedule(s)
+ if(s.finale?.ward)f.shelter=s.finale.ward
 }
 function schedule(s){
  const f=s.battle,heroes=liveOrder(s.party,f.lead),foes=liveOrder(f.foes,f.round%f.foes.length)
  Object.assign(f,{line:[],rip:[],anchor:[],cover:0,escort:null,cut:false,side:null})
  if(s.encounterRules)f.shelter=0
+ if(modernVoyage(s))f.disrupted=false
  if(s.roomRules)Object.assign(f,{windward:[],artifactUsed:null})
  const addHero=i=>f.line.push({kind:'hero',i})
  const delayed=[],staggered=[]
@@ -238,7 +241,7 @@ function castElement(s,fx,n){
 function deckPrimary(s,op,n){
  const h=hero(s),id=h.id,f=s.battle,e=current(s),i=f.target
  const skill=op==='skill',guard=op==='guard',element=op==='element',aff=affinity(h)
- expect(['skill','guard','strike','element'].includes(op)&&alive(h)&&alive(e)&&(!skill||h.focus>=2))
+ expect(['skill','guard','strike','element'].includes(op)&&alive(h)&&alive(e)&&(!skill||maySkill(s)))
  if(element)expect(aff!=null&&gearReady(s)&&(aff===1?int(n,s.party.length-1)&&alive(s.party[n]):n===undefined))
  const a=deckPreview(s,op)
  const source=skill?'Class':element?'Gear':'Crew',title=skill?crew[id].skill:element?elements[aff].name:guard?'Block':'Strike'
@@ -272,6 +275,7 @@ function deckPrimary(s,op,n){
    if(e.quarry)e.quarry--
    if(element)castElement(s,fx,n)
    if(op==='strike'){
+    recoverSteadyFocus(s)
     if(s.classRules)strikeGift(s,h,fx)
     if(!alive(e)&&bonus(h,'finisher'))changeFocus(s,h,bonus(h,'finisher'),'Echo pin · Finishing Strike')
     if(trained(h,3,1)&&alive(e)){e.mark=Math.max(e.mark||0,1);forewarned(s,h,'Flux primed')}
@@ -471,13 +475,22 @@ function deckAction(s,op,n,len){
  }
  if(['tea','drink','pace','target'].includes(op))return false
  if(op==='talent')useTalent(s,n,len)
+ else if(op==='center'){
+  expect(len===1)
+  center(s)
+ }
  else if(op==='disrupt'){
   expect(len===1&&mayDisrupt(s))
   const v=channelSlot(f,f.target)
   changeFocus(s,hero(s),-1,'Disrupt')
   interruptSlot(s,v,'Disrupt')
-  s.waiting={op,title:'Disrupt',source:'Crew',ok:true,dmg:0}
-  if(!s.pace)advanceDeck(s)
+  if(modernVoyage(s)){
+   f.side={op:'disrupt',ok:true}
+   f.disrupted=true
+  }else{
+   s.waiting={op,title:'Disrupt',source:'Crew',ok:true,dmg:0}
+   if(!s.pace)advanceDeck(s)
+  }
  }else if(['step','aim','riposte','snip'].includes(op)){
   expect(!f.side&&!s.used)
   if(op==='step'){

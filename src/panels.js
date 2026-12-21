@@ -6,9 +6,11 @@ function fairSetup(){
 }
 function landing(){
  const t=floorOf(g)
+ const grant=modernVoyage(g)&&g.floor>0&&g.floor<3?departureGift(g,g.route):null
  return `<section class="panel event arrival"><div class="banner">${svg('0 0 920 225',midway(g.floor))}</div>${label('spark',`Moonbell Fair · Floor ${g.floor+1} of 4`)}<h1>${t.title}</h1><p>${t.copy}</p>
  <p class="danger">${t.trap} · ${t.risk}% chance of ${t.harm} damage to ${t.all?'everyone':'one marked berth'} on odd rounds. Snip can disarm it.</p>
- ${g.encounterRules?`<p>${g.floor?routeNames[g.route]+' · '+routeOffer(g,g.route):encounterLineup(g,null).map(id=>enemyFamilies[id].name).join(' · ')}</p>`:''}
+ ${g.encounterRules?`<p>${g.floor?voyageRouteName(g,g.route)+' · '+routeOffer(g,g.route):encounterLineup(g,null).map(id=>enemyFamilies[id].name).join(' · ')}</p>`:''}
+ ${grant?.item!==undefined&&g.bag.includes(grant.item)?pick('stallGear',grant.item,ico('gem')+'Equip or trade '+gear[grant.item].name,'wide'):''}
  ${g.floor?`<div class="items">${careButton(0,'Rest by the stalls','Heal one hero up to 15 HP · Store 1 Spark tea')}${pick('enter',1,'<span>Sharpen blades<small>+1 crew damage and 1 tonic</small></span>'+ico('arrow'))}</div>`:pick('enter',0,'Enter the fair'+ico('arrow'),'gold wide')}</section>`
 }
 function artifactArt(id){
@@ -39,7 +41,7 @@ function roomPanel(s){
     `<div class="items">${stock.map((x,i)=>show('roomBuy',i,x.name+' · '+x.cost+' gold',
       x.copy+(x.gear!=null&&slot(x.gear)===0?' · '+elements[elementOf(x.gear)].name:'')+(x.artifact!==undefined&&s.artifact!=null?' · Artifact slot occupied':x.gear!==undefined?' · Goes to the stash':''),
       s.coins>=x.cost&&(x.artifact===undefined||s.artifact==null))).join('')}</div>`}
-   </div>${s.encounterRules?`<h2>Route to ${floorOf(s).title}</h2><div class="items">${routeNames.map((name,i)=>pick('roomLeave',i,`<span><b>${name}</b><small>${routeOffer(s,i)}</small></span>`)).join('')}</div>`:btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
+   </div>${s.encounterRules?`<h2>Route to ${floorOf(s).title}</h2><div class="items">${routeNames.map((_,i)=>pick('roomLeave',i,`<span><b>${voyageRouteName(s,i)}</b><small>${routeOffer(s,i)}</small></span>`)).join('')}</div>`:btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
  }else if(choice===null){
   options=`<div class="items">
    ${show('roomPick',0,roomNames[0],'Take 3 gold')}

@@ -228,7 +228,7 @@ function showIntel(){
  <div class="detailRisk">${intentRows(s,true)}</div>
  ${f.foes.filter(e=>alive(e)&&e.enemyId==='stormheart').map(e=>`<p><b>${stormPhases[stormPhase(e)]}</b> · ${stormDefenses[stormPhase(e)]} The marked berths stay locked for this round.</p>`).join('')}
  ${f.foes.some(v=>alive(v)&&v.plate)?'<p><b>Coalback plate</b> · First direct hit loses 3 each round. Bypass it from Prow or with Flux or Quarry.</p>':''}
- <p>Damage above assumes the crew stays put. Row attacks hit both berths. ${s.encounterRules?'Disrupt spends 1 Focus and your primary to cancel the selected foe’s next special. The announced attack stays locked until it resolves.':s.combatRules?`Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass${s.artifact===0?' or your Windward Seal':''}.`:'Squall pushes wounded heroes to a vacant spot.'} ${usesSequences(s)?'A staggered attack has two separate slots. Block absorbs damage from the next damaging slot. Disrupt cancels only one beat. ':''}Traps resolve last on odd rounds.</p>
+ <p>Damage above assumes the crew stays put. Row attacks hit both berths. ${modernVoyage(s)?'Disrupt spends 1 Focus and your secondary, once per crew per round. It cancels the selected foe’s next special, costs 2 primary damage and rules out the Class move this turn.':s.encounterRules?'Disrupt spends 1 Focus and your primary to cancel the selected foe’s next special. The announced attack stays locked until it resolves.':s.combatRules?`Crosswind pushes on damage. Step outside the station or protect an ally with Rimeglass${s.artifact===0?' or your Windward Seal':''}.`:'Squall pushes wounded heroes to a vacant spot.'} ${usesSequences(s)?'A staggered attack has two separate slots. Block absorbs damage from the next damaging slot. Disrupt cancels only one beat. ':''}Traps resolve last on odd rounds.</p>
  ${s.party.map((h,i)=>`<p><b>${player(s,i)} · ${seatName(f.seats[i])}</b><br>${h.hp}/${cap(s,h)} HP · ${h.focus}/3 Focus · ${stations[station(f.seats[i])].perk}${f.anchor[i]?' · Anchored':f.windward?.[i]?' · Windward Seal':''}${f.rip[i]?' · Riposte armed':''}<br>Foe guard ${ratings(s,h).armor} · Trap guard ${ratings(s,h).trap}<br>${classNote(s,h)}<br>${studyNote(h)}</p>`).join('')}
  ${btn('guide','Field guide','wide')}`)
 }
@@ -299,23 +299,28 @@ function actionOrders(s){
  const w=s.waiting
  const currentSeat=`${seatName(q)} · ${stations[station(q)].perk}`
  const branch=learned(h)
- const note=armed?armed.op==='step'?'Stepped to '+seatName(q):armed.op==='talent'?talent(s).name:!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.artifactUsed|| (f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used')
+ const note=armed?armed.op==='step'?'Stepped to '+seatName(q):armed.op==='talent'?talent(s).name:armed.op==='disrupt'?'Disrupt · −2 damage · Class and Center unavailable':!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.artifactUsed|| (f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used')
+ const special=s.encounterRules?channelSlot(f,i):null
+ const skillNote=f.side?.op==='disrupt'?'Unavailable after Disrupt':id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id)
+ const strikeNote=steadyStrike(s)?'+1 Focus on hit · Once per fight':bonus(h,'finisher')?'+1 Focus on kill':'0 Focus'
  return `<section class="desk panel" id="orders">
  <aside class="orderWatch" aria-label="Threats at the helm">${threatLine(s)||'<div class="threatLine"><b>No active threats</b></div>'}${btn('orderIntel','Intel','subtle')}</aside>
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
  <div class="stationline">${ico('compass',16)} ${currentSeat}${boundRow(f,q)?' · Bound −2 damage':''}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
- ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${w.op==='guard'||w.op==='disrupt'?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
+ ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${['guard','disrupt','center'].includes(w.op)?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>
  ${focusReceipt(s)}${endControl()}<small>${next?`Next · ${actorText(s,next)}`:'Start the next round'}</small></div>`:`
  <div><div class="step"><b>Secondary</b><span>${spent?'Spent':'Optional · Choose one'}</span></div>
  ${spent?`<div class="spent" role="status">${note}</div>`:`<div class="tactics">
  ${btn('chooseStep','Step<small>Move</small>','walkChoice')}
+ ${modernVoyage(s)&&special?btn('disrupt','Disrupt<small>'+ (f.disrupted?'Crew interrupt spent this round':'1 Focus + secondary · Cancel '+special.name+beatText(special)+' · −2 damage · No Class or Center')+'</small>','disrupt',mayDisrupt(s)?'':'disabled'):''}
  ${s.encounterRules?btn(talent(s).pick?'talentPicker':'talent','<span>'+talent(s).name+'</span><small>'+talent(s).copy+'</small>','talent',mayTalent(s)?'':'disabled'):''}
  ${s.artifact==null?'':btn('artifactPicker',artifacts[s.artifact].name+'<small>1 charge</small>','',s.party.some((_,i)=>artifactTarget(s,i))?'':'disabled')}
  ${sideOptions(s).filter(o=>o.op!=='snip'||trapLive(f)).map(o=>btn(o.op,`${o.name} ${o.chance}%<small>${o.op==='aim'?aimText(s):o.op==='riposte'?`Return ${5+bonus(h,'rip')} once`:'Cut trap'}</small>`)).join('')}</div>`}</div>
  <div><div class="step"><b>Primary</b><span class="lockon" aria-live="polite">Target ${letters[i]} · ${v.name}</span></div>
- <div class="primaries">${order('strike','Strike','sword',bonus(h,'finisher')?'+1 Focus on kill':'0 Focus')}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}
- ${s.encounterRules&&channelSlot(f,i)?btn('disrupt','Disrupt<small>1 Focus · Cancel '+channelSlot(f,i).name+'</small>','order disrupt',mayDisrupt(s)?'':'disabled'):''}
- ${order('skill','Class · '+d.skill+' · 2 Focus','spark',id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id),h.focus<2)}
+ <div class="primaries">${order('strike','Strike','sword',strikeNote)}${order('guard','Block','guard',a.strain?`Lose ${a.strain} HP`:`Stop ${a.ward} damage`)}
+ ${modernVoyage(s)?btn('center','Center<small>'+ (f.side?.op==='disrupt'?'Unavailable after Disrupt':centerGain(s)?'+'+centerGain(s)+' Focus · Spend primary · No damage':'Focus full')+'</small>','order center',mayCenter(s)?'':'disabled'):''}
+ ${special&&!modernVoyage(s)?btn('disrupt','Disrupt<small>1 Focus · Cancel '+special.name+'</small>','order disrupt',mayDisrupt(s)?'':'disabled'):''}
+ ${order('skill','Class · '+d.skill+' · 2 Focus','spark',skillNote,!maySkill(s))}
  ${m?order('element','Gear · '+m.name+' · 0 Focus','storm',limit?(f.side?.talent===5?'Ground link used':'Cooling · Ready next round'):rules,limit,'element'+aff):''}
  </div></div>`}
  <div class="notes">
@@ -344,7 +349,7 @@ function deckShortcuts(s){
     key('aim','Aim',sideOptions(s).find(v=>v.op==='aim').chance+'%','sideKey'))+
    key('strike','Strike',hit('strike'),'gold')+
    key('guard','Block',block.strain?'−'+block.strain+' HP':'Stop '+block.ward)+
-   key('skill','Class','2 Focus','',h.focus<2)+
+   key('skill','Class','2 Focus','',!maySkill(s))+
    (gear==null?'':key(gear===1?'anchor':'element','Gear',!gearReady(s)?'Wait':hit('element'),'',!gearReady(s)))
  return '<div class="deckKeys" role="group" aria-label="Battle shortcuts">'+row+'</div>'
 }

@@ -92,6 +92,7 @@ function encounter(s){
   const type=family?.type??((night?z:base.type)+i)%3
   const head=boss&&!i
   let hp=Math.ceil(total*(head?.6:boss?.2:i===0&&count===2?.58:count===2?.42:1/3))
+  if(head&&night&&s.finale)hp=Math.max(1,hp-s.finale.shell)
   const name=head&&!night?base.name:family?.name??(head?'Hour thief':names[type])
   return {type,name,boss:head,hp,max:hp,extra:night?Math.floor(z/2)+(head?1:0):Math.max(0,base.extra-(i&&boss?1:0)),mark:0,quarry:0,steps:0,...(enemyId?{enemyId}:{})}
  })
