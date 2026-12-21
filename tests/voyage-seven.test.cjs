@@ -192,7 +192,7 @@ test('format 11 retains older replays and validates the new rules marker',()=>{
   const text=saves['finale-two-charts']
   const parsed=JSON.parse(text)
   assert.equal(parsed.version,11)
-  assert.deepEqual(parsed.data.slice(8),[1,1,2,1])
+  assert.deepEqual(parsed.data.slice(8),[1,1,2,2])
   parsed.data[11]=0
   assert.throws(()=>unpack(encode(parsed.data,11)))
 })

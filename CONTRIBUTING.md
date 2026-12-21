@@ -56,6 +56,7 @@ Saves record the starting configuration, seed, ordered actions and version marke
 | 7 | First Hold index (−1 if unused) and class revision 1. Prior Aim, enemy and landing rules. |
 | 9 | Class revision 1 at `data[7]`. Combat and rooms have independent selectors at `data[8]` and `data[9]`. |
 | 10 | Format 9 fields plus the encounter revision at `data[10]`. Revision 1 keeps single slots. New games use `voyageSix` revision 2 with shaped and staggered attacks. Keep `expedition` available for historical replays. |
+| 11 | Encounter revision 2 plus the economy selector at `data[11]`. Replay revision 1 without a Wreck charge. Revision 2 grants up to 2 Focus per standing hero on either early Wreck departure. Keep the final Beacon gift separate. |
 
 The reader rejects format 8. Format 9 uses `[1,0]` for stories and earlier combat-only fairs and `[1,1]` for new fairs. Never infer rooms from the mode alone. Unpack sets the rules **before** replaying commands. A trap roll and the stall stock use separate seed and floor streams, leaving battle draws intact. Persist a purchase, charge use or pending choice through the command log. Reject impossible selector combinations even on a valid checksum.
 

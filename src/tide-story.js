@@ -55,13 +55,14 @@ function preparation(s){
 }
 function pathCard(s,n){
  const last=s.floor===3,plan=finalePlan(s,n),risk=n?' +2 total foe HP per hero':''
+ const charge=wreckCharge(s,n)
  const names=encounterLineup(s,null,n).map(id=>enemyFamilies[id].name).join(' · ')
  const name=voyageRouteName(s,n)
  const cost=n?'Wreck':'Lookout'
  const focus=()=>s.party.map(h=>who(h)+' +'+(alive(h)?Math.min(plan.focus,maxFocus-h.focus):0)).join(' · ')
  const help=last?n?`${plan.support}/2 salvages · Up to +${plan.focus} Focus each`:
   `${plan.support}/2 charts · ${plan.shell} fewer HP for Stormheart · ${plan.ward} ward`:
-  `Before battle · ${departureGift(s,n).label}`
+  `Before battle · ${departureGift(s,n).label}${charge?` · Up to +${charge} Focus each`:''}`
  const next=last?n?focus():'Ward reduces the next damaging foe attack.':
    n?s.routeLedger.includes(1)?'Second salvage · Beacon gives up to 2 Focus':s.floor===2?'One salvage · Beacon stays at +1 Focus':'Salvage both routes to double beacon Focus':
    'Chart · −4 boss HP and +2 ward for the wheel'
@@ -91,7 +92,9 @@ function tideLanding(s){
  const t=floorOf(s),n=s.route||0
  const gift=s.floor&&s.floor<3?departureGift(s,n):null
  const risk=t.trap+' · '+t.risk+'% for '+t.harm+' damage to '+(t.all?'everyone':'one berth')+' on odd rounds. Snip can disarm it.'
- const arrival=s.floor===3?preparation(s):gift?`Received · ${gift.label}`:''
+ const departure=s.actions.findLastIndex(([op])=>op==='roomLeave')+1
+ const charge=wreckCharge(s,n)?s.focusLog.filter(r=>r.step===departure&&r.source==='Wreck charge').reduce((n,r)=>n+r.delta,0):0
+ const arrival=s.floor===3?preparation(s):gift?`Received · ${gift.label}${charge?' · +'+charge+' crew Focus':''}`:''
  const foes=encounterLineup(s,null,n).map(id=>enemyFamilies[id].name).join(' · ')
  return `<section class="panel event arrival dock">
   <div class="banner">${portPainting(s.floor,n)}</div>

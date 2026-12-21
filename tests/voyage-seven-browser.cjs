@@ -1,6 +1,7 @@
 'use strict'
 
 const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
 const { chromium, webkit } = require('playwright')
 const { open, url } = require('./browser.cjs')
 const { voyageFixtures } = require('./voyage-seven-fixtures.cjs')
@@ -16,14 +17,14 @@ async function verify(browser,width,height,mode){
     await press('resume')
     assert.equal(await save(),text)
   }
-  async function load(name){
+  async function load(name,text=cases[name]){
     await press('saves')
     await press('import')
     await p.locator('#import').setInputFiles({
-      name:name+'.json',mimeType:'application/json',buffer:Buffer.from(cases[name])
+      name:name+'.json',mimeType:'application/json',buffer:Buffer.from(text)
     })
     await press('restore')
-    assert.equal(await save(),cases[name])
+    assert.equal(await save(),text)
   }
   try{
     await p.goto(url)
@@ -55,12 +56,29 @@ async function verify(browser,width,height,mode){
     assert.equal(await p.evaluate(()=>Fleet.available()),mode!=='flat')
 
     await load('wreck-gear-before-battle')
+    const wreck=p.locator('[data-do=roomLeave][data-i="1"]')
+    assert.match(await wreck.innerText(),/Up to \+2 Focus each/)
+    const wreckFocus=await p.evaluate(()=>g.party.map(h=>h.focus))
+    const charged=wreckFocus.map(n=>Math.min(n+2,3))
     const item=await p.evaluate(()=>departureGift(g,1).item)
     await press('roomLeave',1)
     assert.ok(await p.evaluate(id=>g.bag.includes(id),item))
+    assert.deepEqual(await p.evaluate(()=>g.party.map(h=>h.focus)),charged)
+    const gained=charged.reduce((total,n,i)=>total+n-wreckFocus[i],0)
+    assert.ok(gained>0)
+    assert.ok((await p.locator('.arrival').innerText()).includes('+'+gained+' crew Focus'))
+    await reload()
     await press('stallGear',item)
     assert.ok(await p.locator('dialog').isVisible())
     await press('close',null,'dialog [data-do=close]:visible')
+
+    const legacyWreck=readFileSync(__dirname+'/voyages/wreck-gear-before-battle.json','utf8')
+    await load('wreck-gear-before-battle',legacyWreck)
+    assert.doesNotMatch(await wreck.innerText(),/Focus each/)
+    const legacyFocus=await p.evaluate(()=>g.party.map(h=>h.focus))
+    await press('roomLeave',1)
+    assert.deepEqual(await p.evaluate(()=>g.party.map(h=>h.focus)),legacyFocus)
+    await reload()
 
     await load('finale-two-charts')
     assert.match(await p.locator('[data-do=roomLeave][data-i="0"]').innerText(),/Quiet the wheel[\s\S]+8 fewer HP/)

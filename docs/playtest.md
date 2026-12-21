@@ -9,15 +9,28 @@ With Playwright Chromium and WebKit installed, run the following from the reposi
 ```sh
 node tests/helm.cjs
 node tests/defense.cjs
-SAVES=tests/voyages node tests/seven-sails.cjs
+node tests/voyage-seven-browser.cjs
+SAVES=tests/departures node tests/seven-sails.cjs
 node tests/seven-sails.cjs --routes
 ```
 
 Use `REDUCED=1` for reduced motion or `MEDIA=out RECORD=1` to capture a visible run. The browser check imports portable saves, issues visible controls, verifies each action and resumes from a reload. Check the renderer and look at the captured frames. A suspended host invalidates real-time measurements.
 
 - Load **disrupt-one-beat**, use Disrupt and reload. The other beat stays locked and the crew has paid for one interrupt. Strike stays available. In **center-empty-focus**, Center spends the primary and restores 2 Focus. Reload, then end the turn.
-- In **wreck-gear-before-battle**, take Wreck lane and open the awarded gear at the landing. Equip it or move it to another hero and reload. Check the total item count.
+- In **wreck-gear-before-battle**, take Wreck lane and open the awarded gear at the landing. Equip it or move it to another hero and reload. Check the total item count. Compare the examples below before equipping.
 - Load **finale-two-charts** and **finale-two-salvages**. Inspect both choices. Compare **finale-wheel-entered** and **finale-beacon-entered** against your own playthrough. Check the final journal route and ending after a reload.
+
+### Check the Wreck reward
+
+Export the active game before importing each save. Check the crew in the order Kit, Yva, Tao, Una. The turn queue rotates with the current player. The two early Wreck departures can charge each standing hero up to 3 Focus. Light the beacon uses its own rules at the final fork.
+
+| Save | Before → after choosing Wreck | Captures |
+| --- | --- | --- |
+| [First fork](../tests/departures/wreck-gear-before-battle.json) | 1/1/1/0 → 3/3/3/2. One Brightsteel and +8 crew Focus. Compare [the landing save](../tests/departures/wreck-after-departure.json). | WebKit 320×568 [preview](tidekeeper/320-first-promise.png) · [landing](tidekeeper/320-first-arrived.png) |
+| [Second fork](../tests/departures/wreck-at-cap.json) | 2/2/3/1 → 3/3/3/3. Two Spark tea and +4 crew Focus. | Chromium 1376×733 [preview](tidekeeper/1376-cap-promise.png) · [landing](tidekeeper/1376-cap-arrived.png) |
+| [Revision 1](../tests/voyages/wreck-gear-before-battle.json) | 1/1/1/0 → 1/1/1/0. One Brightsteel. | WebKit 390×844 [preview](tidekeeper/390-rev1-promise.png) · [landing](tidekeeper/390-rev1-arrived.png) |
+
+Reload at the landing and check that the receipt, Focus and stash are unchanged. Keep `tests/voyages` as revision 1 fixtures. The historical comparison in `npm test` needs Git history including `601e7744bcc3`.
 
 ## Check repeated attacks and staggered turns
 

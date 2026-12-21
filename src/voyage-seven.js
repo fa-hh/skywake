@@ -1,13 +1,14 @@
 // The voyage economy is independent of encounter timing and earlier rules.
-const voyageRevision=1
-const modernVoyage=s=>s.voyageRules===voyageRevision
-function voyageSeven(conf,pace){
+const firstVoyageRevision=1,voyageRevision=2
+const modernVoyage=s=>s.voyageRules===firstVoyageRevision||s.voyageRules===voyageRevision
+function voyageSeven(conf,pace,revision=voyageRevision){
+ expect([firstVoyageRevision,voyageRevision].includes(revision))
  const s=voyageSix(conf,pace)
- enableVoyage(s)
+ enableVoyage(s,revision)
  return s
 }
-function enableVoyage(s){
- s.voyageRules=voyageRevision
+function enableVoyage(s,revision){
+ s.voyageRules=revision
  if(fair(s))s.routeLedger=[]
 }
 
@@ -44,6 +45,7 @@ function departureGift(s,n){
  const id=fairRoomRng(s,0x53b0c1a7)(9)
  return {label:gear[id].name+' to stash',item:id}
 }
+const wreckCharge=(s,n)=>s.voyageRules>=2&&n===1&&s.floor>0&&s.floor<3?2:0
 function finalePlan(s,n){
  const support=s.routeLedger.filter(route=>route===n).length
  return n===0?
@@ -76,6 +78,8 @@ function commitVoyageRoute(s,n){
  if(reward.tonic)s.tonics+=reward.tonic
  if(reward.gold)s.coins+=reward.gold
  if(reward.item!==undefined)s.bag.push(reward.item)
+ const charge=wreckCharge(s,n)
+ if(charge)for(const h of s.party)if(alive(h)&&h.focus<maxFocus)changeFocus(s,h,charge,'Wreck charge')
  tell(s,routeNames[n]+' · Before battle: '+reward.label+'.')
 }
 const finaleStories=[

@@ -319,8 +319,8 @@ function unpack(text){
   s.encounterRules=o.data[10]
  }
  if(o.version===11){
-  expect(s.encounterRules===encounterRevision&&o.data[11]===voyageRevision)
-  enableVoyage(s)
+  expect(s.encounterRules===encounterRevision&&[firstVoyageRevision,voyageRevision].includes(o.data[11]))
+  enableVoyage(s,o.data[11])
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)

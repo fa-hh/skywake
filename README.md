@@ -71,18 +71,18 @@ Choose one room after each of the first three floors. **Safe passage** pays 3 go
 
 The supply stall then offers one purchase. Buy gear for the shared stash, or carry one artifact. Spend a secondary action in battle to protect a hero from pushes for the round with **Windward Seal**, or restore up to 2 Focus with **Spark Lantern**. The seal still lets damage through. Reloading keeps the stock, purchase and spent charge.
 
-In new voyages, compare the lineups and collect the posted reward before the next battle. **Lookout lane** gives a chart. **Wreck lane** promises salvage and adds 2 total enemy HP per hero. Equip or trade new gear at the landing.
+In new voyages, compare the lineups and collect the posted reward before the next battle. **Lookout lane** gives a chart. At the first two forks, **Wreck lane** gives salvage and up to 2 Focus to each standing hero, capped at 3. It adds 2 total enemy HP per hero. Equip or trade new gear at the landing.
 
 - **Quiet the wheel** reduces Stormheart’s HP by 4 per chart and starts with 3 ward plus 2 per chart.
 - **Light the beacon** grants each standing hero up to 1 Focus. Salvage twice to raise the gift to 2. Compare each hero’s gain before departure. Both endings are always open.
 
-Try [two charts](tests/voyages/finale-two-charts.json) or [two salvages](tests/voyages/finale-two-salvages.json) to compare the same crew at the fork. See [all seven replay saves](tests/voyages).
+Try [two charts](tests/departures/finale-two-charts.json) or [two salvages](tests/departures/finale-two-salvages.json) to compare the same crew at the fork. See [the current replay saves](tests/departures) and [the original revision 1 saves](tests/voyages). New saves need a revision 2 reader.
 
 ## Keep a voyage
 
 The browser holds one autosave and one optional bookmark when local storage is available. Local files can have separate storage in different locations or browsers. Before moving the HTML, clearing site data or starting over, open **Save** or **Saved voyages** and choose **Export save file**.
 
-To pick up on another device, open the game, choose **Saves → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7 and 9–11. An imported fight from formats 1–4 finishes under its original rules. Formats 1–6 keep classic ratings. Format 7 keeps individual classes and the previous combat rules. Format 9 preserves its own combat and room rules. New voyages use format 11 with encounter revision 2. Imported format 10 voyages retain their combat costs, patterns and post-fight route rewards. Older game files cannot read format 11. New Night fair runs include rooms. Stories and earlier combat-only fair saves keep their original routes. Use a reader that supports every action in your save, including direct trades. Keep the previous HTML alongside a backup export before upgrading.
+To pick up on another device, open the game, choose **Saves → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7 and 9–11. An imported fight from formats 1–4 finishes under its original rules. Formats 1–6 keep classic ratings. Format 7 keeps individual classes and the previous combat rules. Format 9 preserves its own combat and room rules. New voyages use format 11 with encounter revision 2 and voyage revision 2. Imported format 11 revision 1 voyages keep their original rewards. Imported format 10 voyages retain their combat costs, patterns and post-fight route rewards. New Night fair runs include rooms. Stories and earlier combat-only fair saves keep their original routes. Use a reader that supports your save's rules and actions, including direct trades. Keep the previous HTML alongside a backup export before upgrading.
 
 ## Trade gear
 
