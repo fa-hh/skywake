@@ -4,7 +4,9 @@ $('#world').innerHTML=landscape()+tideSky()
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;')
 function read(name){try{let v=localStorage.getItem(keys+name);return v?unpack(v):null}catch{storageWarning=true;return null}}
 saved=read('auto');bookmark=read('slot')
+const lookout=makeLookout(saved||bookmark)
 function storeRun(slot='auto'){
+ if(lookout.practice)return false
  const data=pack(g)
  if(slot==='auto')saved=g;else bookmark=unpack(data)
  try{localStorage.setItem(keys+slot,data);return true}catch{return false}
@@ -42,10 +44,11 @@ function home(){
  <div class="crest">${svg('0 0 300 102',group(150,51,1,compass(50)+mirror(P('M-42 -9L-148 -24L-129 -11L-44 -4ZM-43 0L-121 -4L-105 5L-43 6ZM-42 10L-96 12L-82 18L-40 15Z','#f6c972'))))}</div>
  <h1>Skywake</h1><div class="subtitle">The seventh voyage</div>
  <div class="mainmenu">${saved?btn('resume',`${ico(saved.result?'help':'compass',24)}<span>${saved.result?'View ending':'Continue'}<small>${desc(saved)}</small></span>${ico('arrow')}`,'gold'):''}
+ ${lookout.lesson(1,saved?'Pick <b>The Tidekeeper</b> for practice. I’ll guard your save.':'Ahoy! I’m your lookout. Pick <b>The Tidekeeper</b> for a guided battle.')}
  ${btn('fair',ico('spark',25)+'<span>The Tidekeeper<small>Night fair · Branching story</small></span>'+ico('arrow'),saved?'night':'gold')}
  ${btn('new',ico('compass',23)+'Island voyages'+ico('arrow'))}
  <div class="homeTools">${btn('saves',ico('save',20)+'Saves')}${btn('guide',ico('help',20)+'Field guide')}</div>
- </div>${storageWarning?'<p role="alert">Browser saves unavailable or unreadable. Use file import and export.</p>':''}
+ </div><div class="micaTools">${lookout.active?'':lookout.link()}${lookout.toggle()}</div>${storageWarning?'<p role="alert">Browser saves unavailable or unreadable. Use file import and export.</p>':''}
  </div><div class="foot">${ico('people',18)} Solo &amp; local co-op <i></i> 1–4 players</div></div>`
 }
 function setupHeader(back,name){
@@ -64,10 +67,16 @@ function newVoyage(){
  <div class="advance">${btn('recruit','Choose crew'+ico('arrow'),'gold')}</div></div></div>`
 }
 function recruit(){
- const s=setup
+ const s=setup,guided=lookout.active&&fair(s)
+ const names=s.crew.map(i=>crew[i].name).join(', ')
+ const compare=btn('compareCrew','Compare all <span>'+s.crew.length+'/4</span>')
+ const sail=btn('sail',(fair(s)?'Visit the fair':'Set sail')+ico('arrow'),'gold',s.crew.length<2?'disabled':'')
+ const embark=`<div class="advance"><p>${s.crew.length} selected · ${s.crew.length<2?'Choose at least two heroes.':'Select again to remove.'}</p>
+ ${guided?sail+compare:compare+sail}</div>`
  return `<div class="setup">${setupHeader('backSetup','Assemble your crew')}
  <div class="crewinfo">${options('local',['Solo','Pass & play'],s.local)}
  <p>${s.local?'2–4 players share one device in selection order.':'Choose 2–4 heroes. You control the crew.'}</p></div>
+ ${guided?`<div class="micaCrew">${lookout.lesson(3,s.crew.length<2?'Recruit at least two heroes below to open the fair.':`<b>${names}</b> on deck. ${s.crew.length===4?'Deselect a hero to swap.':'Choose up to four.'} Or visit the fair now.`)}${embark}</div>`:''}
  <div class="ratingKey"><b>Base stats</b> · Guard reduces each hit. Attack odds change with target and position.</div>
  <div class="grid4 roster">${crew.map((h,i)=>{
   const idx=s.crew.indexOf(i),p=profiles[i],w=starter(i)
@@ -81,15 +90,13 @@ function recruit(){
    <span class="classNotes"><small><b>${p.name}</b> · ${traitText(i,true)}</small>
    <small><b>${h.skill}</b> · ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
  }).join('')}</div>
- <div class="advance"><p>${s.crew.length} selected · ${s.crew.length<2?'Choose at least two heroes.':'Select again to remove.'}</p>
- ${btn('compareCrew','Compare all <span>'+s.crew.length+'/4</span>')}
- ${btn('sail',(fair(s)?'Visit the fair':'Set sail')+ico('arrow'),'gold',s.crew.length<2?'disabled':'')}</div></div>`
+ ${guided?'':embark}</div>`
 }
 function HUD(){
  const s=g
  return `<header>${wordmark}<div class="resources">${deck(s)?`<b class="phoneTurn">${player(s,s.turn)} · ${hero(s).focus}/3 Focus</b>`:""}${s.phase==='battle'?`<span class="shortTurn">Turn ${s.number}</span>`:''}
  ${fair(s)?label('spark','Floor '+(s.floor+1)+'/4'):mini(s.mode===1?`${s.moves}/12`:s.moves,s.mode===1?'storm':'day','moves')}${!fair(s)||s.roomRules?mini(s.coins,'coin','gold'):''}${mini(s.tonics,'flask','tonics')}
- </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Turn ↓':'Actions ↓','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
+ </div><div class="actions">${deck(s)&&!s.pass?btn('commands',s.waiting?'Turn ↓':'Actions ↓','phoneAct'):''}${iconButton('pack','gem','Crew gear')}${iconButton('log','help','Voyage log')}${lookout.practice?btn('home','Exit','practiceExit','aria-label="Exit practice"'):btn('saves',ico('save')+'<span>Save</span>','save','aria-label="Save or load"')}${audioBtn()}${iconButton('menu','menu','Game menu')}</div></header>`
 }
 function turn(s){
  return `<div class="lead">${ico('wing',22)}${s.local?'P'+(s.turn+1)+' · ':'Solo · '}${who(hero(s))}’s turn</div>`
@@ -182,7 +189,8 @@ function draw(focus=''){
  const old=document.activeElement,wasKey=old!==document.body&&old?.matches(':focus-visible')
  document.body.className='p-'+page+(page==='game'?' '+(g.pass?'pass':g.phase):'')
  const view=page==='home'?home:page==='new'?newVoyage:page==='crew'?recruit:null
- app.innerHTML=view?view():`<div class="game">${HUD()}${!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():g.phase==='room'?roomPanel(g):eventView())}</div>`
+ app.innerHTML=view?view():`<div class="game">${HUD()}${lookout.practice?'<div class="practiceNotice">Practice · Exit returns to your save</div>':!auto?'<div class="warn">Session only · Export a file to keep this voyage.</div>':''}${g.pass?pass():g.phase==='end'?endView():party(g)+(g.phase==='map'?mapView():g.phase==='battle'?(deck(g)?bridgePanel(g):battlePanel()):g.phase==='research'?researchPanel(g):g.phase==='loot'?lootView():g.phase==='landing'?landing():g.phase==='room'?roomPanel(g):eventView())}</div>`
+ lookout.bind()
  idle()
  if(focus)app.querySelector(focus)?.focus({preventScroll:true})
  else if(wasKey){
@@ -200,7 +208,7 @@ function pop(title,body){
  modal.scrollTop=0;modal.querySelector('button').focus()
 }
 function help(){
- pop('Field guide',`${btn('plates',ico('compass')+'Sky bestiary · Four new threats','wide')}<h3>At the helm</h3><p>Choose your story, mode and 2–4 heroes. Solo controls the whole crew. In pass &amp; play, hand the device to the named player before their turn.</p>
+ pop('Field guide',`<div class="micaSettings">${lookout.toggle()}${btn('resetHints','Show all hints again')}</div><p>Choose <b>Replay tutorial</b> on the main menu to sail with Mica. With an autosave, you’ll practise on a separate voyage.</p>${btn('plates',ico('compass')+'Sky bestiary · Four new threats','wide')}<h3>At the helm</h3><p>Choose your story, mode and 2–4 heroes. Solo controls the whole crew. In pass &amp; play, hand the device to the named player before their turn.</p>
  <h3>Turn order</h3><p>Follow the round strip from left to right. The first two standing heroes act together, then heroes and foes share the queue. Downed actors skip their slot. In Turn-based, choose End turn after a stop or primary to advance to the next hero. Quick play advances the same queue automatically. Imported fights keep their original response rules until the next battle. First edition saves load in Quick play. Switch styles in the game menu between actions.</p>
  <h3>Sailing</h3><p>Select a neighbouring gold hex, then Sail. Each move passes the helm after the stop. Visit two beacons (all three in Hunt) and defeat the foe in the east. In Tempest you must enter the final hex by move 12. Battles cost no moves.</p>
  ${btn('key','Map key'+ico('chart'),'wide')}
@@ -231,7 +239,7 @@ pop('Voyage log',`${ledger(s)}<h3>${fair(s)?floorOf(s).title:t.name}</h3><p>${on
 }
 function saves(){
  const active=page==='game'?g:saved
- pop('Saved voyages',`<p>${active?desc(active):'No autosave on this device yet.'}</p>
+ pop('Saved voyages',`${lookout.tip('save','Export a file before switching devices. Import replaces your current voyage.')}<p>${active?desc(active):'No autosave on this device yet.'}</p>
  <div class="dialoglist">${active?btn('export',ico('export')+'Export save file','gold'):''}${btn('import',ico('load')+'Import save file')}
  ${page==='game'?btn('save',ico('save')+(bookmark?'Replace bookmark':'Save bookmark')):''}
  ${bookmark?btn('load',ico('compass')+`<span>Load bookmark<small>${desc(bookmark)}</small></span>`):''}</div>
@@ -254,12 +262,14 @@ fileInput.addEventListener('change',async()=>{
   pending=value;askConfirm('Import voyage?',desc(value)+'. This replaces the autosave. Your bookmark stays intact.','restore','Import')
  }catch{pending=null;pop('Cannot read save','<p role="alert">This file is damaged or incompatible with Skywake. Your voyage is unchanged.</p>'+btn('saves','Back to saves'))}
 })
-function start(s){
+function start(s,kind){
+ lookout.launch(kind)
  g=s;recipient=g.turn;sel=g.pos;auto=storeRun();go('game')
  if(g.phase==='loot'&&g.loot.length)compareLoot()
  // Focus before returning control. A deferred callback could steal focus
  // from the first keyboard action after a fast restore.
  else (app.querySelector('[data-do=ready],.timeline [data-do=intent],.tile[tabindex="0"]')||app.querySelector('button'))?.focus({preventScroll:true})
+ lookout.frameBattle()
  chime([330,440,659],.48)
 }
 function move(...a){
@@ -270,6 +280,7 @@ function move(...a){
  const key=document.activeElement?.matches(':focus-visible')&&document.activeElement!==document.body
  // Commit before drawing. A reload during a swing restores that action exactly once.
  const watched=g.battle?.line?.filter(v=>v.kind==='foe'&&!v.cancel)||[]
+ lookout.beforeAction(op)
  action(g,a);auto=storeRun();sel=g.pos
  if(g.result)chime(g.result==='won'?[392,494,587,784]:[330,294,220],.68)
  else if(g.phase==='battle')chime(before!=='battle'?[220,165,110]:op==='skill'?[294,440,587]:op==='guard'?[392,196]:[165,110],.23)
@@ -283,12 +294,14 @@ function move(...a){
   // supply row disappears, leaving the shortcut strip above a short phone.
   const served=pocket.matches&&g.phase==='battle'&&(op==='tea'||op==='drink')
   if(!keep||op==='collect'||served)window.scrollTo(0,0)
+  const guiding=lookout.frameBattle()
   if(served&&!key)app.querySelector('.deckKeys')?.scrollIntoView({block:'nearest'})
   if(g.phase==='loot'&&g.loot.length&&(before!=='loot'||op==='collect'))return compareLoot()
   if(g.waiting&&!key)turnControl()?.scrollIntoView({block:'nearest'})
   if(key){
    const el=turnControl()||app.querySelector('.aimpoint[aria-pressed=true]:enabled,.tile[tabindex="0"],.items button:enabled,.gold:enabled')
-   el?.focus();el?.scrollIntoView({block:'nearest'})
+   if(guiding&&op!=='target')app.querySelector('.micaTarget').focus({preventScroll:true})
+   else {el?.focus();el?.scrollIntoView({block:'nearest'})}
   }
  }
  if(op==='move'&&!motion.matches)return animateSail(from,g.pos,walker,finishUI)
@@ -313,6 +326,7 @@ function chooseHex(i,key=false){
 function handle(el,key){
  let op=el.dataset.do,n=Number(el.dataset.i)
  if(busy||!el.isConnected||el.matches(':disabled'))return
+ if(lookout.handleGuide(op,el,key))return
  if(op==='quick'){
   const control=app.querySelector('#orders [data-do="'+el.dataset.order+'"]')
   if(control)return handle(control,key)
@@ -340,8 +354,8 @@ function handle(el,key){
  switch(op){
   case 'close':return
   case 'sound':sound=!sound;chime([392,523,659]);return draw('[data-do=sound]')
-  case 'home':return go(op)
-  case 'new':if(fair(setup)){setup.mode=0;setup.crew=[0,1,2]}return go(op)
+  case 'home':lookout.leave();return go(op)
+  case 'new':lookout.finish();if(fair(setup)){setup.mode=0;setup.crew=[0,1,2]}return go(op)
   case 'fair':setup.mode=3;setup.crew=[4,5,6,7];return go('new')
   case 'backSetup':return go('new')
   case 'seeDeck':{
@@ -383,7 +397,7 @@ function handle(el,key){
   case 'target':if(n===g.battle.target)return;return move(op,n)
   case 'collect':case 'enter':case 'care':return move(op,n)
   case 'continue':case 'leave':case 'aim':case 'riposte':case 'snip':return move(op)
-  case 'resume':return start(saved)
+  case 'resume':return start(saved,'resume')
   case 'guide':return help()
   case 'key':return mapKey()
   case 'recruit':return go('crew')
@@ -395,8 +409,8 @@ function handle(el,key){
    return draw(`[data-do=crew][data-i="${n}"]`)
   case 'pace':case 'mode':case 'story':case 'local':setup[op]=n;return draw(`[data-do=${op}][data-i="${n}"]`)
   case 'sail':
-   if(saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
-  case 'begin':return start(voyageSeven([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace))
+   if(!lookout.active&&saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
+  case 'begin':return start(voyageSeven([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace),'new')
   case 'hex':return chooseHex(n,key)
   case 'go':return move('move',sel)
   case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':case 'center':return move(op)
@@ -417,7 +431,7 @@ case 'log':return log()
   case 'graphics':return pop('Battle graphics',`<div class="dialoglist">${['3D · Shadows & effects','3D · Light','Illustrated'].map((name,i)=>pick('viewMode',i,name,Fleet.mode()===['lit','light','flat'][i]?'gold':'')).join('')}</div>
   <p>Light reduces the resolution and particles and uses contact shadows. Without WebGL 2 the deck switches to illustrated figures. Reduced motion follows your device.</p>`)
   case 'viewMode':Fleet.quality(['lit','light','flat'][n]);draw('[data-do=menu]');return
-  case 'menu':return pop('Game menu',`<div class="dialoglist">${btn('close','Resume','gold')}${g.result?'':g.waiting?'<small>End this turn to change turn style.</small>':btn('changePace',g.pace?'Switch to Quick play':'Switch to Turn-based')}${btn('graphics','Battle graphics')}${btn('log','Voyage log')}${btn('guide','Field guide')}${btn('saves','Saved voyages')}${btn('sound',sound?'Mute sound':'Enable sound')}${btn('home','Main menu')}</div><small>${auto?'Your voyage is autosaved in this browser.':'Session only. Export before closing.'}</small>`)
+  case 'menu':return pop('Game menu',`<div class="dialoglist">${btn('close','Resume','gold')}${g.result?'':g.waiting?'<small>End this turn to change turn style.</small>':btn('changePace',g.pace?'Switch to Quick play':'Switch to Turn-based')}${btn('graphics','Battle graphics')}${btn('log','Voyage log')}${btn('guide','Field guide')}${lookout.toggle()}${lookout.practice?'':btn('saves','Saved voyages')}${btn('sound',sound?'Mute sound':'Enable sound')}${btn('home',lookout.practice?'Exit practice':'Main menu')}</div><small>${lookout.practice?'Practice leaves your saved voyage untouched.':auto?'Your voyage is autosaved in this browser.':'Session only. Export before closing.'}</small>`)
  }
 }
 document.addEventListener('click',ev=>{

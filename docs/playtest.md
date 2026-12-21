@@ -7,6 +7,7 @@ Build with `npm ci`, `npm run build`, `npm run check` and `npm test`. Run `node 
 With Playwright Chromium and WebKit installed, run the following from the repository root.
 
 ```sh
+node tests/lookout.cjs
 node tests/helm.cjs
 node tests/defense.cjs
 node tests/voyage-seven-browser.cjs
@@ -19,6 +20,21 @@ Use `REDUCED=1` for reduced motion or `MEDIA=out RECORD=1` to capture a visible 
 - Load **disrupt-one-beat**, use Disrupt and reload. The other beat stays locked and the crew has paid for one interrupt. Strike stays available. In **center-empty-focus**, Center spends the primary and restores 2 Focus. Reload, then end the turn.
 - In **wreck-gear-before-battle**, take Wreck lane and open the awarded gear at the landing. Equip it or move it to another hero and reload. Check the total item count. Compare the examples below before equipping.
 - Load **finale-two-charts** and **finale-two-salvages**. Inspect both choices. Compare **finale-wheel-entered** and **finale-beacon-entered** against your own playthrough. Check the final journal route and ending after a reload.
+
+### First voyage with Mica
+
+Run `MEDIA=out/lookout node tests/lookout.cjs` to capture the offline game in Chromium and WebKit at 320×568, 390×844 and 1376×733. The script uses isolated browser contexts. Touch runs use normal motion and keyboard runs request reduced motion. The compact profiles emulate a phone on desktop.
+
+| Pick a voyage | Read Focus on the landing | Read the first threat |
+| --- | --- | --- |
+| ![Mica points to The Tidekeeper](tidekeeper/320-lookout-step1.png) | ![Mica explains the gold diamonds on the crew cards](tidekeeper/320-lookout-landing.png) | ![The board and shortcuts fit below the pointer to Intel](tidekeeper/320-lookout-step4.png) |
+
+1. Start with a fresh browser profile. Check the pointer on **The Tidekeeper**, change turn style and follow the other pointers to **Choose crew**, **Visit the fair** and **Intel**. Try Solo and Pass & play. Switch one hero and verify that the list of names changes. A crew of one cannot set sail.
+2. Read the diamonds on the landing, dismiss the Focus tip, save a bookmark and reload. Choose **Continue**. The Focus tip stays dismissed. Enter the fair. On a short phone, check that Intel, the next threat, the characters and the attack shortcuts are visible together.
+3. Open **Intel**, dismiss the forecast tip and close the dialog. Strike and reload. Verify the same roll and turn. Use **End turn** in Turn-based mode and accept the handoff in local co-op.
+4. Disable **Hints**, return to the main menu and replay the tutorial. The four pointers still work. Take a different action in practice, exit and resume. Check the original autosave and then load the bookmark. Use **Field guide → Show all hints again** to restore dismissed tips.
+
+Repeat with Tab and Enter (Option-Tab where needed). Skip a step, reload and verify that no pointer returns without a replay. Also try blocking local storage. In that case the game warns you, preferences last for the session and you can export a voyage manually.
 
 ### Check the Wreck reward
 

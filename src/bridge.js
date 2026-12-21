@@ -181,7 +181,7 @@ const actorText=(s,v)=>v.kind==='hero'?player(s,v.i):v.kind==='trap'?v.name:`${l
 const inLine=s=>s.battle.line.filter((v,j)=>!j||v.kind==='hero'&&alive(s.party[v.i])||v.kind!=='hero'&&!inactive(s.battle,v))
 function timeline(s){
  const f=s.battle
- return `<div class="timeline" aria-label="Initiative order"><b data-round="R${f.round+1}">Round ${f.round+1}</b><ol>${inLine(s).map((v,j)=>{
+ return `${lookout.lesson(4,'<b>Intel</b> shows who’s at risk. Pick a foe, then Strike.')}<div class="timeline" aria-label="Initiative order"><b data-round="R${f.round+1}">Round ${f.round+1}</b><ol>${inLine(s).map((v,j)=>{
   const ally=v.kind==='hero',haz=v.kind==='trap',text=ally?who(s.party[v.i]):haz?'Trap':letters[v.i]
   return `<li class="token ${v.kind}" aria-label="${actorText(s,v)}" ${!j?'aria-current="step"':''}>${ally?portrait(s.party[v.i].id):haz?ico('storm',17):ico('sword',15)}<span>${text}</span></li>`
  }).join('')}</ol>${btn('intent','Intel '+ico('help',16),'subtle')}</div>`
@@ -224,7 +224,7 @@ function intentRows(s,detail=false){
 }
 function showIntel(){
  const s=g,f=s.battle
- pop('Round '+(f.round+1)+' · Intent',`<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
+ pop('Round '+(f.round+1)+' · Intent',`${lookout.tip('intel','A <b>forecast</b> shows a foe’s next move and target. Letters mark foes. <b>!</b> marks a trap.')}<p>${inLine(s).map(v=>actorText(s,v)).join(' → ')}</p>
  <div class="detailRisk">${intentRows(s,true)}</div>
  ${f.foes.filter(e=>alive(e)&&e.enemyId==='stormheart').map(e=>`<p><b>${stormPhases[stormPhase(e)]}</b> · ${stormDefenses[stormPhase(e)]} The marked berths stay locked for this round.</p>`).join('')}
  ${f.foes.some(v=>alive(v)&&v.plate)?'<p><b>Coalback plate</b> · First direct hit loses 3 each round. Bypass it from Prow or with Flux or Quarry.</p>':''}
@@ -255,7 +255,7 @@ function planStep(q){
   const j=f.seats.indexOf(v)
   return `<div class="occupied"><b>${seatName(v)}</b><small>${who(g.party[j])}${v===here?' · Here':''}</small></div>`
  }).join('')
- pop('Step · '+who(h),`<p>From ${seatName(here)} · One secondary. Assumes no further moves.</p>${threatLine(g)}
+ pop('Step · '+who(h),`${to.includes(q)?'':lookout.tip('step','A berth is one spot on deck. Preview a move for free before spending your secondary action.')}<p>From ${seatName(here)} · One secondary. Assumes no further moves.</p>${threatLine(g)}
  <div class="places">${places}</div>
  ${to.includes(q)?pick('step',q,'Step to '+seatName(q)+ico('arrow'),'gold wide confirmStep'):''}
  ${h.path===0?`<p>Research · ${learned(h).join(' · ')}</p>`:''}`)
@@ -372,6 +372,7 @@ function researchPanel(s){
  return `<section class="event panel studies">${label('spark',`Camp research · ${s.party.filter(h=>h.path!==null).length+1} of ${s.party.length}`)}
  ${portrait(p.id)}<h1>${player(s,s.turn)} · ${crew[p.id].job}</h1>
  <p>Choose one upgrade for this voyage. Everyone in the crew earns a choice, whoever landed the final hit.</p>
+ ${lookout.tip('study','Try either option to preview it. You only commit when you confirm.')}
  <div class="items">${drills[p.id].map(([title,desc],i)=>pick('study',i,`${ico(i?'spark':'wing',28)}<span><strong>${title}</strong><small>${desc}</small></span>`)).join('')}</div></section>`
 }
 function confirmStudy(n){

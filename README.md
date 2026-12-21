@@ -6,6 +6,12 @@ The Moonbell Fair travels on a sky whale. Tonight her clock has swallowed the la
 
 Save the linked file as `Skywake-7.html` and open it in a browser with JavaScript enabled. If GitHub shows the [file page](Skywake-7.html), choose **Download raw file**. The game runs offline from that one file. It includes the art, fonts and sound.
 
+**First time aboard?** Follow Mica, the ship’s puffin lookout. Choose **The Tidekeeper → Choose crew → Visit the fair → Enter the fair**. On the battle deck open **Intel** to see where the next attack will land. Pick a foe and try **Strike**. You can skip Mica’s four pointers and keep playing at any time.
+
+**Replay tutorial** on the main menu brings Mica back. If you have an autosave, the replay runs in practice mode. Choose **Exit** and then **Continue** to get back to your saved crew. Practice progress disappears when you leave or reload. With no autosave, the guided game is your first real voyage.
+
+Choose **Got it** to dismiss one tip or switch **Hints** off on the main menu or in the game menu. **Field guide → Show all hints again** brings back the explanations. The browser remembers these preferences separately from your save files when local storage is available.
+
 ![Tao faces Stormheart, Riveter and Lurewing at the Midnight Wheel. Static wake threatens Rigging and Bell toll covers the whole crew.](docs/deck.png)
 
 ## The deck in 3D
@@ -33,7 +39,7 @@ Letters on berths identify the attacking foe. A purple **!** marks a trap. On a 
 
 ## Your first voyage
 
-1. Pick **Island voyages** and try **The Last Light** in **Voyage** mode. Light two beacons and sail east to face Cinderhorn. For the branching Night fair story, pick **The Tidekeeper** on the title screen and climb four floors.
+1. Pick **The Tidekeeper** for the guided Night fair story and climb four floors. To explore the islands instead, choose **Island voyages** and try **The Last Light** in **Voyage** mode. Light two beacons and sail east to face Cinderhorn.
 2. Select **Turn-based** to advance with **End turn**, or **Quick play** to advance automatically after a move or attack. Both use the same turn order.
 3. Choose two to four of the eight heroes. In **Solo**, you control the crew. In **Pass & play**, each player takes one hero and passes the device when prompted.
 4. On the chart, select an adjacent gold hex and choose **Sail**. At a battle, read the queue and open **Intel** to see where enemies will hit.

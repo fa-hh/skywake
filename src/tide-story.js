@@ -85,7 +85,7 @@ function tidePoster(){
   <div><h2>Moonbell Fair · Four battles</h2><p>${keeperIntro}</p></div>
  </section>
  <div class="timing"><div><h2>Turn style</h2>${options('pace',['Quick play','Turn-based'],pace)}</div>
- <p>${pace?'Review each roll. End turn advances the queue.':'The queue advances after each primary action.'}</p>
+ ${lookout.lesson(2,pace?'In <b>Turn-based</b>, press End turn after attacking. Choose a crew next.':'<b>Quick play</b> ends your turn after an attack. Pick your crew next.')||`<p>${pace?'Review each roll. End turn advances the queue.':'The queue advances after each primary action.'}</p>`}
  <div class="advance">${btn('recruit','Choose crew'+ico('arrow'),'gold')}</div></div></div>`
 }
 function tideLanding(s){
@@ -96,7 +96,7 @@ function tideLanding(s){
  const charge=wreckCharge(s,n)?s.focusLog.filter(r=>r.step===departure&&r.source==='Wreck charge').reduce((n,r)=>n+r.delta,0):0
  const arrival=s.floor===3?preparation(s):gift?`Received · ${gift.label}${charge?' · +'+charge+' crew Focus':''}`:''
  const foes=encounterLineup(s,null,n).map(id=>enemyFamilies[id].name).join(' · ')
- return `<section class="panel event arrival dock">
+ return `${s.floor===0?lookout.tip('focus','The diamonds are <b>Focus</b>. Each hero spends 2 for a Class skill. Strike is free.'):''}<section class="panel event arrival dock">
   <div class="banner">${portPainting(s.floor,n)}</div>
   ${label('spark',`${s.floor+1}/4 · ${t.title}`)}
   ${s.floor?`<h1>${logPort(s)}</h1>`:''}
