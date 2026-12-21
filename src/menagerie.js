@@ -222,6 +222,7 @@ function stageSpecial(r,o,p,t){
  if(!Fleet.frame(t,o,p,o.ms)){
   atRest(r,t)
   if(source.dataset.design)animatePaper(source,t,pose,o.form,o.variant)
+  if(cut)readyPose(r.actors[o.n],o,p)
   if(cut&&p>=contact)source.setAttribute('transform',tr(39*recoil(p),-11*recoil(p),26*recoil(p)))
  }
  const grow=smoothStep(p,.06,.45),fade=1-smoothStep(p,.77,1)
@@ -272,7 +273,7 @@ function setupGesture(s,recipient){
  const n=s.turn,f=s.battle,i=f.target,id=hero(s).id
  const op=['guard','aim','','snip','','aim','aim','riposte'][id]
  const targets=id===0?s.party.flatMap((h,j)=>alive(h)?[j]:[]):id===7?[recipient]:id===5?[i,f.foes.findIndex((e,j)=>j!==i&&alive(e))]:[i]
- return {n,i,op,targets,setup:id,title:talent(s).name,ok:true}
+ return {n,i,op,targets,form:s.number%3,setup:id,title:talent(s).name,ok:true}
 }
 function paintSetup(r,o,p){
  const [x,y]=r.positions[o.n],id=o.setup,c=jewels[id],flight=smoothStep(p,.1,.52),peak=wave(p,.01,.98)

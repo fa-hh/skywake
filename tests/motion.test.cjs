@@ -204,7 +204,7 @@ test('all eight resting rigs fit the rails and finish a strike in their idle pos
           assert.ok(Math.abs(x)<tall.span/2,'edge clipping, class '+id)
         }
       }
-      for(const form of [0,1,2])for(const op of ['strike','skill','element']){
+      for(const form of [0,1,2])for(const op of ['strike','skill','element','aim','snip','guard','riposte','interrupt']){
         const end=draw({op,form,element:0,title:op},1)
         for(let j=0;j<end.length;j++)for(let k=0;k<16;k++){
           assert.ok(Math.abs(end[j][k]-rest[j][k])<.001,'idle mismatch '+id+' '+op)

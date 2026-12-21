@@ -60,6 +60,10 @@ export function poseTime(t:number,form=0){
   return t+(form===1?-.039:.037)*Math.sin(t*2*Math.PI)
 }
 export function duration(p:Phase,id:number,base:number){
+  if(p.op==='aim'||p.op==='guard'||p.op==='riposte'||p.op==='snip'||p.op==='interrupt'){
+    const beat={aim:545,guard:640,riposte:620,snip:605,interrupt:735}[p.op]
+    return beat+[0,70,-40][p.form||0]+[31,52,-19,0,-12,28,21,36][id]+(p.setup!=null?95:0)
+  }
   if(!p.form)return base
   const hero=['strike','skill','element','return'].includes(p.op)
   const swing=hero?[126,175,89,129,117,166,123,159][id]:128

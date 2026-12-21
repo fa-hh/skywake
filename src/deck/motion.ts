@@ -1,3 +1,4 @@
+import { signal } from './signals'
 import { Quaternion, type Vector3 } from 'three'
 import { approach, Course } from './path'
 import { V, link, hump, ease, span, sides, type Phase } from './shop'
@@ -84,7 +85,7 @@ function footwork(a:Hero,run:Run|undefined,lean:number,bend:number,lift:number){
 export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:number, time:number, hit:number, down:boolean, width:number) {
   const {id,arms,root}=a
   const skill=p?.op==='skill', walk=p?.op==='walk', melee=p&&reach(p,id)
-  const parry=p?.op==='guard'||p?.op==='riposte'
+  const ready=signal(id,p,t)
   const load=p?hump(t,0,.32):0, recovery=p?hump(t,.52,1):0
   const drive=p?ease(t,.18,.5)-ease(t,.57,.98):0
   const through=p?ease(t,.25,.51)-ease(t,.66,.97):0
@@ -183,14 +184,15 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
       bend+=.67*hump(t,.42,.65)
     }
     if(edge)lean-=.25*attack
-  }else if(parry){
-    bend=.88*drive
-    lean=-.23*drive
-    upper+=1.4*drive
-    angle+=1.12*drive
-    off+=1.1*drive
-    other-=1.45*drive
-    twist-=.64*drive
+  }else if(ready){
+    bend=ready.bend
+    lean+=ready.lean
+    upper+=ready.right
+    off+=ready.left
+    lower+=ready.fore
+    angle+=ready.edge
+    other+=ready.wrist
+    twist+=ready.yaw
   }else if(p){
     lean+=-.25*load+.23*through
     upper+=.72*drive
@@ -217,10 +219,6 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
         twist+=.76*Math.sin(13*t)*drive
         angle+=1.44*drive
       }
-    }else if(p.op==='snip'){
-      other-=1.6*through
-      upper+=Math.sin(t*23)*drive*.77
-      off+=1.41*drive
     }else if(id===1||id===5){
       const cast=skill?hump(t,.04,.89):0
       upper+=1.43*cast
@@ -270,7 +268,7 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   }
   // Follow through after contact, then settle the wrist and shoulders
   // together. The final pose matches idle even on the last rendered frame.
-  if(p&&!walk&&!parry){
+  if(p&&!walk&&!ready){
     const settle=spring((t-.515)*1.12,18,8)*(1-ease(t,.78,1))
     angle-=.16*settle
     lower+=.12*settle
@@ -298,7 +296,7 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   twist+=mass*(.22*transfer-.16*land+.11*trail)
   angle-=mass*(.27*brake+.23*trail)
   if(skill&&melee&&id!==0)twist*=1-.88*(ease(t,.41,.49)-ease(t,.52,.65))
-  const accent=phrase(id,t,p?.form)
+  const accent=phrase(id,t,attack||p?.op==='element'||p?.op==='return'?p.form:0)
   lean+=accent.lean
   bend+=accent.knee
   twist+=accent.yaw
@@ -314,7 +312,7 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
   bend+=hit*.75
   footwork(a,run,lean,bend,rise)
   a.chest.rotation.set(breath,-.13*load,-lean)
-  a.head.rotation.set(-.14+breath-hit*.28,.14+load*.25,lean*.41-hit*.18)
+  a.head.rotation.set(-.14+breath-hit*.28,.14+load*.25,lean*.41-hit*.18+(ready?.head||0))
   const lag=p?spring((t-.52)*.85,17,5)*(1-ease(t,.78,1)):0
   a.cape.rotation.set(.24+(run?.28*Math.abs(Math.sin(run.phase*Math.PI)):0)+.48*load+hit*.33+lag*.3,-.32+breath*2,.15*recovery+lag*.22)
   a.tail.rotation.set(0,.35+breath*3+drive*.48+(id===5?.63*lag:0),-.1+breath*4+load*.71)
@@ -352,7 +350,8 @@ function grip(a:Hero,i:number,goal:Vector3,mix:number,axis?:Vector3){
 function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number,shift:number){
  const attack=p?.op==='strike'||p?.op==='skill'
  const skill=p?.op==='skill'
- const cast=attack?ease(t,.02,.18)-ease(t,.43,.85):0
+ const sight=p?.op==='aim'?ease(t,0,.33)-ease(t,.6,.98):0
+ const cast=attack?ease(t,.02,.18)-ease(t,.43,.85):sight
  const release=attack?ease(t,.15,.23)-ease(t,.25,.49):0
  const springBack=attack?spring(t-.23,24,9)*(1-ease(t,.53,.9)):0
  const pick=attack?Math.sin(t*(skill?37:19))*cast:0
@@ -361,12 +360,12 @@ function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number,shift:number){
  const local=(point:Vector3)=>chest.worldToLocal(socket.localToWorld(point.clone()))
  if(bow){
    // The string, nock and drawing hand share a point until loose.
-   const pull=attack?ease(t,.015,.19)-ease(t,.194,.23):0
+   const pull=attack?ease(t,.015,.19)-ease(t,.194,.23):.83*sight
    const x=-20-39*pull+6*springBack
    const nock=V(x,0,0)
    if(cast){
     grip(a,1,V(55,35+5*springBack+shift,23),cast,V(1,.03+.09*springBack+shift*.021,.18))
-    grip(a,0,local(nock),cast*(1-ease(t,.205,.28)))
+    grip(a,0,local(nock),sight||cast*(1-ease(t,.205,.28)))
    }
    for(const [j,s] of sides.entries())link(bow.cords[j],nock,V(1,s*45,0),1.25)
    bow.arrow.position.copy(nock)
@@ -377,6 +376,12 @@ function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number,shift:number){
  if(id===4)moving.rotation.z=.51*cast
  if(id===5)moving.scale.setScalar(.14+1.6*cast+.41*release)
  if(id===7)moving.rotation.z=.064*pick
+ if(sight){
+   const up=(p?.line||0)*.44+(p?.form===1?.21:p?.form===2?-.21:0)
+   if(id===3||id===0||id===5)grip(a,1,V(51,29+21*up,22),sight,V(1,up,.18))
+   if(id===3)grip(a,0,V(20,17+12*up,26),sight)
+   if(id===7)moving.rotation.z=.12*Math.sin(t*16)*sight
+ }
  if(!attack)return
  if(id===3){
    grip(a,1,V(48-9*springBack,30+7*springBack+shift,24),cast,V(1,(skill?.34:.07)+.35*springBack+shift*.021,.2))

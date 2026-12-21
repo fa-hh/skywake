@@ -40,7 +40,7 @@ options=(op,arr,val)=>`<div class="switch">${arr.map((t,i)=>pick(op,i,t,i===val?
 function home(){
  return `<div class="home"><div class="corner">${audioBtn()}</div><div class="intro">
  <div class="crest">${svg('0 0 300 102',group(150,51,1,compass(50)+mirror(P('M-42 -9L-148 -24L-129 -11L-44 -4ZM-43 0L-121 -4L-105 5L-43 6ZM-42 10L-96 12L-82 18L-40 15Z','#f6c972'))))}</div>
- <h1>Skywake</h1><div class="subtitle">The Drifting Isles · 6</div>
+ <h1>Skywake</h1><div class="subtitle">The Tidekeeper · 7</div>
  <div class="mainmenu">${saved?btn('resume',`${ico(saved.result?'help':'compass',24)}<span>${saved.result?'View ending':'Continue'}<small>${desc(saved)}</small></span>${ico('arrow')}`,'gold'):''}
  ${btn('new',ico('compass',23)+'New voyage'+ico('arrow'),saved?'':'gold')}
  ${btn('fair',ico('spark',23)+'Night fair'+ico('arrow'),'night')}
@@ -272,6 +272,7 @@ function move(...a){
   if(g.phase==='loot'&&before!=='loot')recipient=g.turn
   const keep=['step','talent','aim','snip','riposte','target','swap','remove','transfer','collect','drink','tea'].includes(op)
   draw()
+  if(before==='battle'&&g.phase==='battle'&&!g.pass)markContacts(g.fx)
   if(!keep||op==='collect')window.scrollTo(0,0)
   if(g.phase==='loot'&&g.loot.length&&(before!=='loot'||op==='collect'))return compareLoot()
   if(g.waiting&&!key)turnControl()?.scrollIntoView({block:'nearest'})
@@ -340,7 +341,7 @@ function handle(el,key){
    first?.focus({preventScroll:true});app.querySelector('.desk').scrollIntoView({block:'start'});return
   }
   case 'plates':return fieldPlates()
-  case 'intent':return showIntel()
+  case 'orderIntel':case 'intent':return showIntel()
   case 'chooseStep':return planStep(-1)
   case 'artifactPicker':return artifactPicker()
   case 'artifactUse':case 'roomPick':case 'roomResolve':case 'roomBuy':return move(op,n)

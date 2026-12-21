@@ -32,14 +32,14 @@ function roomPanel(s){
   `<span><b>${name}</b><small>${detail}</small></span>`,'',enabled?'':'disabled')
  let options
  if(result!==null){
-  options=`<p role="status">${esc(result)}</p><h2>Supply stall</h2>
+  options=`<p role="status">${esc(result)}</p><div class="stall"><h2>Supply stall</h2>
    ${bought?`<div class="bought" role="status">${purchase.gear!=null?itemArt(purchase.gear):artifactArt(purchase.artifact)}
     <div><b>Purchased · ${purchase.name}</b><small>${purchase.cost} gold · ${purchase.gear!=null?'Crew gear':'1 charge · Use in battle'}</small></div></div>
     ${purchase.gear!=null?pick('stallGear',purchase.gear,ico('gem')+'Crew gear &amp; trade','wide'):''}`:
     `<div class="items">${stock.map((x,i)=>show('roomBuy',i,x.name+' · '+x.cost+' gold',
       x.copy+(x.gear!=null&&slot(x.gear)===0?' · '+elements[elementOf(x.gear)].name:'')+(x.artifact!==undefined&&s.artifact!=null?' · Artifact slot occupied':x.gear!==undefined?' · Goes to the stash':''),
       s.coins>=x.cost&&(x.artifact===undefined||s.artifact==null))).join('')}</div>`}
-   ${s.encounterRules?`<h2>Route to ${floorOf(s).title}</h2><div class="items">${routeNames.map((name,i)=>pick('roomLeave',i,`<span><b>${name}</b><small>${routeOffer(s,i)}</small></span>`)).join('')}</div>`:btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
+   </div>${s.encounterRules?`<h2>Route to ${floorOf(s).title}</h2><div class="items">${routeNames.map((name,i)=>pick('roomLeave',i,`<span><b>${name}</b><small>${routeOffer(s,i)}</small></span>`)).join('')}</div>`:btn('roomLeave','Continue to '+floorOf(s).title+ico('arrow'),'gold wide')}`
  }else if(choice===null){
   options=`<div class="items">
    ${show('roomPick',0,roomNames[0],'Take 3 gold')}
@@ -63,7 +63,7 @@ function roomPanel(s){
 }
 function artifactPicker(){
  const s=g,item=artifacts[s.artifact]
- pop(item.name,`<p>${item.copy} Costs your secondary and the artifact’s charge.</p><div class="dialoglist">
+ pop(item.name,`${threatLine(s)}<p>${item.copy} Costs your secondary and the artifact’s charge.</p><div class="dialoglist">
   ${s.party.map((p,i)=>pick('artifactUse',i,portrait(p.id)+`<span>${player(s,i)}<small>${p.focus}/3 Focus · ${seatName(s.battle.seats[i])}${s.artifact===1?' · +'+(alive(p)?Math.min(maxFocus-p.focus,2):0)+' Focus':''}</small></span>`,'heal',artifactTarget(s,i)?'':'disabled')).join('')}</div>`)
 }
 function rollLine(row){

@@ -229,14 +229,31 @@ function record(s,a){
  for(const cue of s.fx||[]){
   if(swingForms.has(cue))continue
   const foe=cue.op==='foe'||cue.op==='evade'||cue.op==='enemySupport'||cue.op==='siphon'
-  if(!foe&&!['strike','skill','element','return'].includes(cue.op))continue
+  if(!foe&&!['strike','skill','element','return','aim','snip','guard','riposte','interrupt'].includes(cue.op))continue
   let counts=swingCounts.get(s)
   if(!counts){counts=new Map();swingCounts.set(s,counts)}
   // Keep recurring moves independent of the three-round pattern cycle.
   const key=foe?'foe/'+cue.i+'/'+(cue.variant||'regular'):cue.op+'/'+cue.n
-  const form=counts.get(key)||0
-  swingForms.set(cue,form)
-  counts.set(key,(form+1)%3)
+  if(!(s.encounterRules>2)){
+   // Published recordings and their archived saves keep the same choreography.
+   const form=counts.get(key)||0
+   swingForms.set(cue,form)
+   counts.set(key,(form+1)%3)
+   continue
+  }
+  // Choose an opening and direction for each phrase from visible combat
+  // events. Never repeat the preceding finish or advance the voyage RNG.
+  const row=counts.get(key)||{remaining:[],last:-1}
+  if(!row.remaining.length){
+   const lane=foe?(cue.struck?.[0]?.[0]??0):(cue.i??0)
+   let opening=(s.number+lane+(cue.ok?0:1))%3
+   if(opening===row.last)opening=(opening+1)%3
+   const second=(opening+(lane%2===0&&cue.ok?1:2))%3
+   row.remaining=[opening,second,3-opening-second]
+  }
+  row.last=row.remaining.shift()
+  swingForms.set(cue,row.last)
+  counts.set(key,row)
  }
  s.actions.push(a)
  if(s.actions.length===maxSteps&&s.phase!=='end')finish(s,'limit')

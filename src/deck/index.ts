@@ -10,6 +10,7 @@ import { course } from './path'
 import { stance, hover, spring, reach, hitWeight } from './motion'
 import { ship } from './planks'
 import { duration } from './phrasing'
+export { signal } from './signals'
 export { phrase, poseTime, loft, windup } from './phrasing'
 import { Effects } from './effects'
 
@@ -148,7 +149,7 @@ class Display{
     this.spark.intensity=0
     this.crew.forEach((unit,i)=>{
       const hit=p?.struck?.find(([n])=>n===i)
-      const active=!ritual&&!incoming&&p?.n===i&&p.op!=='burn'?p:undefined
+      const active=(!ritual||p?.op==='interrupt')&&!incoming&&p?.n===i&&p.op!=='burn'?p:undefined
       const dest=active&&moving?deckPoint(l.seats[active.to!],l):nests[p?.i??0]
       const quiet=p&&!active?time-t*duration:time
       unit.chest.scale.setScalar(l.w===1100?1.06:1)
@@ -279,7 +280,8 @@ export function plan(p:Phase,positions:Pair[]){
   if(p.defeated?.length)ms=Math.max(980,ms)
   const damage=Math.max(p.dmg??0,...(p.struck??[]).map(([,d])=>d))
   const pause=p.defeated?.length?66:p.ok&&damage>=10?48:0
-  return {...p,road,ms:duration(p,id,ms),pause}
+  const line=Math.max(-1,Math.min(1,(positions[p.n][1]-78-(layout.spots[p.i]?.[1]??positions[p.n][1]))/295))
+  return {...p,line,road,ms:duration(p,id,ms),pause}
 }
 export function stats(){
   const gl=view?.renderer.getContext()

@@ -171,12 +171,10 @@ export class Effects {
     if(p.op==='walk'){
       if(rich)for(let i=0;i<6;i++)this.spark(actor.root.position.clone().add(V(28*Math.sin(i*23),2+7*Math.abs(Math.sin(t*23+i)),17*Math.cos(i))),3*swing,i)
     }else if(['guard','riposte','aim','snip'].includes(p.op)){
-      const center=p.op==='aim'?target:caster.clone().add(V(14,3,44))
-      this.ring(center,57*swing,.21)
-      this.ring(center,49*swing,.21)
-      for(let i=0;i<6;i++){
-        const angle=i*Math.PI/3+t*4
-        this.spark(center.clone().add(V(Math.cos(angle)*44,Math.sin(angle)*44,1)),7*swing,angle)
+      // The HUD carries the sight, wire or ward. Light the user's weapon.
+      if(t<.68)for(let i=0;i<4;i++){
+        const angle=i*Math.PI/2+t*7
+        this.spark(hand.clone().add(V(Math.cos(angle)*15,Math.sin(angle)*15,8)),5*swing,angle)
       }
     }else{
       if(melee&&t>.32&&t<.66){

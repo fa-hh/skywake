@@ -126,12 +126,9 @@ function paintPhase(r,o,t){
    }else if(o.title.includes('Crush'))art+=group(u,b-145+120*v,leap,E(0,0,81,24,'none',red,9))
    else if(/Squall|Crosswind/.test(o.title))art+=seq(3,j=>group(u,b-45-j*29,leap,E(0,0,82-j*9,22,'none',red,4)))
    else if(!o.enemyId)art+=arc(u+20,b-78,118+120*v,wave(t,.27,.68),red)
-   if(!d)art+=ward(u+50,b-79,.92*leap,jewels[j])
-   art+=flash(u,b-56,red,burst,d)
   }
  }else if(['guard','aim','snip','riposte'].includes(o.op)){
-  pose(parts,id,{arm:52-63*leap,elbow:-20-31*leap,wrist:-44-37*leap,knee:11*leap,lean:3-11*leap,off:116-57*leap})
-  art=o.op==='guard'?ward(x+80,a,leap,c):o.op==='aim'?runes(X,Y,leap,c,180*t):o.op==='riposte'?arc(x+50,a,-120+235*t,leap,c):seq(2,j=>arc(x+76,a,90+(j?1:-1)*t*150,.68*leap,c))
+  readyPose(r.actors[o.n],o,t)
  }else{
   const melee=id===0||id===2||id===4||o.op==='return',cut=skill&&id===2?wave(t,.47,.77):0
   let q={x:0,y:0,lean:4-19*load+16*strike,head:8*load-9*strike,knee:load*12,flow:leap*20-load*10,arm:54-123*load-66*strike,elbow:-20-64*load,wrist:-48-77*load+64*wave(t,.32,.72),off:112+strike*51,step:leap*13}
@@ -227,7 +224,7 @@ function syncHit(o,following){
 }
 function paintNumbers(r,o,t){
  const k=impactProgress(t)
- if(!o.ok||k<=0||k>=1){r.fx.replaceChildren();return}
+ if(o.struck||!o.ok||k<=0||k>=1){r.fx.replaceChildren();return}
  const attacks=o.struck||((o.dmg!=null&&o.op!=='guard')?[[o.i,o.dmg],...(o.chain||[]).map(i=>[i,o.arcDamage??5])]:[])
  r.fx.innerHTML=attacks.map(([i,d])=>{
   const [x,y]=(o.struck?r.positions:r.spots)[i]
@@ -353,6 +350,10 @@ function animateCompany(phases,done){
    }
   }
   if(o.setup!=null)paintSetup(r,o,p)
+  else if(['guard','aim','snip','riposte'].includes(o.op)){
+   r.fx.insertAdjacentHTML('beforeend',signalArt(r,o,p))
+  }
+  if(o.struck&&o.ok&&p>=contact)r.fx.insertAdjacentHTML('beforeend',incomingArt(r,o,p))
   if(o.op==='foe')r.fx.insertAdjacentHTML('afterbegin',signatureStroke(r,o,p))
   if(o.breaks&&p>=contact&&p<.95){
    for(const i of o.breaks)r.fx.insertAdjacentHTML('beforeend',brokenTell(r,i,p))

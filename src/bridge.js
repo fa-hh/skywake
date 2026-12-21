@@ -275,7 +275,7 @@ function talentPicker(){
   const risks=risksAt(s.battle,q).map(v=>v.name).join(' · ')
   return pick('talent',q,`<b>${seatName(q)}</b><small>${risks||'Clear'}${boundRow(s.battle,q)?' · Bound −2 damage':''}</small>`)
  }):s.party.map((p,i)=>pick('talent',i,`${player(s,i)} · ${p.focus}/3 Focus`,'',allyCanReceive(s,i)?'':'disabled'))
- pop(d.name,`<p>${d.copy}</p><div class="items">${items.join('')}</div>`)
+ pop(d.name,`${threatLine(s)}<p>${d.copy}</p><div class="items">${items.join('')}</div>`)
 }
 function foeTags(s,e){
  const f=s.battle
@@ -301,6 +301,7 @@ function actionOrders(s){
  const branch=learned(h)
  const note=armed?armed.op==='step'?'Stepped to '+seatName(q):armed.op==='talent'?talent(s).name:!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.artifactUsed|| (f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used')
  return `<section class="desk panel" id="orders">
+ <aside class="orderWatch" aria-label="Threats at the helm">${threatLine(s)||'<div class="threatLine"><b>No active threats</b></div>'}${btn('orderIntel','Intel','subtle')}</aside>
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
  <div class="stationline">${ico('compass',16)} ${currentSeat}${boundRow(f,q)?' · Bound −2 damage':''}${f.anchor[s.turn]?' · Anchor':f.windward?.[s.turn]?' · Windward Seal':''}${btn('seeDeck','↑ Deck','seeDeck subtle')}</div>
  ${w?`<div class="pause" role="status">${label('check',w.source+' · Primary spent')}<h2>${w.title}</h2><p>${w.op==='guard'||w.op==='disrupt'?esc(s.log[0]):w.ok?`${letters[i]} · ${v.name} took ${w.dmg} damage.`:'Missed.'}</p>

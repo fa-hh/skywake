@@ -36,7 +36,7 @@ async function check(browser,width,height,mode){
     await press('recruit')
     await press('sail')
     assert.equal(JSON.parse(await state()).version,10)
-    assert.equal(await p.title(),'Skywake 6 · The Drifting Isles')
+    assert.equal(await p.title(),'Skywake 7 · The Tidekeeper')
 
     await restore('coilwyrm-constrict')
     assert.equal(await p.locator('.field [data-monster][data-enemy-id=coilwyrm]').count(),1)

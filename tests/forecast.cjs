@@ -20,7 +20,7 @@ const dir=process.env.MEDIA
     assert.match(line,/! Trap · Firework → Prow 2/)
     assert.equal(await p.evaluate(()=>scrollY===0&&document.documentElement.scrollWidth===320&&
      document.querySelectorAll('[data-unit]').length===4&&document.querySelectorAll('.aimpoint').length===3&&
-     [...document.querySelectorAll('.field,.threatLine,.deckKeys button')].every(e=>e.getBoundingClientRect().bottom<=568)),true)
+     [...document.querySelectorAll('.field,.theatre .threatLine,.deckKeys button')].every(e=>e.getBoundingClientRect().bottom<=568)),true)
     await snap('garden-'+mode+'-'+stage)
     await press('intent')
     for(const [glyph,name,area,ids] of expected){
