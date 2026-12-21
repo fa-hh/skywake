@@ -62,7 +62,7 @@ async function live(b,w,h){
   console.log(w,renderer,{first:rows[0][0],contact:hit[0],planned:hit[2]/2,unlock:rows.at(-1)[0]})
   await p.waitForTimeout(680)
   if(media)fs.writeFileSync(path.join(media,w+'-real.json'),JSON.stringify(rows))
-  return {before,after,planned:hit[2]}
+  return {before,after,duration:hit[2]}
  }finally{
   await close()
   if(v){await v.saveAs(path.resolve(media,w+'-brin.webm'));await v.delete()}
@@ -127,9 +127,9 @@ async function measure(b,w,h,live){
    return {samples,ms:cue.ms,save:pack(g)}
   },live)
   assert.equal(result.save,live.after)
-  assert.equal(result.ms,live.planned)
+  assert.equal(result.ms,live.duration)
   const rows=result.samples
-  assert.ok(rows.some(row=>row.ms<live.planned)&&rows.some(row=>row.ms>live.planned))
+  assert.ok(rows.some(row=>row.ms<live.duration/2)&&rows.some(row=>row.ms>live.duration/2))
   assert.ok(rows.every(row=>row.centralLoss/row.center<.05),'Pip’s central silhouette was obscured')
   for(const key of ['lost','centralLoss']){
    const visible=rows.filter(r=>r[key]>0)
