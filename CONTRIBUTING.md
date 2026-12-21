@@ -18,7 +18,7 @@ npm test
 git diff --check
 ```
 
-Open `Skywake-6.html` directly in a browser to play your changes. Send a pull request with the relevant source, tests and regenerated HTML. Explain how to try it, what you checked and any known limits. Include a small and a large viewport capture for layout changes.
+Open `Skywake-7.html` directly in a browser to play your changes. Send a pull request with the relevant source, tests and regenerated HTML. Explain how to try it, what you checked and any known limits. Include a small and a large viewport capture for layout changes.
 
 ## Where things live
 
@@ -108,3 +108,8 @@ Run `node tests/fair-rooms.cjs` for the room and artifact controls. Run `node te
 - Try both turn styles. Use two heroes in pass-and-play and verify the handoff after consecutive hero turns. Export after a secondary action, reimport and finish the turn. Check the target, HP, Focus and rolls.
 - On a narrow viewport such as 320 × 568, select each foe, read the odds and reach the actions. Compare a drop, stash it, equip it between fights and reload. Repeat on desktop using the keyboard.
 - Check reduced motion and regular animation. An extra tap during an attack should not spend a second action. Reloading should retain the committed result.
+
+
+## The Tidekeeper
+
+Keep the published Skywake 6 HTML intact for compatibility tests. Regenerate only Skywake 7. The economy in `src/voyage-seven.js` is selected by format 11, separately from the attack revision. The story and route preview in `src/tide-story.js` use the same route ledger as the final fight. The two renderers share the joint cues in `src/deck/signals.ts`. Check [the playtest workflow](docs/playtest.md) before submitting changes.

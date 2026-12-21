@@ -1,10 +1,10 @@
-# Skywake · The Drifting Isles
+# Skywake 7 · The Tidekeeper
 
-The sun has gone cold. A brass beetle carries its last sparks, and your airship is the only one that can reach it. Chart a route through the islands, recruit a crew and fight for a place on the deck.
+The Moonbell Fair travels on a sky whale. Tonight her clock has swallowed the last hour of night. Climb aboard, chart a route through four battles and decide what to do with the stolen hour. The three earlier stories are under **Island voyages**.
 
-**[Download Skywake 6](Skywake-6.html?raw=1)** · [Contributor guide](CONTRIBUTING.md) · [License](LICENSE)
+**[Download Skywake 7](Skywake-7.html?raw=1)** · [Contributor guide](CONTRIBUTING.md) · [License](LICENSE)
 
-Save the linked file as `Skywake-6.html` and open it in a browser with JavaScript enabled. If GitHub shows the [file page](Skywake-6.html), choose **Download raw file**. The game runs offline from that one file. It includes the art, fonts and sound.
+Save the linked file as `Skywake-7.html` and open it in a browser with JavaScript enabled. If GitHub shows the [file page](Skywake-7.html), choose **Download raw file**. The game runs offline from that one file. It includes the art, fonts and sound.
 
 ![Tao faces Stormheart, Riveter and Lurewing at the Midnight Wheel. Static wake threatens Rigging and Bell toll covers the whole crew.](docs/deck.png)
 
@@ -12,7 +12,7 @@ Save the linked file as `Skywake-6.html` and open it in a browser with JavaScrip
 
 The game uses WebGL 2 for the battlefield. Choose **Game menu → Battle graphics** to switch between full shadows, lighter 3D and the illustrated deck. The illustrated view also takes over automatically when the browser cannot create or keep a WebGL 2 context. The island chart and portraits retain their illustrated style.
 
-To try a crowded encounter, save [Stormheart at the Midnight Wheel](tests/fixtures/stormheart-staticWake.json) to disk, then use **Saved voyages → Import save file**. Export your current voyage first. See the [replay guide](docs/verification.md) for the enemy counters and a shop replay.
+To try a crowded encounter, save [Stormheart at the Midnight Wheel](tests/fixtures/stormheart-staticWake.json) to disk, then use **Saves → Import save file**. Export your current voyage first. See the [replay guide](docs/verification.md) for the enemy counters and a shop replay.
 
 ## Choose a crew
 
@@ -33,7 +33,7 @@ Letters on berths identify the attacking foe. A purple **!** marks a trap. On a 
 
 ## Your first voyage
 
-1. Pick **New voyage** and try **The Last Light** in **Voyage** mode. Light two beacons and sail east to face Cinderhorn. For a shorter series of battles, pick **Night fair** on the title screen and climb four floors.
+1. Pick **Island voyages** and try **The Last Light** in **Voyage** mode. Light two beacons and sail east to face Cinderhorn. For the branching Night fair story, pick **The Tidekeeper** on the title screen and climb four floors.
 2. Select **Turn-based** to advance with **End turn**, or **Quick play** to advance automatically after a move or attack. Both use the same turn order.
 3. Choose two to four of the eight heroes. In **Solo**, you control the crew. In **Pass & play**, each player takes one hero and passes the device when prompted.
 4. On the chart, select an adjacent gold hex and choose **Sail**. At a battle, read the queue and open **Intel** to see where enemies will hit.
@@ -42,9 +42,13 @@ Letters on berths identify the attacking foe. A purple **!** marks a trap. On a 
 
 Tap or click to play. With a keyboard, use Tab and Enter, arrow keys on the chart and Escape to close dialogs. On a Mac, Option-Tab may be needed. On small screens, tap the shortcuts below the battlefield for common moves and **End turn**. Use **Actions ↓** and **↑ Deck** for the full list and supplies. The game respects reduced motion. Sound is optional.
 
+## Recover Focus
+
+Land a Strike without spending a secondary to gain 1 Focus once per hero per fight. **Center** spends your primary for up to 2 Focus, or 1 after a secondary. Neither option takes you above 3. Block protects against one damaging enemy move. It restores no Focus. On phones the next attack and trap stay above the orders as you scroll.
+
 ## Read the enemy queue
 
-Choose **Field guide → Sky bestiary** to rehearse a wind-up. Press **Release** to see how the move finishes. In battle, select a foe and spend your primary and 1 Focus on **Disrupt** to interrupt a channeled move. On phones, **Actions ↓** opens the full list, including your [class talent](docs/classes.md#talents).
+Choose **Field guide → Sky bestiary** to rehearse a wind-up. Press **Release** to see how the move finishes. In a new voyage, **Disrupt** spends your secondary and 1 Focus to stop one channeled move. The crew can do this once per round. Your primary loses 2 damage and Class and Center are unavailable that turn. Format 10 retains its original primary cost. On phones, **Actions ↓** opens the full list, including your [class talent](docs/classes.md#talents).
 
 - **Coilwyrm** tightens its neck before Constrict. Step out or stop all the damage. Otherwise attacks from that row lose 2 damage through the next round.
 - **Riveter** raises its hammers to build cover. It absorbs 3 damage from one direct hit. Prow, Flux and Quarry bypass it.
@@ -67,13 +71,18 @@ Choose one room after each of the first three floors. **Safe passage** pays 3 go
 
 The supply stall then offers one purchase. Buy gear for the shared stash, or carry one artifact. Spend a secondary action in battle to protect a hero from pushes for the round with **Windward Seal**, or restore up to 2 Focus with **Spark Lantern**. The seal still lets damage through. Reloading keeps the stock, purchase and spent charge.
 
-Before setting off, compare the posted lineups and victory rewards. **Lookout lane** leads to a lighter fight. **Wreck lane** adds 2 total enemy HP per hero and offers more tea, equipment or gold. You earn the reward once, after winning.
+In new voyages, compare the lineups and collect the posted reward before the next battle. **Lookout lane** gives a chart. **Wreck lane** promises salvage and adds 2 total enemy HP per hero. Equip or trade new gear at the landing.
+
+- **Quiet the wheel** reduces Stormheart’s HP by 4 per chart and starts with 3 ward plus 2 per chart.
+- **Light the beacon** grants each standing hero up to 1 Focus. Salvage twice to raise the gift to 2. Compare each hero’s gain before departure. Both endings are always open.
+
+Try [two charts](tests/voyages/finale-two-charts.json) or [two salvages](tests/voyages/finale-two-salvages.json) to compare the same crew at the fork. See [all seven replay saves](tests/voyages).
 
 ## Keep a voyage
 
 The browser holds one autosave and one optional bookmark when local storage is available. Local files can have separate storage in different locations or browsers. Before moving the HTML, clearing site data or starting over, open **Save** or **Saved voyages** and choose **Export save file**.
 
-To pick up on another device, open the game, choose **Saved voyages → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7, 9 and 10. An imported fight from formats 1–4 finishes under its original rules. Formats 1–6 keep classic ratings. Format 7 keeps individual classes and the previous combat rules. Format 9 preserves its own combat and room rules. New voyages use format 10, encounter revision 2. Earlier Skywake 6 builds cannot read revision 2. Imported revision 1 voyages retain their original patterns. New Night fair runs include rooms. Stories and earlier combat-only fair saves keep their original routes. Use a reader that supports every action in your save, including direct trades. Keep the previous HTML alongside a backup export before upgrading.
+To pick up on another device, open the game, choose **Saves → Import save file**, select the JSON and confirm. Import replaces the autosave and leaves the bookmark alone. This build reads formats 1–7 and 9–11. An imported fight from formats 1–4 finishes under its original rules. Formats 1–6 keep classic ratings. Format 7 keeps individual classes and the previous combat rules. Format 9 preserves its own combat and room rules. New voyages use format 11 with encounter revision 2. Imported format 10 voyages retain their combat costs, patterns and post-fight route rewards. Older game files cannot read format 11. New Night fair runs include rooms. Stories and earlier combat-only fair saves keep their original routes. Use a reader that supports every action in your save, including direct trades. Keep the previous HTML alongside a backup export before upgrading.
 
 ## Trade gear
 

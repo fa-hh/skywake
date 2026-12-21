@@ -1,5 +1,24 @@
 # A repeatable Skywake playtest
 
+## Skywake 7
+
+Build with `npm ci`, `npm run build`, `npm run check` and `npm test`. Run `node tests/archive-seven.cjs` to compare 31 published saves through their endings with the Skywake 6 HTML and exercise all eight routes with 2–4 crew in solo and local co-op. Keep the two archived rule versions distinct.
+
+With Playwright Chromium and WebKit installed, run the following from the repository root.
+
+```sh
+node tests/helm.cjs
+node tests/defense.cjs
+SAVES=tests/voyages node tests/seven-sails.cjs
+node tests/seven-sails.cjs --routes
+```
+
+Use `REDUCED=1` for reduced motion or `MEDIA=out RECORD=1` to capture a visible run. The browser check imports portable saves, issues visible controls, verifies each action and resumes from a reload. Check the renderer and look at the captured frames. A suspended host invalidates real-time measurements.
+
+- Load **disrupt-one-beat**, use Disrupt and reload. The other beat stays locked and the crew has paid for one interrupt. Strike stays available. In **center-empty-focus**, Center spends the primary and restores 2 Focus. Reload, then end the turn.
+- In **wreck-gear-before-battle**, take Wreck lane and open the awarded gear at the landing. Equip it or move it to another hero and reload. Check the total item count.
+- Load **finale-two-charts** and **finale-two-salvages**. Inspect both choices. Compare **finale-wheel-entered** and **finale-beacon-entered** against your own playthrough. Check the final journal route and ending after a reload.
+
 ## Check repeated attacks and staggered turns
 
 Use a full Git checkout for the historical comparisons. After building and testing, run the following against the offline HTML. The recording command runs both renderers at regular speed on desktop Chromium and compact WebKit. Set `WIDTH=320` or `WIDTH=1376` for one viewport. Set `STYLE=lit` or `STYLE=flat` for one renderer.
