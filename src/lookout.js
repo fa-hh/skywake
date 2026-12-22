@@ -79,10 +79,8 @@ function makeLookout(returning){
     remember()
     note.remove()
     // Removing a focused hint button can drop pointer focus onto the page.
-    if(key||note.dataset.tip==='turn-plan'){
-     const next=dialog?modal.querySelector('button'):app.querySelector('[data-do=enter],[data-do=study]')
-     next?.focus()
-    }
+    if(dialog)modal.querySelector('.modalhead button').focus()
+    else if(key)app.querySelector('[data-do=enter],[data-do=study]')?.focus()
     break
    }
    case 'toggleHints':

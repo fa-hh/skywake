@@ -30,8 +30,11 @@ async function exercise(b,width,height,input){
   }else await el[input]()
  }
  const back=async()=>{
-  await p.waitForFunction(()=>!modal.open&&document.activeElement?.dataset.do==='turnPlan')
-  assert.equal(await p.evaluate(()=>scrollY),0)
+  await p.waitForFunction(()=>{
+   const el=document.activeElement,r=el.getBoundingClientRect()
+   return !modal.open&&el.dataset.do==='turnPlan'&&r.top>=0&&r.bottom<=innerHeight&&
+    r.left>=0&&r.right<=innerWidth&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+  })
  }
  const show=async(first)=>{
   const before=await p.locator('.field').boundingBox()

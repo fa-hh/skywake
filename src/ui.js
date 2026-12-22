@@ -214,7 +214,16 @@ function draw(focus=''){
  turnPilot.schedule()
 }
 pocket.addEventListener('change',()=>{
- if(!busy&&page==='game'&&deck(g)){if(modal.open)closePanel();draw()}
+ if(busy||page!=='game'||!deck(g))return
+ // Rotation replaces the stage and its launcher. Keep the planner DOM
+ // intact, including a tentative target or unsaved weight edits.
+ const planning=modal.open&&modal.classList.contains('planDock')
+ if(modal.open&&!planning)closePanel()
+ draw()
+ if(planning){
+  modal.launcher=app.querySelector('[data-do=turnPlan]')
+  fitDock()
+ }
 })
 function go(name){if(name!=='game')turnPilot.reset();page=name;draw();window.scrollTo(0,0)}
 // Keep native focus containment and Escape. The combat sheet occupies the
@@ -224,22 +233,41 @@ function fitDock(){
  if(!modal.open||!modal.classList.contains('docked'))return
  const play=app.querySelector('.modern .skirmish')
  if(!play)return
- const board=play.querySelector('.theatre').getBoundingClientRect()
- const field=play.querySelector('.field').getBoundingClientRect()
- const bounds=play.getBoundingClientRect(),side=bounds.right-board.right>300
- // In phone landscape the target strip heads a second column. Follow its
- // measured bottom, including wrapped names, HP and status effects.
- const phonePlan=modal.classList.contains('phonePlan')
- const targets=phonePlan&&play.querySelector('.foelist').getBoundingClientRect()
- const split=phonePlan&&targets.left>=field.right
- const left=split?targets.left:side?board.right+10:bounds.left
- // Keep the full-size deck clear of the planner. On very short screens
- // reserve at least the sticky header and one row of controls.
- const minRoom=phonePlan?150:195
- const top=split?targets.bottom+3:side?Math.max(4,board.top):Math.min(field.bottom+3,innerHeight-minRoom)
+ const theatre=play.querySelector('.theatre'),field=play.querySelector('.field')
+ const planning=modal.classList.contains('planDock')
+ // Measure the normal layout first, even when rotating out of a split.
+ modal.classList.remove('splitPlan')
+ theatre.style.removeProperty('--deck-limit')
+ const board=theatre.getBoundingClientRect(),bounds=play.getBoundingClientRect()
+ const side=bounds.right-board.right>300
+ let left=side?board.right+10:bounds.left
+ let top=side?Math.max(4,board.top):Math.min(field.getBoundingClientRect().bottom+3,innerHeight-195)
+ if(planning){
+  const foes=theatre.querySelector('.foelist')
+  const bottom=Math.max(field.getBoundingClientRect().bottom,foes.getBoundingClientRect().bottom)
+  // Reserve the sticky heading and a row of controls. A split needs
+  // room for the formation and a readable, independently scrolling pane.
+  const reserve=side?6:180
+  if(bottom+reserve<=innerHeight){
+   if(!side)top=bottom+3
+  }else{
+   const split=bounds.width>=410||innerWidth>innerHeight
+   modal.classList.toggle('splitPlan',split)
+   const stage=field.querySelector('.tableau').viewBox.baseVal
+   const room=innerHeight-field.getBoundingClientRect().top-(split?6:reserve)
+   theatre.style.setProperty('--deck-limit',Math.max(128,room*stage.width/stage.height)+'px')
+   const targets=foes.getBoundingClientRect()
+   left=split?targets.left:bounds.left
+   top=(split?targets.bottom:field.getBoundingClientRect().bottom)+3
+  }
+ }
  modal.style.setProperty('--dock-left',left+'px')
  modal.style.setProperty('--dock-top',top+'px')
- modal.style.setProperty('--dock-width',bounds.right-left+'px')
+ modal.style.setProperty('--dock-width',play.getBoundingClientRect().right-left+'px')
+ const active=document.activeElement
+ if(planning&&modal.contains(active)&&!active.closest('.modalhead')){
+  active.scrollIntoView({block:'nearest',inline:'nearest'})
+ }
 }
 window.addEventListener('resize',fitDock)
 // All actions uses the live controls. Return them synchronously even if
@@ -258,6 +286,7 @@ function showOrders(){
  modal.querySelector('.extended').append(tray)
 }
 function pop(title,body,docked=false){
+ modal.classList.remove('splitPlan')
  modal.classList.toggle('docked',docked)
  turnPilot.pause()
  modal.innerHTML=`<div class="modalhead"><h2 id="modalTitle">${title}</h2>${iconButton('close','cross','Close')}</div>${body}`
@@ -267,7 +296,7 @@ function pop(title,body,docked=false){
   button.removeAttribute('aria-keyshortcuts')
   button.querySelector('.shortcutKey')?.remove()
  }
- modal.classList.toggle('phonePlan',docked&&pocket.matches&&!!modal.querySelector('.turnPlan'))
+ modal.classList.toggle('planDock',docked&&!!modal.querySelector('.turnPlan'))
  if(docked){
   window.scrollTo(0,0)
   // Mobile WebKit may not focus a tapped button by default.
@@ -290,6 +319,7 @@ function releaseNotes(){
   ${current?`<b>${page==='game'?'Playing':'Autosave'}</b><span>${version(current)}</span>`:''}
   ${bookmark?`<b>Bookmark</b><span>${version(bookmark)}</span>`:''}
   </div><h3>What’s new</h3><ul class="releaseList">
+   <li>On short screens, Plan turn fits beside the deck. Closing it brings the button back into view. Dismissing a hint keeps focus in the panel.</li>
    <li>Speed can earn one extra turn per round. An enemy Rush locks one berth.</li>
    <li>Check damage and effect resistance in Plan turn and Intel. Format 13 includes optional weights. Saving them on a format 11 voyage upgrades it to 12.</li>
    <li>Press D for all actions. Intel, Plan turn and movement choices leave the deck visible. Pass the device at the Ready bar.</li>
@@ -579,9 +609,11 @@ document.addEventListener('keydown',ev=>{
 })
 modal.addEventListener('close',()=>{
  if(!modal.open&&modal.launcher?.isConnected){
-  modal.launcher.focus({preventScroll:true})
+  const button=modal.launcher
+  button.focus({preventScroll:true})
   modal.launcher=null
-  lookout.frameBattle()
+  if(button.dataset.do==='turnPlan')button.scrollIntoView({block:'nearest',inline:'nearest'})
+  else lookout.frameBattle()
  }
  turnPilot.schedule()
 })

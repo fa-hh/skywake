@@ -18,7 +18,7 @@ Choose **Got it** to dismiss one tip or switch **Hints** off on the main menu or
 
 Press **?** for the [key list](docs/shortcuts.md). Use **I** to see threats, **S** to choose a Step, **1** to Strike and **E** to end a turn. In pass-and-play, release the previous key before the next player presses **R**. Phones have a menu bar above the deck and action buttons below it.
 
-Watch Brin plant behind his shield, then try Nix’s low crossing stride or Una’s skip. The same movement cues play in 3D and Illustrated. Turn on reduced motion in your device settings to skip the animation. Choose **v7.3.0** on the title screen or **Game menu → What’s new** to check your crew’s save format and rules.
+Watch Brin plant behind his shield, then try Nix’s low crossing stride or Una’s skip. The same movement cues play in 3D and Illustrated. Turn on reduced motion in your device settings to skip the animation. Choose **v7.3.3** on the title screen or **Game menu → What’s new** to check your crew’s save format and rules.
 
 ## The deck in 3D
 

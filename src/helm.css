@@ -98,7 +98,7 @@ dialog.docked .modalhead button{flex:none;color:#b4fff3;border:1px solid #6ea69f
  body:has(.docked[open]) .modern .timeline,
  body:has(.docked[open]) .modern .micaNote,
  body:has(.docked[open]) .practiceNotice{display:none}
- body:has(.docked[open]:not(:where(.phonePlan))) .modern .skirmish .theatre.panel .field{width:clamp(148px,100svh - 402px,100%);align-self:center}
+ body:has(.docked[open]:not(:where(.planDock))) .modern .skirmish .theatre.panel .field{width:clamp(148px,100svh - 402px,100%);align-self:center}
  body:has(.docked[open]) .modern .skirmish .theatre{justify-items:center}
  dialog.docked[open]{padding:0 9px 10px}
  dialog.docked .modalhead h2{font-size:16px}
@@ -113,23 +113,46 @@ dialog.docked .modalhead button{flex:none;color:#b4fff3;border:1px solid #6ea69f
 @media(max-width:600px) and (max-height:740px){
  .docked .planGrid .planAuto{padding-top:0}
  .docked .planGrid #autoScope{margin-block:4px}
- body:has(.phonePlan[open]) .game header{height:22px;padding-inline:6px}
- body:has(.phonePlan[open]) header .actions{display:none}
- body:has(.phonePlan[open]) .phoneTurn span{display:inline}
- body:has(.phonePlan[open]) .phoneTurn span::before{content:' · '}
+ body:has(.planDock[open]) .game header{height:22px;padding-inline:6px}
+ body:has(.planDock[open]) header .actions{display:none}
+ body:has(.planDock[open]) .phoneTurn span{display:inline}
+ body:has(.planDock[open]) .phoneTurn span::before{content:' · '}
 }
-/* On a short landscape phone, keep the threat and deck on the left.
-   The planner scrolls below the enemy cards on the right. */
-@media(min-width:480px) and (max-width:600px) and (max-height:500px){
- body:has(.phonePlan[open]) .modern .skirmish .theatre{
-  display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);column-gap:4px;justify-items:stretch
- }
- body:has(.phonePlan[open]) .theatre .threatLine{grid-area:1/1}
- body:has(.phonePlan[open]) .theatre .bonusWatch{grid-area:2/1}
- body:has(.phonePlan[open]) .theatre .field{grid-area:3/1;justify-self:center;max-width:min(100%,100svh - 96px)}
- body:has(.phonePlan[open]) .theatre .foelist{grid-area:1/2/4/3;align-self:start}
- body:has(.phonePlan[open]) .theatre :is(.odds,.deckKeys,.turnTools,.readout){display:none}
+/* Keep the active hero and threat on the left. The enemy cards size
+   the top of the right column, with the scrollable planner beneath. */
+body:has(.planDock[open]) .theatre .field{max-width:min(100%,var(--deck-limit,100%))}
+body:has(.splitPlan[open]) .game:has(.modern){max-width:1390px;padding-inline:6px}
+body:has(.splitPlan[open]) .game:has(.modern) header{height:22px;padding-inline:6px;margin:0}
+body:has(.splitPlan[open]) .game :is(.queue,.timeline,.micaNote,.practiceNotice,.warn,.desk),
+body:has(.splitPlan[open]) .game header :is(.actions,.brand,.resources>:not(.phoneTurn)){display:none}
+body:has(.splitPlan[open]) .game header .phoneTurn{display:block;color:var(--sea);font-size:14px}
+body:has(.splitPlan[open]) .modern .play.skirmish{grid-template-columns:100%}
+body:has(.splitPlan[open]) .modern .skirmish .theatre{
+ display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-rows:auto auto 1fr;
+ column-gap:4px;justify-items:stretch;border:0;box-shadow:none;background:none
 }
+body:has(.splitPlan[open]) .theatre .threatLine{grid-area:1/1;font-size:12px;padding:3px 4px}
+body:has(.splitPlan[open]) .theatre .bonusWatch{grid-area:2/1;font-size:12px;padding-block:2px}
+body:has(.splitPlan[open]) .theatre .field{grid-area:3/1;justify-self:center;width:100%;border-radius:0 0 8px 8px}
+body:has(.splitPlan[open]) .theatre .foelist{grid-area:1/2/4/3;align-self:start;flex-direction:row;gap:4px;padding:3px 0}
+body:has(.splitPlan[open]) .foelist .victim{flex:1;padding:3px 1px;gap:2px;min-height:44px}
+body:has(.splitPlan[open]) .foelist .foeid{font-size:13px;flex-direction:column;justify-content:center;gap:2px}
+body:has(.splitPlan[open]) .foeid>span{order:1}
+body:has(.splitPlan[open]) .theatre :is(.odds,.deckKeys,.turnTools,.readout,.predictions){display:none}
+@media(max-width:520px){
+ body:has(.splitPlan[open]) .foelist .foeid b{font-size:12px;overflow-wrap:anywhere}
+ .splitPlan .planTargets button{font-size:13px;padding:4px}
+}
+@media(max-width:445px){
+ body:has(.splitPlan[open]) .theatre .foelist{gap:2px}
+ body:has(.splitPlan[open]) .foelist .victim{flex-basis:auto;padding-inline:0;letter-spacing:-.35px}
+ body:has(.splitPlan[open]) .foelist .foeid b{letter-spacing:inherit}
+ body:has(.splitPlan[open]) .foeid>span{gap:0;font-size:12px}
+ .splitPlan .micaTip{grid-template-columns:1fr 44px}
+ .splitPlan .micaTip .mica{display:none}
+}
+.turnPlanOpen{scroll-margin-block:8px}
+.turnPlanOpen:focus,dialog .modalhead button:focus{outline:3px solid #8efff5;outline-offset:1px}
 
 .skirmish .settled{color:var(--sea);font-size:14px;flex:1;align-self:center;text-align:center}
 .skirmish .desk .step b{font:700 14px dm-sans}

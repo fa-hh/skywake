@@ -35,6 +35,9 @@ async function exercise(b,w,h,keyboard){
    await p.touchscreen.tap(r.x+r.width/2,r.y+r.height/2)
   }else await target.tap()
   await p.waitForFunction(()=>!busy)
+  // The dialog closes synchronously, but its close event returns focus
+  // and frames the tutorial shortcuts before we can measure the next tap.
+  if(op==='close')await p.waitForFunction(()=>!modal.open&&!modal.launcher)
  }
  const card=async(n,op)=>{
   assert.equal(await p.locator('[data-lesson]').count(),1,tag+' lesson '+n)
@@ -92,6 +95,7 @@ async function exercise(b,w,h,keyboard){
   await is('[data-tip=intel]')
   await snap('intel')
   await nav('dismissHint')
+  assert.ok(await p.evaluate(()=>document.activeElement===modal.querySelector('.modalhead button')))
   await nav('close')
   assert.equal(await state(),engine.pack(s))
   if(w===390)await nav('skipTour')
