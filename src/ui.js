@@ -227,11 +227,16 @@ function fitDock(){
  const board=play.querySelector('.theatre').getBoundingClientRect()
  const field=play.querySelector('.field').getBoundingClientRect()
  const bounds=play.getBoundingClientRect(),side=bounds.right-board.right>300
- const left=side?board.right+10:bounds.left
+ // In phone landscape the target strip heads a second column. Follow its
+ // measured bottom, including wrapped names, HP and status effects.
+ const phonePlan=modal.classList.contains('phonePlan')
+ const targets=phonePlan&&play.querySelector('.foelist').getBoundingClientRect()
+ const split=phonePlan&&targets.left>=field.right
+ const left=split?targets.left:side?board.right+10:bounds.left
  // Keep the full-size deck clear of the planner. On very short screens
  // reserve at least the sticky header and one row of controls.
- const minRoom=modal.classList.contains('phonePlan')?150:195
- const top=side?Math.max(4,board.top):Math.min(field.bottom+3,innerHeight-minRoom)
+ const minRoom=phonePlan?150:195
+ const top=split?targets.bottom+3:side?Math.max(4,board.top):Math.min(field.bottom+3,innerHeight-minRoom)
  modal.style.setProperty('--dock-left',left+'px')
  modal.style.setProperty('--dock-top',top+'px')
  modal.style.setProperty('--dock-width',bounds.right-left+'px')

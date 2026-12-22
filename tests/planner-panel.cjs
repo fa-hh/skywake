@@ -62,7 +62,9 @@ async function exercise(b,width,height,input){
   await show(true)
   await shot('first')
   await activate('dismissHint')
-  if(key)assert.equal(await focus(),'close')
+  assert.equal(await focus(),'close',tag+' focus after Got it')
+  assert.equal(await p.locator('[data-tip=turn-plan]').count(),0)
+  await shot('dismissed')
   await activate('planTarget',1)
   assert.equal(await control('planTarget',1).getAttribute('aria-pressed'),'true')
   assert.equal(await save(),kit)
@@ -84,6 +86,19 @@ async function exercise(b,width,height,input){
   await p.keyboard.press('Escape')
   await back()
   assert.equal(await save(),weighted)
+  if(input==='tap'&&width===1376){
+   // Use actual touch on a wide viewport. The default helper uses a
+   // mouse at this width. Interrupt before the first Auto command.
+   await show(false)
+   await activate('jumpWeights')
+   await activate('autoTurn')
+   await activate('takeTurnControl')
+   await back()
+   assert.equal(await p.evaluate(()=>turnPilot.active(g)),false)
+   await p.waitForTimeout(1150)
+   assert.equal(await save(),weighted,tag+' cancelled Auto changed the save')
+   await shot('manual-control')
+  }
   const advance=async(expectedPass)=>{
    if(key)await p.keyboard.press('e')
    else await p.locator(width<600?'[data-order=endTurn]':'.advanceTurn')[input]()
@@ -142,7 +157,7 @@ async function exercise(b,width,height,input){
   const browser=await type.launch(type===chromium?{args:metal}:{})
   try{
    for(const input of ['tap','click','keyboard']){
-    for(const [w,h] of [[320,568],[1376,733]])await exercise(browser,w,h,input)
+    for(const [w,h] of [[320,568],[568,320],[1376,733]])await exercise(browser,w,h,input)
    }
   }finally{await browser.close()}
  }

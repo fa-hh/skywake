@@ -118,6 +118,18 @@ dialog.docked .modalhead button{flex:none;color:#b4fff3;border:1px solid #6ea69f
  body:has(.phonePlan[open]) .phoneTurn span{display:inline}
  body:has(.phonePlan[open]) .phoneTurn span::before{content:' · '}
 }
+/* On a short landscape phone, keep the threat and deck on the left.
+   The planner scrolls below the enemy cards on the right. */
+@media(min-width:480px) and (max-width:600px) and (max-height:500px){
+ body:has(.phonePlan[open]) .modern .skirmish .theatre{
+  display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);column-gap:4px;justify-items:stretch
+ }
+ body:has(.phonePlan[open]) .theatre .threatLine{grid-area:1/1}
+ body:has(.phonePlan[open]) .theatre .bonusWatch{grid-area:2/1}
+ body:has(.phonePlan[open]) .theatre .field{grid-area:3/1;justify-self:center;max-width:min(100%,100svh - 96px)}
+ body:has(.phonePlan[open]) .theatre .foelist{grid-area:1/2/4/3;align-self:start}
+ body:has(.phonePlan[open]) .theatre :is(.odds,.deckKeys,.turnTools,.readout){display:none}
+}
 
 .skirmish .settled{color:var(--sea);font-size:14px;flex:1;align-self:center;text-align:center}
 .skirmish .desk .step b{font:700 14px dm-sans}
