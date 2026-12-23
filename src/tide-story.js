@@ -17,6 +17,45 @@ const portStories=[
  ['The hands are locked at one minute to midnight. Slip past the teeth and still the wheel.',
   'There are ships below the cloud line. Lift the beacon into the storm so they can find their way home.']
 ]
+// The first route chooses how the crew carries the fair's missing-person roll.
+// Use the original crew roster and the saved route, so the speaker survives
+// reloads, turn changes and later choices without another save field.
+const rollKeepers=[
+ [1,6,0,7,5,2,4,3],
+ [3,4,5,2,7,0,6,1]
+]
+const rollVoices=[
+ ['I kept the harbour watch. Put every name in the register.',
+  'A harbour bell means someone’s coming. Let’s give them one.'],
+ ['Glass remembers what water carries off. Take a rubbing before it dries.',
+  'There’s a note still caught inside that bell. I can hear it between waves.'],
+ ['Read the names back to me. Then we go. I’ve had a pot boil over for less.',
+  'Haul it up. If it can wake my night watch, it can wake a harbour.'],
+ ['Wax first, paper second. Otherwise we’ve invented a very expensive smudge.',
+  'Leave the crack. A split bell has two notes if you put the clapper right.'],
+ ['I can get that sheet through the rigging dry. Keep the hatch open.',
+  'The wreck lashings are rotten. Pass me the hook and stand clear.'],
+ ['Take the faint names first. The loud ones can wait.',
+  'Let it ring once for everyone still out there. One note is enough.'],
+ ['I’ll mark where each ship was headed. A name needs a bearing.',
+  'Hang it on the lee side. The wind will carry it farther from there.'],
+ ['Read me the names in pairs. I’ll have a verse by the next landing.',
+  'A bell and a plucked string. That’s enough for a homecoming.']
+]
+function rollKeeper(s,route){
+ return rollKeepers[route].find(id=>s.party.some(h=>h.id===id))
+}
+function fairRoll(s,ending=false){
+ const route=s.routeLedger[0]
+ if(route==null)return ''
+ const name=crew[rollKeeper(s,route)].name
+ const copy=ending
+  ? route?`${name} rings the wreck bell at dawn. The families on the quay hear the names answered one by one.`
+    : `${name} hands the glass roll to the harbour clerk. By dawn every name has a mark beside it: home.`
+  : route?`${name} hangs the wreck bell from the rail. At each landing, families come aboard to call for their missing crews.`
+    : `${name} pins the glass roll beside the gangplank. Families add the ships’ last bearings as the fair moves from port to port.`
+ return `<p class="receipt" data-fair-roll="${route}"><b>${route?'The wreck bell':'The glass roll'}</b> · ${copy}</p>`
+}
 const logPort=s=>waypoints[s.floor][s.floor?s.route||0:0]
 const portLine=s=>portStories[s.floor][s.floor?s.route||0:0]
 function chartTotals(s){
@@ -59,6 +98,10 @@ function pathCard(s,n){
  const names=encounterLineup(s,null,n).map(id=>enemyFamilies[id].name).join(' · ')
  const name=voyageRouteName(s,n)
  const cost=n?'Wreck':'Lookout'
+ const keeper=s.floor===1?rollKeeper(s,n):null
+ const voice=keeper==null?'':`<small class="laneCrew" data-roll-keeper="${keeper}">
+ <b>${n?'Recover the wreck bell':'Copy the glass roll'} · ${crew[keeper].name}</b>
+ “${rollVoices[keeper][n]}”</small>`
  const focus=()=>s.party.map(h=>who(h)+' +'+(alive(h)?Math.min(plan.focus,maxFocus-h.focus):0)).join(' · ')
  const help=last?n?`${plan.support}/2 salvages · Up to +${plan.focus} Focus each`:
   `${plan.support}/2 charts · ${plan.shell} fewer HP for Stormheart · ${plan.ward} ward`:
@@ -68,11 +111,12 @@ function pathCard(s,n){
    'Chart · −4 boss HP and +2 ward for the wheel'
  return pick('roomLeave',n,
   `<span><b>${ico(n?'storm':'chart',19)} ${name}</b>
-  <strong>${help}</strong><small>${next}</small><small class="laneCrew">${names}${risk?' ·'+risk:''}</small></span>`,
+  <strong>${help}</strong><small>${next}</small><small class="laneCrew"> ${names}${risk?' ·'+risk:''}</small>${voice}</span>`,
   'pathCard route'+n,`data-lane="${cost}"`)
 }
 function routesPanel(s){
  return `<div class="fork"><h2>${s.floor===3?'Choose a finale':'Choose a route'}</h2>
+  ${s.floor===1?'<p>The ferryman has a list of crews still missing. Copy the roll at Mirror Inlet or recover the Sunken Arcade’s bell to call them home.</p>':''}
   ${tideChart(s)}
   <div class="items">${pathCard(s,0)}${pathCard(s,1)}</div>
   ${btn('log','Voyage log &amp; route effects','subtle')}</div>`
@@ -101,6 +145,7 @@ function tideLanding(s){
   ${label('spark',`${s.floor+1}/4 · ${t.title}`)}
   ${s.floor?`<h1>${logPort(s)}</h1>`:''}
   <p>${portLine(s)}</p>
+  ${s.floor===2?fairRoll(s):''}
   ${arrival?`<p class="receipt">${arrival}</p>`:''}
   ${gift?.item!=null&&s.bag.includes(gift.item)?pick('stallGear',gift.item,ico('gem')+'Equip or trade '+gear[gift.item].name,'wide'):''}
   <p class="danger">${risk}</p>
@@ -119,7 +164,7 @@ function tideEnding(s){
  return `<section class="panel ending epilogue">
   ${portPainting(3,f.route,true)}
   <div>${label(f.route?'storm':'compass',finaleNames[f.route])}
-  <h1>${title}</h1><p>${first} ${coda}</p>${tideChart(s)}
+  <h1>${title}</h1><p>${first} ${coda}</p>${fairRoll(s,true)}${tideChart(s)}
   <p class="receipt">${preparation(s)}</p>
   <div class="row">${btn('log','Voyage log')}${btn('home','Main menu','gold')}</div></div></section>`
 }
