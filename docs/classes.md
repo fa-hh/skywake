@@ -1,4 +1,4 @@
-# Skywake 7.4 · Choosing a crew
+# Skywake 7.5 · Choosing a crew
 
 Start a new voyage to use the roles below. Odds are the recruitment values with starter gear. Check **Plan turn** again when the target, available cover, crew health or your position changes. A point adds one percentage point to the displayed chance before the cap.
 

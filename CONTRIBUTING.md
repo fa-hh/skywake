@@ -30,6 +30,7 @@ Open `Skywake-7.html` directly in a browser to play your changes. Send a pull re
 | `deck/character.ts` | Shared breathing, weight shifts, cadence and foot plants for both renderers |
 | `deck/motion.ts`, `deck/effects.ts`, `deck/physics.ts` | Authored poses, springs, ballistics, swept collision and particle response |
 | `engine.js` | Stories, world map, original rules, action log and save replay |
+| `roles.js`, `early-loot.js` | Combat roles, gear bonuses and early battle rewards |
 | `tactics.js`, `initiative.js` | Night fair, equipment, Focus, shared queue, stations, weapons and research |
 | `fair-combat.js`, `fair-rooms.js` | Combat revision, Plate, pair hints and receipts, fair choices, stock, artifacts and separate room randomness |
 | `voyage-six.js` | Encounter selector, lane offers, intent snapshots, boss defenses and setup actions |
@@ -61,9 +62,12 @@ Saves record the starting configuration, seed, ordered actions and version marke
 | 11 | Encounter revision 2 plus the economy selector at `data[11]`. Replay revision 1 without a Wreck charge. Revision 2 grants up to 2 Focus per standing hero on either early Wreck departure. Keep the final Beacon gift separate. |
 | 12 | Format 11 plus planner revision 1 at `data[12]`. Only Save weights upgrades the voyage. Replay `turnWeights` before subsequent ordinary orders. Auto never arms on load. |
 | 13 | Imported voyages keep initiative revision 1 at `data[13]`. Field 12 is 0 for manual defaults or 1 for saved weights. Use the independent initiative draw in `src/tempo.js`. It must never advance the combat dice. |
-| 14 | New starts use `rolesVoyage` with combat roles revision 1 at `data[14]`. The prior gear table, odds, drops and enemy sequences remain available to earlier voyages. |
+| 14 | `rolesVoyage` sets combat roles revision 1 at `data[14]`. Keep the original equal-weight draws for these crews. |
+| 15 | Only new starts use `lootVoyage`. It adds early loot revision 1 at `data[15]`. Rebuild the first two victories’ offers during replay, including items sent to the stash. |
 
-Use `node tests/roles-replays.cjs` to check all nine [role fixtures](tests/roles) in both renderers. Run `node tests/roles-loot.cjs` to vary only the seed for one crew, route and policy. The report counts repeats within a voyage and checks each pending reward after a reload. For the larger comparison use `node tests/roles-matrix.cjs ../matched.jsonl 96`, then compare with `node tests/roles-legacy.cjs ../previous.html` using the previous release as the second file.
+Use the [early loot checks](docs/loot75/README.md) to compare the three offline builds. Keep the slot order and one draw per item. Within a slot, useful unseen items have weight 12 and useful repeats have weight 3. Items already in the stash or offering no stat or perk improvement have weight 1. This rule ends after the second victory. Route gifts and stall stock use their own rules.
+
+Use `node tests/roles-replays.cjs` to check all nine [role fixtures](tests/roles) in both renderers. Run `node tests/roles-loot.cjs` to reproduce the **format 14 baseline** for one crew, route and policy. The report counts repeats within a voyage and checks each pending reward after a reload. For the combat comparison use `node tests/roles-matrix.cjs ../matched.jsonl 96`, then compare with `node tests/roles-legacy.cjs ../previous.html` using the previous release as the second file.
 
 Run `node tests/compact.cjs` offline after building. Set `MEDIA` to an output directory for captures. It imports the four files under `tests/initiative` in Chromium and WebKit, exercises both renderers with keys and taps, and checks the deck, Tripwire dismissal, handoffs and resumed rolls. Compare Kit’s Cinder Coil with the committed result, then follow Tao into his extra turn. In the Rush fixture, Block with all three heroes to leave the previously announced attack intact. Brin takes 1 from B’s Rush at Prow 1.
 

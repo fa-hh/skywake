@@ -4,12 +4,13 @@ const assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright');
 const { open, url } = require('./browser.cjs');
 const { order } = require('./voyage-seven-matrix.cjs');
-const { g } = require('./roles-matrix.cjs');
+const { rules } = require('../scripts/build.cjs');
+const g = new Function(rules()+'\nreturn {action,pack,unpack,rolesVoyage,lootVoyage}')();
 
 const names = ['Brin', 'Orris', 'Nix', 'Pip', 'Kit', 'Yva', 'Tao', 'Una'];
 
-function replay(route) {
-  let s = g.rolesVoyage([0, 3, 1, 13, 2, 5, 7], 1);
+function replay(route, create) {
+  let s = create([0, 3, 1, 13, 2, 5, 7], 1);
   const saves = {};
   let reloads = 0;
   while (s.phase !== 'end') {
@@ -29,7 +30,7 @@ function replay(route) {
   assert.equal(s.finale.route, Number(route[2]));
   assert.deepEqual(s.routeLedger, Array.from(route.slice(0, 2), Number));
   saves.ending = g.pack(s);
-  console.log(route, 'won with', reloads, 'command-by-command save checks');
+  console.log('Format', JSON.parse(saves.ending).version, route, 'won with', reloads, 'command-by-command save checks');
   return saves;
 }
 
@@ -97,7 +98,7 @@ async function browserReplay(type, width, height, route, saves) {
     const speakers = await p.evaluate(() => {
       const covered = new Set(), voices = new Set();
       for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) {
-        const s = rolesVoyage([0, 3, 0, 13, a, b], 1);
+        const s = lootVoyage([0, 3, 0, 13, a, b], 1);
         for (const route of [0, 1]) {
           const id = rollKeeper(s, route);
           if (id !== a && id !== b) throw Error('Speaker is not in the crew');
@@ -117,7 +118,8 @@ async function browserReplay(type, width, height, route, saves) {
 
 async function main() {
   for (const route of ['000', '111', '011', '100']) {
-    const saves = replay(route);
+    replay(route, g.rolesVoyage);
+    const saves = replay(route, g.lootVoyage);
     await browserReplay(chromium, 1376, 733, route, saves);
     await browserReplay(webkit, 320, 568, route, saves);
   }
