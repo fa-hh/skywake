@@ -24,6 +24,11 @@ function build() {
     licenses += read(`${dir}/LICENSE`) + '\n'
   }
   for (const name of ['style', 'three', 'bridge', 'revision', 'tide', 'lookout', 'turn-plan', 'helm']) css += read(`src/${name}.css`) + '\n'
+  // The atlas occurs only once, regardless of roster redraws. Preserve
+  // its source content credentials and use CSS windows for each portrait.
+  const sheet = fs.readFileSync(path.join(root, 'src/art/crew.jpeg'))
+  css += `.crewPrint{background-image:url(data:image/jpeg;base64,${sheet.toString('base64')})}\n`
+  licenses += 'Recruitment artwork · Skywake crew concept generated with Google Gemini Nano Banana 3.\n'
   const buildVersion = JSON.stringify(JSON.parse(read('package.json')).version)
   const views = readScripts(['board', 'actors', 'duel', 'company', 'formation', 'menagerie', 'signals', 'stage', 'tide-art', 'tide-story', 'panels', 'bridge', 'lookout', 'turn-plan-view', 'ui'])
   const { outputFiles } = require('esbuild').buildSync({

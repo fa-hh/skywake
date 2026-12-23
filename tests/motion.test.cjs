@@ -7,6 +7,7 @@ const {outputFiles}=buildSync({
   stdin:{contents:[
     "export {Scene,Box3} from 'three'",
     "export {Workshop,V,deckPoint,tilt,toHUD} from './src/deck/shop.ts'",
+    "export {playable} from './src/deck/cues.ts'",
     "export * as character from './src/deck/character.ts'",
     "export {course} from './src/deck/path.ts'",
     "export {stance,hover,spring,hitWeight} from './src/deck/motion.ts'",
@@ -17,7 +18,7 @@ const {outputFiles}=buildSync({
   ].join('\n'),resolveDir:path.join(__dirname,'..')},
   write:false,bundle:true,platform:'node',format:'cjs'
 })
-const {character,Scene,Box3,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch,forge,perform,poseTime,duration}=
+const {playable,character,Scene,Box3,Workshop,V,deckPoint,tilt,toHUD,course,stance,hover,spring,hitWeight,recruit,hatch,forge,perform,poseTime,duration}=
   new Function('module','require',outputFiles[0].text+'\nreturn module.exports')({exports:{}},require)
 
 const {rules}=require('../scripts/build.cjs')
@@ -441,4 +442,53 @@ test('eight independent idle and stride cycles ease into and out of travel',()=>
   }
   assert.equal(idle.size,8)
   assert.equal(stride.size,8)
+})
+
+
+test('the idle prop tips stay within a compact berth over a full gesture cycle',()=>{
+  for(let id=0;id<8;id++){
+    const shop=new Workshop(new Scene()),unit=recruit(shop,id)
+    shop.finish()
+    for(let ms=0;ms<10000;ms+=65){
+      stance(unit,V(),V(300,69,100),undefined,0,ms,0,false,tall.w)
+      shop.sync()
+      for(const {node,shape,glow} of shop.parts){
+        const position=shop.batches.get(shape+Number(glow)).geometry.attributes.position
+        const m=node.matrixWorld.elements
+        for(let j=0;j<position.count;j++){
+          const x=m[0]*position.getX(j)+m[4]*position.getY(j)+m[8]*position.getZ(j)+m[12]
+          assert.ok(Math.abs(x)<tall.span/2,'class '+id+' edge at '+ms)
+        }
+      }
+    }
+    shop.dispose()
+  }
+})
+
+test('the renderer checks actors, intents, hit tuples, target slots and contact time',()=>{
+  const cue={op:'foe',i:2,n:3,ok:true,title:'Rush',intentId:'3-2-rush',
+    timing:{durationMs:620,impactMs:310},struck:[[3,5]]}
+  assert.ok(playable(cue,4,3))
+  for(const change of [{n:4},{i:-1},{i:3},{intentId:2},{struck:[[0,-1]]},{struck:[[4,3]]},
+    {op:'strike'},{op:'walk',from:1,to:8},{timing:{durationMs:620,impactMs:200}}]){
+    assert.equal(playable({...cue,...change},4,3),false)
+  }
+})
+
+test('effect pool slots restore the right color after hiding and reappearing',()=>{
+  const shop=new Workshop(new Scene())
+  const first=shop.make(shop.root,'jewel',0xff0000,1,0,0,1,1,1,true)
+  const second=shop.make(shop.root,'jewel',0x00ff00,2,0,0,1,1,1,true)
+  shop.finish()
+  const batch=shop.batches.get('jewel1')
+  for(const [a,b] of [[1,1],[0,1],[0,0],[1,0],[1,1]]){
+    first.scale.setScalar(a||.00001)
+    second.scale.setScalar(b||.00001)
+    shop.sync()
+    assert.equal(batch.count,a+b)
+    if(!batch.count)continue
+    assert.deepEqual([...batch.instanceColor.array.slice(0,3)],a?[1,0,0]:[0,1,0])
+    assert.equal(batch.instanceMatrix.array[12],a?1:2)
+  }
+  shop.dispose()
 })

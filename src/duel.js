@@ -2,7 +2,7 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let raf=0,busy=false
 const tr=(x,y,a=0)=>`translate(${x} ${y}) rotate(${a})`
 
-const restGrip=[-77,-86,-70,-54,-72,-86,-61,-78]
+const restGrip=[-77,-86,-70,-54,-72,-86,-39,-43]
 function pose(r,n,q={},time=0,t=0){
  const {x=0,y=0,step=0}=q
  const walk=!!q.walk,phase=q.road?q.travel*q.road.beats:0
@@ -17,7 +17,7 @@ function pose(r,n,q={},time=0,t=0){
  const knee=joint([2,0,9,3,10,0,3,4][n],q.knee)+body.sink
  const flow=joint(0,q.flow)+deg*(body.flow+.5*body.yaw)
  const arm=joint([47,38,61,36,64,28,40,52][n],q.arm)-deg*body.arm
- const off=joint([94,129,152,91,144,82,119,109][n],q.off)+deg*body.off
+ const off=joint([132,129,168,91,144,82,119,109][n],q.off)+deg*body.off
  const elbow=joint([-19,-43,-34,-10,-15,-40,-10,-38][n],q.elbow)-deg*(body.fore+.42*body.arm)
  const wrist=joint(restGrip[n],q.wrist)-deg*body.edge
  const set=(p,t)=>r[p].setAttribute('transform',t)
@@ -35,7 +35,11 @@ function pose(r,n,q={},time=0,t=0){
  }
  soles(r,knee,step,q.road,q.travel,q.scale,n,body.shift,walk)
  for(let i of [-1,1]){
-  const a=i===1?arm:off,b=i===1?elbow:joint(78,q.backElbow)+body.off*27,w=i===1?wrist:joint(n===2?150+flow:n===1?-19:-6,q.backGrip)
+  // Lead the shield with the elbow, lift the reverse knife clear of
+  // the boards and keep the drawing hand ahead of the back shoulder.
+  const a=i===1?arm:off
+  const b=i===1?elbow:joint([152,78,144,62,107,80,2,12][n],q.backElbow??78)+body.off*27
+  const w=i===1?wrist:joint(n===2?203+flow:n===1?-19:-6,q.backGrip??(n===2?150+flow:n===1?-19:-6))
   set('arm'+i,tr(i*[27,22,19,24,20,19,18,25][n],-43,a+(i===1?0:[-16,3,-27,4,9,-14,18,8][n])))
   set('elbow'+i,tr(32,0,b-a))
   set('hand'+i,tr(34,0,w-b-lean)+' scale(.89)')

@@ -39,7 +39,9 @@ export function footfall(id:number,side:number,count:number,phase:number,length:
  const shape=[-.14,.13,.24,-.26,side?.55:-.32,.08,-.09,side?-.44:.42][id]
  const curve=u+shape*u*(1-u)
  const swing=curve<.00001?0:curve>.99999?1:curve
- const lift=Math.sin(Math.PI*swing)
+ // Weight the pickup or the landing without translating a planted toe.
+ const pickup=[-.25,.12,.32,-.32,.42,.03,-.21,side?.38:-.28][id]
+ const lift=Math.sin(Math.PI*swing)*(1+pickup*(1-2*swing))
  return {from:a/count,to:b/count,swing,up:height*lift,roll:lift*(1-2*swing)}
 }
 
@@ -120,6 +122,47 @@ export function poise(id:number,time:number,t=0,walk=false,phase=0){
    yaw=.19*lag*rest+.28*stride
    arm=.13*breathe+.24*stride; edge=.13*lag*rest-.25*stride+.23*brake
    off=.32*pulse*rest-.49*stride; flow=.19*lag*rest+.31*sway
+ }
+ // The prop leads a small gesture, then the free hand follows. Blend
+ // out before either hand is used by a release or contact constraint.
+ const check=rest*((1+Math.cos(cycle*1.5+id))/2)**5
+ const follow=rest*((1+Math.cos(cycle*1.5+id-.62))/2)**5
+ const finish=hump(t,[.72,.69,.74,.7,.76,.69,.72,.74][id],1)**2
+ // The wrist settles after the elbow. Both return to the current breath.
+ const tip=hump(t,.805,1)**2
+ switch(id){
+  case 0: // Cross the guard, then return the shield to the rail.
+   off+=.23*rest+.27*check+.26*finish; arm+=.12*follow-.21*finish
+   edge+=.16*check+.22*tip; yaw-=.085*finish; fore+=.12*sway
+   break
+  case 1: // Turn a page while the astrolabe balances upright.
+   fore+=.24*check-.18*finish; off+=.38*follow+.25*finish
+   head-=.19*follow; edge-=.14*tip+.09*stride
+   break
+  case 2: // Reverse one blade, sweep the other behind the hip.
+   edge+=.09*rest-.23*check+.41*tip; arm+=.14*follow-.22*finish
+   off-=.22*check-.31*finish; flow+=.25*sway
+   break
+  case 3: // Inspect the sight and catch the falling muzzle.
+   arm+=.22*rest+.24*check-.23*finish; fore-=.2*follow-.22*tip
+   edge+=.14*follow-.28*finish+.1*tip; off+=.41*rest+.15*sway
+   break
+  case 4: // A quick hook flip with a late shoulder check.
+   edge+=.39*check-.46*tip; off+=.42*follow-.24*finish
+   arm+=.26*finish; head-=.2*check; flow+=.2*sway
+   break
+  case 5: // Bring the fork and wing tips together, then fan out.
+   edge+=.22*check-.25*tip; flow+=.29*follow+.27*finish
+   arm+=.24*finish; off-=.27*check+.2*sway
+   break
+  case 6: // Brace the bow, glance over the nock, lower on the exhale.
+   arm+=.33*rest+.18*check+.24*finish; fore-=.21*follow+.19*tip
+   edge-=.22*rest+.21*tip; off+=.31*follow+.24*stride
+   break
+  case 7: // Two strums and a delayed offbeat on the return.
+   arm+=.16*rest+.16*check; edge-=.28*rest-.22*tip
+   off+=.26*rest+.35*(check-follow)+.31*(finish-tip)
+   head+=.13*follow; flow+=.28*finish
  }
  return {shift,sink,lean,yaw,head,arm,fore,edge,off,flow:flow+.09*lag*rest+.21*run+.23*brake,rest}
 }

@@ -524,3 +524,14 @@ dialog:has(.plateBook){width:min(920px,96vw)}
  .modern .theatre:has([data-enemy-id]) .victim{gap:2px;padding-block:2px}
  .modern .theatre:has([data-enemy-id]) .victim small{line-height:1.11}
 }
+
+/* Engraved crew medallions. The name stays in the button's accessible label. */
+.roster .crewPrint{
+ display:block;flex:none;width:clamp(64px,5.8vw,82px);aspect-ratio:1;
+ border-radius:50%;background-color:#ecebea;background-repeat:no-repeat;
+ box-shadow:0 0 0 2px #132938,0 0 0 3px #8ca3a9;
+ margin:3px 6px 3px 2px
+}
+.roster .active .crewPrint{box-shadow:0 0 0 2px #132938,0 0 0 4px var(--gold)}
+@media(max-width:1160px){.roster .crewPrint{width:60px}}
+@media(max-width:360px){.roster .crewPrint{width:56px;margin-right:3px}}

@@ -79,6 +79,16 @@ function newVoyage(){
  <p>${s.pace?'Choose End turn to pass the helm or advance the shared battle queue.':'The same queue advances automatically. You still choose every move and attack.'}</p>
  <div class="advance">${btn('recruit','Choose crew'+ico('arrow'),'gold')}</div></div></div>`
 }
+// Square viewports in native sheet coordinates, in crew ID order.
+const portraitWindows=[
+ [440,236,288],[1068,240,290],[1645,247,258],[2276,244,356],
+ [419,1000,292],[1049,950,312],[1690,942,302],[2262,918,336]
+]
+function crewPrint(i){
+ const [x,y,size]=portraitWindows[i]
+ const position=(center,total)=>100*(center-size/2)/(total-size)+'%'
+ return `<span aria-hidden="true" class="crewPrint" style="background-size:${268800/size}% auto;background-position:${position(x,2688)} ${position(y,1512)}"></span>`
+}
 function recruit(){
  const s=setup,guided=lookout.active&&fair(s)
  const names=s.crew.map(i=>crew[i].name).join(', ')
@@ -95,7 +105,7 @@ function recruit(){
   const idx=s.crew.indexOf(i),p=profiles[i],w=starter(i)
   const r=ratings({classRules:1,force:0},{id:i,gear:[w,null,null]})
   const line=(name,op)=>`<span><b>${name}</b><span>${r[op]} dmg</span><strong>${r[op+'Hit']}%</strong></span>`
-  return pick('crew',i,`<span class="calling">${portrait(i)}
+  return pick('crew',i,`<span class="calling">${crewPrint(i)}
    <span><strong>${h.name}</strong><small class="job">${h.job}</small></span>
    <span class="ticket">${idx<0?'+ Recruit':(s.local?'P':'Slot ')+(idx+1)+' '+ico('check',15)}</span></span>
    <span class="defenses"><b>${h.hp} HP</b><span>Foe guard <b>${r.armor}</b></span><span>Trap guard <b>${r.trap}</b></span></span>
@@ -319,6 +329,8 @@ function releaseNotes(){
   ${current?`<b>${page==='game'?'Playing':'Autosave'}</b><span>${version(current)}</span>`:''}
   ${bookmark?`<b>Bookmark</b><span>${version(bookmark)}</span>`:''}
   </div><h3>What’s new</h3><ul class="releaseList">
+   <li>Watch Tao nock an arrow or Una pick out a tune. Each crewmate has a new stance, stride and recovery in 3D and Illustrated.</li>
+   <li>At the first fork, choose who keeps the Tidekeeper’s record. Their promise follows you to either ending.</li>
    <li>On short screens, Plan turn fits beside the deck. Closing it brings the button back into view. Dismissing a hint keeps focus in the panel.</li>
    <li>Speed can earn one extra turn per round. An enemy Rush locks one berth.</li>
    <li>Check damage and effect resistance in Plan turn and Intel. Format 13 includes optional weights. Saving them on a format 11 voyage upgrades it to 12.</li>

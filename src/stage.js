@@ -319,6 +319,11 @@ function passingLabels(r,o){
 function animateCompany(phases,done){
  cancelAnimationFrame(raf)
  const r=stageRig(),banner=document.createElement('span')
+ if(!phases.every(o=>Fleet.playable(o,r.actors.length,r.monsters.length))){
+  console.warn('Skipped an invalid combat cue')
+  done()
+  return
+ }
  busy=true
  app.setAttribute('aria-busy','true');app.querySelector('.play').inert=true
  banner.className='callout';(app.querySelector('.timeline')||app.querySelector('.field')).append(banner)

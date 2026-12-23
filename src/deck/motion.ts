@@ -325,7 +325,7 @@ export function stance(a:Hero, home:Vector3, dest:Vector3, p:Phase|undefined, t:
     arm.tool.rotation.y=i?(id===6?-.24:0)*carry:id===0&&skill?-drive*1.41:0
     arm.tool.rotation.z=(i?angle:other)-s*(u+l)
   }
-  handle(a,p,dest,t,accent.grip)
+  handle(a,p,dest,t,accent.grip,body)
 }
 
 // Authored and IK rotations can pass through a half turn.
@@ -380,7 +380,7 @@ function grip(a:Hero,i:number,goal:Vector3,mix:number,axis?:Vector3){
   }
 }
 
-function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number,shift:number){
+function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number,shift:number,body:ReturnType<typeof poise>){
  const attack=p?.op==='strike'||p?.op==='skill'
  const skill=p?.op==='skill'
  const sight=p?.op==='aim'?ease(t,0,.33)-ease(t,.6,.98):0
@@ -391,6 +391,21 @@ function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number,shift:number){
  const {id,bow,moving,arms,chest}=a
  const socket=arms[1].tool
  const local=(point:Vector3)=>chest.worldToLocal(socket.localToWorld(point.clone()))
+ // Bring the prop across the body and solve the support hand against
+ // its socket, even between orders. Let go before the attack constraint.
+ if(body.rest){
+   const hold=body.rest
+   if(id===6){
+     grip(a,1,V(21+8*body.arm,24+16*body.arm,28),hold,V(1,body.edge-.16,.19))
+     grip(a,0,local(V(-20,0,0)),hold)
+   }else if(id===7){
+     grip(a,1,V(21+5*body.arm,22+10*body.arm,28),hold,V(1,.95+body.edge,.17))
+     grip(a,0,local(V(-12,13*(body.off-.26),12)),hold)
+   }else if(id===3){
+     grip(a,1,V(26,22+15*body.arm,25),hold,V(1,.35+body.edge,.3))
+     grip(a,0,V(14,18+10*body.off,27),hold)
+   }
+ }
  if(bow){
    // The string, nock and drawing hand share a point until loose.
    const pull=attack?ease(t,.015,.19)*(1-ease(t,.169,.255)):.83*sight

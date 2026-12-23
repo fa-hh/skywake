@@ -14,11 +14,17 @@ Choose **Got it** to dismiss one tip or switch **Hints** off on the main menu or
 
 ![Tao faces Stormheart, Riveter and Lurewing at the Midnight Wheel. Static wake threatens Rigging and Bell toll covers the whole crew.](docs/deck.png)
 
-## Controls and movement in 7.3
+## Meet the crew in 7.4
+
+The first route through the fair now carries a promise. Listen to the two crewmates at the fork. The one you back will return at the next port and at the end, even if you change course.
+
+Brin raises a shield, Orris carries an orrery, Nix turns a reverse blade and Pip checks a boiler gauge. Look for Kit’s striped tail and hooked cutter, Yva’s wing spots, Tao’s feathered hat and Una’s leaf-tipped antlers.
+
+## Controls and movement
 
 Press **?** for the [key list](docs/shortcuts.md). Use **I** to see threats, **S** to choose a Step, **1** to Strike and **E** to end a turn. In pass-and-play, release the previous key before the next player presses **R**. Phones have a menu bar above the deck and action buttons below it.
 
-Watch Brin plant behind his shield, then try Nix’s low crossing stride or Una’s skip. The same movement cues play in 3D and Illustrated. Turn on reduced motion in your device settings to skip the animation. Choose **v7.3.3** on the title screen or **Game menu → What’s new** to check your crew’s save format and rules.
+Watch Brin plant behind his shield, then try Nix’s low crossing stride or Una’s skip. The same movement cues play in 3D and Illustrated. Turn on reduced motion in your device settings to skip the animation. Choose **v7.4.0** on the title screen or **Game menu → What’s new** to check your crew’s save format and rules.
 
 ## The deck in 3D
 
@@ -115,6 +121,10 @@ To pick up on another device, open the game, choose **Saves → Import save file
 From a drop, select the recipient to see the comparison and current loadout. On narrow screens choose **Hero stats**, then **Compare drop** to return. Open **Crew gear & trade**, expand the worn slots and choose **Trade** beside the item. Choose a teammate to see who receives each piece. Previewing and cancelling cost nothing. Confirming moves the item or swaps the two worn pieces in one command. An unclaimed drop stays pending.
 
 Inventory hit ratings include all bonuses before evasion and situational effects. The final chance shown in battle caps at 100%. Older saves import normally. After a confirmed trade, open that save with a build supporting direct trades.
+
+## Artwork
+
+The eight recruitment portraits use one [crew concept sheet](src/art/crew.jpeg) generated for Skywake with Google Gemini Nano Banana 3. The original JPEG retains its embedded content credentials. The battle models use procedural meshes, SVG parts and joint animation.
 
 ## Build from source
 

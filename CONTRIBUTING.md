@@ -26,6 +26,7 @@ Open `Skywake-7.html` directly in a browser to play your changes. Send a pull re
 | --- | --- |
 | `deck/index.ts`, `deck/shop.ts`, `deck/planks.ts` | WebGL lifecycle, instanced geometry, lighting and deck |
 | `deck/crew.ts`, `deck/foes.ts` | Original joint hierarchies, held props and facial geometry |
+| `deck/cues.ts` | Renderer input checks for actor and target slots, action types, incoming hits and contact time |
 | `deck/character.ts` | Shared breathing, weight shifts, cadence and foot plants for both renderers |
 | `deck/motion.ts`, `deck/effects.ts`, `deck/physics.ts` | Authored poses, springs, ballistics, swept collision and particle response |
 | `engine.js` | Stories, world map, original rules, action log and save replay |
@@ -86,6 +87,13 @@ Use `seatRows`, `station`, `paired` and `columnOf` for formation geometry. The r
 Keep the bindings in `src/ui.js` and [the shortcut list](docs/shortcuts.md) together. Run `node tests/controls.cjs` to compare the live guide with the table and test input locks, typing and handoffs. Run `node tests/lookout.cjs` for the tutorial and practice saves. Use a fresh browser profile when testing first-use tips.
 
 For a real-time comparison, set `MEDIA` to an empty output folder and run `node tests/stride.cjs`. Set `GAME` to a previous compatible HTML file and repeat with a second folder. Each JSON trace records the time since input, the active phase, its scheduled duration, the damage marker and the 3D draw count per animation callback. Check the packed saves match before comparing. Set `RECORD=1` for separate video passes. Use the unrecorded runs to compare frame intervals.
+
+## Replay the crew changes
+
+- Run `node tests/fair-roll.cjs` to play both endings and the two mixed routes. At the first fork, back the glass roll or wreck bell. Reload at the next port and check the same crewmate keeps their promise even after the opposite final choice.
+- Run `node tests/cast-timing.cjs` to compare eight Step and Class sequences in Chromium and WebKit. It advances a controlled clock in 40 ms increments and checks both normal and reduced motion against the same saves. Run `node tests/sequence-frames.cjs` for enemy beats with simulated stalls.
+- For live frame times, save the earlier HTML outside this checkout. Run `BASELINE=../previous.html node tests/finale-profile.cjs`. Each browser plays the same [four-hero finale](tests/finale-profile.json) in each graphics mode, alternating build order. The first strike warms up the renderer. The next five supply frame intervals, counts above 33.3 ms and median command-to-frame, contact and unlock times in milliseconds. Use an otherwise idle machine. Recording and browser emulation can both distort the result.
+- Recheck input and readability on a physical phone before drawing conclusions about mobile performance. Test a clean launch, a handoff, a saved target and the return from a hit. Record the graphics mode, browser, phone and build checksum alongside results.
 
 ## Browser checks
 

@@ -71,7 +71,7 @@ async function main(){
   b{font:700 22px Georgia}small{display:block;color:#dbf4fc;font-size:14px;letter-spacing:2px;text-transform:uppercase}
   canvas{width:1120px;height:850px}
   .mono canvas{filter:grayscale(1)}.mono div,.mono span{visibility:hidden}.mono main{background:#374451}
-  </style><header><span>THE DRIFTING ISLES &nbsp; / &nbsp; CREW &amp; FOES</span>Skywake &nbsp; ✦ &nbsp; 5</header><main><canvas></canvas></main>`)
+  </style><header><span>THE DRIFTING ISLES &nbsp; / &nbsp; CREW &amp; FOES</span>Skywake &nbsp; ✦ &nbsp; 7</header><main><canvas></canvas></main>`)
   await p.addScriptTag({content:outputFiles[0].text})
   if(await p.locator('main div').count()!==11)throw Error('Missing actors')
   fs.mkdirSync(media,{recursive:true})
