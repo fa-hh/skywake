@@ -131,7 +131,7 @@ function editTurnWeights(target){
  <p>Use 0 to exclude a move. Leave all at 0 for manual play.</p>
  <form class="planWeights">${fields.map((name,i)=>`<label>${name}
   <input type="number" inputmode="numeric" min="0" max="100" step="1" value="${weights[i]}" required></label>`).join('')}</form>
- <div id="weightFormat">${g.tempoRules?'Format '+(g.rolesRules?14:13)+' · Saving updates this hero’s weights. Auto stays off until you choose it.':g.turnPlanRules?'Format 12 · planner '+g.turnPlanRules:
+ <div id="weightFormat">${g.tempoRules?'Format '+(g.lootRules?15:g.rolesRules?14:13)+' · Saving updates this hero’s weights. Auto stays off until you choose it.':g.turnPlanRules?'Format 12 · planner '+g.turnPlanRules:
   '<b>Saving upgrades this voyage to format 12.</b> Older builds can’t load it. Close without saving and export first to keep a format 11 copy.'}
   ${lookout.practice?' Practice leaves your real saves untouched.':''}</div>
  <div class="row">${pick('planTarget',target,'Back')}${pick('saveTurnWeights',target,'Save weights','gold','aria-describedby="weightFormat"')}</div>

@@ -232,9 +232,8 @@ function respond(s){
  rotate(s)
 }
 function spoils(s){
- const f=s.battle
- const r=rng(mixSeed(s.seed^Math.imul(s.wins+1,0x72a39d))),start=r(3)
- s.loot=f.foes.map((e,i)=>({from:e.name,id:((start+i)%3)*3+r(3)}))
+ const r=rng(mixSeed(s.seed^Math.imul(s.wins+1,0x72a39d)))
+ s.loot=battleDrops(s,r)
  s.wins++;s.waiting=null;s.used=false;s.battle=null;s.phase='loot'
  for(let p of s.party)if(!alive(p))recover(s,p,5)
  const reward=s.mode===2&&sites.includes(s.pos)?8:4

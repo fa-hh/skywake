@@ -38,7 +38,7 @@ async function run(b,width,height){
  await press('crew',7)
  await press('crew',2)
  await press('sail')
- assert.deepEqual(await p.evaluate(()=>[JSON.parse(pack(g)).version,g.party.map(v=>v.id)]),[14,[4,5,6,2]])
+ assert.deepEqual(await p.evaluate(()=>[JSON.parse(pack(g)).version,g.party.map(v=>v.id)]),[15,[4,5,6,2]])
  await press('enter',0)
  await load('static')
  await press(null,null,'header [data-do=pack]')

@@ -7,7 +7,7 @@ const { choose,crews } = require('./roles-matrix.cjs')
 
 function readGame(file){
   const script=fs.readFileSync(file,'utf8').split('<script>')[1].split('var Fleet=')[0]
-  return new Function(script+'\nreturn {action,encode,pack,tempoVoyage,unpack}')()
+  return new Function(script+'\nreturn {action,encode,pack,tempoVoyage,unpack,rolesVoyage:typeof rolesVoyage==="function"?rolesVoyage:null}')()
 }
 
 const pinned=readGame(process.argv[2])
@@ -20,22 +20,26 @@ for(const [i,data] of [
   [conf,commandsV1,1,1],
   [conf,commandsV1,1,1,1]
 ].entries())texts.push(pinned.encode(data,i+1))
-for(const dir of ['fixtures','voyages','plans','initiative','departures']){
+const sourceDirs=['fixtures','voyages','plans','initiative','departures']
+if(pinned.rolesVoyage)sourceDirs.push('roles')
+for(const dir of sourceDirs){
   for(const name of fs.readdirSync(path.join(__dirname,dir))){
     if(name.endsWith('.json'))texts.push(fs.readFileSync(path.join(__dirname,dir,name),'utf8'))
   }
 }
 for(const ids of Object.values(crews))for(const pace of [0,1])for(const local of [0,1]){
-  const s=pinned.tempoVoyage([0,3,local,23,...ids],pace)
-  let tactics=0
-  while(tactics<3){
-    const cmd=choose(s,'tactical','011')
-    if(cmd[0]==='aim'||cmd[0]==='step')tactics++
-    pinned.action(s,cmd)
-    if(s.phase==='battle'&&!s.pass&&!s.waiting&&!s.turnPlanRules)
-      pinned.action(s,['turnWeights',[50,25,25,0,50,5]])
+  for(const create of [pinned.tempoVoyage,pinned.rolesVoyage].filter(Boolean)){
+    const s=create([0,3,local,23,...ids],pace)
+    let tactics=0
+    while(tactics<3){
+      const cmd=choose(s,'tactical','011')
+      if(cmd[0]==='aim'||cmd[0]==='step')tactics++
+      pinned.action(s,cmd)
+      if(s.phase==='battle'&&!s.pass&&!s.waiting&&!s.turnPlanRules)
+        pinned.action(s,['turnWeights',[50,25,25,0,50,5]])
+    }
+    texts.push(pinned.pack(s))
   }
-  texts.push(pinned.pack(s))
 }
 
 function drive(s){

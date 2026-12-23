@@ -322,14 +322,16 @@ function releaseNotes(){
   s.voyageRules?'voyage rules '+s.voyageRules:'legacy rules',
   s.tempoRules?'initiative '+s.tempoRules:'',
   s.rolesRules?'combat roles '+s.rolesRules:'',
+  s.lootRules?'early loot '+s.lootRules:'',
   s.turnPlanRules?'planner '+s.turnPlanRules:''
  ].filter(Boolean).join(' · ')
  const version=s=>'Format '+JSON.parse(pack(s)).version+' · '+rules(s)
  pop('Skywake · '+buildVersion,`<div class="versions">
-  <b>New voyages</b><span>Format 14 · voyage rules ${voyageRevision} · initiative ${tempoRevision} · combat roles ${rolesRevision}</span>
+  <b>New voyages</b><span>Format 15 · voyage rules ${voyageRevision} · initiative ${tempoRevision} · combat roles ${rolesRevision} · early loot ${lootRevision}</span>
   ${current?`<b>${page==='game'?'Playing':'Autosave'}</b><span>${version(current)}</span>`:''}
   ${bookmark?`<b>Bookmark</b><span>${version(bookmark)}</span>`:''}
   </div><h3>What’s new</h3><ul class="releaseList">
+   <li>The first two battle victories favor new gear the crew can use. A second copy can still outfit another hero.</li>
    <li>Watch Tao nock an arrow or Una pick out a tune. Each crewmate has a new stance, stride and recovery in 3D and Illustrated.</li>
    <li>At the first fork, choose who keeps the Tidekeeper’s record. Their promise follows you to either ending.</li>
    <li>Eight combat roles, equipment with damage and accuracy tradeoffs, and new enemy attack patterns. Plan turn shows active role bonuses.</li>
@@ -360,7 +362,7 @@ function help(){
  <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
  <h3>Plan a turn</h3><p>Compare a primary now and after Aim succeeds or misses. Suggest and Auto use your active hero's selection weights. The forecast shows hit chances. Suggest waits for your confirmation. In solo play, Auto repeats on this hero’s turns. In co-op, Auto stops at the next handoff. Your weights stay saved. Use Take control or choose a manual action to stop Auto.</p>
  <h3>Initiative &amp; resistance</h3><p>New crews and foes can compete for one extra turn each round. Speed is the percentage chance at the round start. A + in the queue marks the winner. A gold letter with + marks the locked Rush berth. Step away or defeat its attacker before the extra turn. Plan turn shows outgoing damage and effect odds. Intel shows incoming damage and the chance to Bind or Shove on damage after resistance.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 14. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 15. Imported voyages keep their rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -558,7 +560,7 @@ function handle(el,key){
   case 'pace':case 'mode':case 'story':case 'local':setup[op]=n;return draw(`[data-do=${op}][data-i="${n}"]`)
   case 'sail':
    if(!lookout.active&&saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
-  case 'begin':return start(rolesVoyage([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace),'new')
+  case 'begin':return start(lootVoyage([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace),'new')
   case 'hex':return chooseHex(n,key)
   case 'go':return move('move',sel)
   case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':case 'center':return move(op)

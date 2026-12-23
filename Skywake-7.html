@@ -2841,7 +2841,9 @@ function pack(s){
    const voyage=[...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules,s.voyageRules]
    if(s.tempoRules){
     const tempo=[...voyage,s.turnPlanRules||0,s.tempoRules]
-    return s.rolesRules?encode([...tempo,s.rolesRules],14):encode(tempo,13)
+    if(!s.rolesRules)return encode(tempo,13)
+    const roles=[...tempo,s.rolesRules]
+    return s.lootRules?encode([...roles,s.lootRules],15):encode(roles,14)
    }
    return s.turnPlanRules?encode([...voyage,s.turnPlanRules],12):encode(voyage,11)
   }
@@ -2856,7 +2858,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11,12,13,14].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11,12,13,14,15].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -2899,9 +2901,13 @@ function unpack(text){
   expect(o.data[13]===tempoRevision&&(o.data[12]===0||o.data[12]===turnPlanRevision))
   s.tempoRules=o.data[13]
  }
- if(o.version===14){
+ if(o.version>=14){
   expect(s.voyageRules===voyageRevision&&o.data[14]===rolesRevision)
   s.rolesRules=o.data[14]
+ }
+ if(o.version===15){
+  expect(o.data[15]===lootRevision)
+  enableEarlyLoot(s)
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)
@@ -3150,9 +3156,8 @@ function respond(s){
  rotate(s)
 }
 function spoils(s){
- const f=s.battle
- const r=rng(mixSeed(s.seed^Math.imul(s.wins+1,0x72a39d))),start=r(3)
- s.loot=f.foes.map((e,i)=>({from:e.name,id:((start+i)%3)*3+r(3)}))
+ const r=rng(mixSeed(s.seed^Math.imul(s.wins+1,0x72a39d)))
+ s.loot=battleDrops(s,r)
  s.wins++;s.waiting=null;s.used=false;s.battle=null;s.phase='loot'
  for(let p of s.party)if(!alive(p))recover(s,p,5)
  const reward=s.mode===2&&sites.includes(s.pos)?8:4
@@ -4732,6 +4737,53 @@ function roleEdge(s,op){
 function roleReceipt(s,edge){
  if(!edge)return ''
  return combatRoles[hero(s).id].name+' · +'+(edge.ward?edge.ward+' ward':edge.hit+' pp'+(edge.bypassCover?' · Bypass cover':''))
+}
+
+// The rules marker is set before replay. Early offers are reconstructed from
+// victories, whether a player equips them or sends them to the stash.
+const lootRevision=1
+function enableEarlyLoot(s){
+ s.lootRules=lootRevision
+ s.earlyGear=[]
+}
+function lootVoyage(conf,pace){
+ const s=rolesVoyage(conf,pace)
+ enableEarlyLoot(s)
+ return s
+}
+
+function fitsCrew(s,id,k){
+ const offer=gearStats(s,id)
+ return s.party.some(h=>{
+  const worn=gearStats(s,h.gear[k])
+  // A tradeoff can still be useful if it improves one of the visible stats
+  // or item perks for a teammate.
+  return Object.entries(offer).some(([stat,amount])=>amount>(worn?.[stat]||0))
+ })
+}
+
+function earlyGearDrop(s,r,k){
+ const first=k*3
+ const weights=[first,first+1,first+2].map(id=>{
+  if(!fitsCrew(s,id,k)||s.bag.includes(id))return 1
+  if(s.earlyGear.includes(id)||s.party.some(h=>h.gear[k]===id))return 3
+  return 12
+ })
+ let ticket=r(weights.reduce((sum,weight)=>sum+weight,0))
+ for(const [offset,weight] of weights.entries()){
+  if(ticket<weight)return first+offset
+  ticket-=weight
+ }
+}
+
+function battleDrops(s,r){
+ const start=r(3),early=s.lootRules&&s.wins<2
+ const drops=s.battle.foes.map((e,i)=>{
+  const k=(start+i)%3
+  return {from:e.name,id:early?earlyGearDrop(s,r,k):k*3+r(3)}
+ })
+ if(early)s.earlyGear.push(...drops.map(item=>item.id))
+ return drops
 }
 
 "use strict";var Fleet=(()=>{var Sa=Object.defineProperty;var Ru=Object.getOwnPropertyDescriptor;var Pu=Object.getOwnPropertyNames;var Iu=Object.prototype.hasOwnProperty;var Lu=(i,t)=>{for(var e in t)Sa(i,e,{get:t[e],enumerable:!0})},Du=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of Pu(t))!Iu.call(i,s)&&s!==e&&Sa(i,s,{get:()=>t[s],enumerable:!(n=Ru(t,s))||n.enumerable});return i};var Nu=i=>Du(Sa({},"__esModule",{value:!0}),i);var P0={};Lu(P0,{available:()=>va,distanceAt:()=>pa,footfall:()=>ma,frame:()=>jl,loft:()=>ua,mode:()=>bu,mount:()=>E0,phrase:()=>ha,plan:()=>C0,playable:()=>vu,poise:()=>ga,poseTime:()=>nu,quality:()=>A0,signal:()=>_a,stats:()=>R0,windup:()=>hs});/**
@@ -11607,7 +11659,7 @@ function editTurnWeights(target){
  <p>Use 0 to exclude a move. Leave all at 0 for manual play.</p>
  <form class="planWeights">${fields.map((name,i)=>`<label>${name}
   <input type="number" inputmode="numeric" min="0" max="100" step="1" value="${weights[i]}" required></label>`).join('')}</form>
- <div id="weightFormat">${g.tempoRules?'Format '+(g.rolesRules?14:13)+' · Saving updates this hero’s weights. Auto stays off until you choose it.':g.turnPlanRules?'Format 12 · planner '+g.turnPlanRules:
+ <div id="weightFormat">${g.tempoRules?'Format '+(g.lootRules?15:g.rolesRules?14:13)+' · Saving updates this hero’s weights. Auto stays off until you choose it.':g.turnPlanRules?'Format 12 · planner '+g.turnPlanRules:
   '<b>Saving upgrades this voyage to format 12.</b> Older builds can’t load it. Close without saving and export first to keep a format 11 copy.'}
   ${lookout.practice?' Practice leaves your real saves untouched.':''}</div>
  <div class="row">${pick('planTarget',target,'Back')}${pick('saveTurnWeights',target,'Save weights','gold','aria-describedby="weightFormat"')}</div>
@@ -11952,14 +12004,16 @@ function releaseNotes(){
   s.voyageRules?'voyage rules '+s.voyageRules:'legacy rules',
   s.tempoRules?'initiative '+s.tempoRules:'',
   s.rolesRules?'combat roles '+s.rolesRules:'',
+  s.lootRules?'early loot '+s.lootRules:'',
   s.turnPlanRules?'planner '+s.turnPlanRules:''
  ].filter(Boolean).join(' · ')
  const version=s=>'Format '+JSON.parse(pack(s)).version+' · '+rules(s)
  pop('Skywake · '+buildVersion,`<div class="versions">
-  <b>New voyages</b><span>Format 14 · voyage rules ${voyageRevision} · initiative ${tempoRevision} · combat roles ${rolesRevision}</span>
+  <b>New voyages</b><span>Format 15 · voyage rules ${voyageRevision} · initiative ${tempoRevision} · combat roles ${rolesRevision} · early loot ${lootRevision}</span>
   ${current?`<b>${page==='game'?'Playing':'Autosave'}</b><span>${version(current)}</span>`:''}
   ${bookmark?`<b>Bookmark</b><span>${version(bookmark)}</span>`:''}
   </div><h3>What’s new</h3><ul class="releaseList">
+   <li>The first two battle victories favor new gear the crew can use. A second copy can still outfit another hero.</li>
    <li>Watch Tao nock an arrow or Una pick out a tune. Each crewmate has a new stance, stride and recovery in 3D and Illustrated.</li>
    <li>At the first fork, choose who keeps the Tidekeeper’s record. Their promise follows you to either ending.</li>
    <li>Eight combat roles, equipment with damage and accuracy tradeoffs, and new enemy attack patterns. Plan turn shows active role bonuses.</li>
@@ -11990,7 +12044,7 @@ function help(){
  <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
  <h3>Plan a turn</h3><p>Compare a primary now and after Aim succeeds or misses. Suggest and Auto use your active hero's selection weights. The forecast shows hit chances. Suggest waits for your confirmation. In solo play, Auto repeats on this hero’s turns. In co-op, Auto stops at the next handoff. Your weights stay saved. Use Take control or choose a manual action to stop Auto.</p>
  <h3>Initiative &amp; resistance</h3><p>New crews and foes can compete for one extra turn each round. Speed is the percentage chance at the round start. A + in the queue marks the winner. A gold letter with + marks the locked Rush berth. Step away or defeat its attacker before the extra turn. Plan turn shows outgoing damage and effect odds. Intel shows incoming damage and the chance to Bind or Shove on damage after resistance.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 14. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 15. Imported voyages keep their rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -12188,7 +12242,7 @@ function handle(el,key){
   case 'pace':case 'mode':case 'story':case 'local':setup[op]=n;return draw(`[data-do=${op}][data-i="${n}"]`)
   case 'sail':
    if(!lookout.active&&saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
-  case 'begin':return start(rolesVoyage([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace),'new')
+  case 'begin':return start(lootVoyage([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace),'new')
   case 'hex':return chooseHex(n,key)
   case 'go':return move('move',sel)
   case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':case 'center':return move(op)
