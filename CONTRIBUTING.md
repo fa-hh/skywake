@@ -60,7 +60,10 @@ Saves record the starting configuration, seed, ordered actions and version marke
 | 10 | Format 9 fields plus the encounter revision at `data[10]`. Revision 1 keeps single slots. New games use `voyageSix` revision 2 with shaped and staggered attacks. Keep `expedition` available for historical replays. |
 | 11 | Encounter revision 2 plus the economy selector at `data[11]`. Replay revision 1 without a Wreck charge. Revision 2 grants up to 2 Focus per standing hero on either early Wreck departure. Keep the final Beacon gift separate. |
 | 12 | Format 11 plus planner revision 1 at `data[12]`. Only Save weights upgrades the voyage. Replay `turnWeights` before subsequent ordinary orders. Auto never arms on load. |
-| 13 | New voyages start with initiative revision 1 at `data[13]`. Field 12 is 0 for manual defaults or 1 for saved weights. Use the independent initiative draw in `src/tempo.js`. It must never advance the combat dice. |
+| 13 | Imported voyages keep initiative revision 1 at `data[13]`. Field 12 is 0 for manual defaults or 1 for saved weights. Use the independent initiative draw in `src/tempo.js`. It must never advance the combat dice. |
+| 14 | New starts use `rolesVoyage` with combat roles revision 1 at `data[14]`. The prior gear table, odds, drops and enemy sequences remain available to earlier voyages. |
+
+Use `node tests/roles-replays.cjs` to check all nine [role fixtures](tests/roles) in both renderers. Run `node tests/roles-loot.cjs` to vary only the seed for one crew, route and policy. The report counts repeats within a voyage and checks each pending reward after a reload. For the larger comparison use `node tests/roles-matrix.cjs ../matched.jsonl 96`, then compare with `node tests/roles-legacy.cjs ../previous.html` using the previous release as the second file.
 
 Run `node tests/compact.cjs` offline after building. Set `MEDIA` to an output directory for captures. It imports the four files under `tests/initiative` in Chromium and WebKit, exercises both renderers with keys and taps, and checks the deck, Tripwire dismissal, handoffs and resumed rolls. Compare Kit’s Cinder Coil with the committed result, then follow Tao into his extra turn. In the Rush fixture, Block with all three heroes to leave the previously announced attack intact. Brin takes 1 from B’s Rush at Prow 1.
 

@@ -1,4 +1,4 @@
-# Skywake 7.3 · Controls
+# Skywake 7.4 · Controls
 
 Press **?** or choose **Field guide** to see the key list. Choose **v7.4.0** on the title screen or **What’s new** in the game menu for the build and save rules.
 
@@ -29,7 +29,7 @@ On phones, tap Crew gear, Voyage log, Save or Game menu in the header. Tap Intel
 
 Press **P** or tap **Plan turn** during a Tidekeeper battle. Select a foe to compare a direct attack with both Aim outcomes. The preview spends nothing. Use **Edit weights** to set the current hero’s preferences. Aim is the chance of trying Aim before an attack. Strike 80 and Block 20 give four chances in five to choose Strike when both are available. The hit chance still comes from combat.
 
-New voyages use format 13. **Saving weights on format 11 upgrades it to 12.** Older versions cannot open the new file. Export first with **V** if you need a format 11 copy. You can stay on manual play and use the previews without saving weights.
+New voyages use format 14. **Saving weights on format 11 upgrades it to 12.** Older versions cannot open the new file. Export first with **V** if you need a format 11 copy. You can stay on manual play and use the previews without saving weights.
 
 **Suggest** waits for **Use suggestion**. **Auto for this hero** starts on the previewed foe. In solo play it repeats on that hero’s turns using the highlighted foe. In co-op, Auto stops at the next handoff. Choose **Take control** or make a manual move to stop it sooner. Reloading stops Auto. Your weights stay saved in each case. You still press **E** in Turn-based play and **R** at a handoff.
 

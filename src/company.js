@@ -1,7 +1,7 @@
 // Crew of the Moonbell Fair
 jewels.push('#ffe466','#fab9ff','#80ffff','#b6ff92')
-coats.push('#8f4026','#54288c','#255f82','#256456')
-scarves.push('#ffb334','#df68ee','#39ccd4','#9ce74a')
+coats.push('#5a7383','#585396','#815538','#a14429')
+scarves.push('#eca344','#bf85e3','#4ed6dd','#edac43')
 function newPortrait(n,faceOnly){
  const m=coats[n],r=scarves[n],a=jewels[n],d=inkD,w='#fff3cd',g=brass
  const face=[
@@ -31,9 +31,9 @@ function newArms(n){
  const staff=P('M-24 0H82','none',d,11)+P('M-24 0H82','none',g,5)
  const orb=C(0,0,16,m,d,4)+C(0,0,10,a,g,2)+C(-3,-4,4,iceD)
  return [
- [P('M-12 -4H30L49 -17L70 -14L55 -3L70 3L44 14L27 5H-12Z',g,d,4)+P('M17 -14H26L33 13H19Z',r,d,3)+C(40,0,6,a,d,3),orb+P('M0 -16L6 -26L14 -23','none',a,4)],
- [staff+P('M51 0L74 -18L94 -18L75 -10L70 0L75 10L94 18L74 18Z',g,d,3)+P('M77 0L88 -9L105 0L88 9Z',a,d,3)+P('M84 -18L99 -25L114 -18L99 -11ZM84 18L99 11L114 18L99 25Z',iceD,r,3),orb],
- [P('M-14 -64Q69 0 -14 64L5 30L11 0L6 -30Z',g,d,3)+P('M-14 -64L-18 0L-14 64','none',iceD,3,'data-part="string"')+part('shaft',P('M-23 0H83','none',iceD,3)+P('M70 -11L109 0L70 11L79 0Z',r,d,3)),P('M-8 -5L12 -9L10 5L-9 8Z',m,g,3)],
- [P('M-16 -23Q18 -31 25 -6L75 -5L75 5L25 6Q18 31 -16 23Q-42 0 -16 -23Z','#a35430',d,4)+C(-3,0,17,'#e78047',g,3)+C(4,0,8,d,g,2)+P('M-16 -4H73M-16 0H73M-16 4H73','none',a,2)+P('M65 0L74 -11L88 0L74 11Z',r,d,3),P('M-4 -8L17 2L-3 10Z',a,d,3)]
+ [P('M-12 -5H37L52 -20L70 -16L53 -6V6L70 16L52 20L37 5H-12Z','#aaaeb7',d,4)+P('M17 -14H26L33 13H19Z',r,d,3)+C(40,0,6,a,d,3),orb+P('M0 -16L6 -26L14 -23','none',a,4)],
+ [staff+P('M51 0L74 -18L94 -18L75 -10L70 0L75 10L94 18L74 18Z',g,d,3)+P('M77 0L88 -9L105 0L88 9Z',a,d,3)+P('M84 -18L99 -25L114 -18L99 -11ZM84 18L99 11L114 18L99 25Z',iceD,r,3)+C(85,0,21,'none',a,3),C(0,-10,17,m,d,4)+C(0,-10,12,a,g,2)+C(-3,-14,6,iceD)],
+ [P('M-14 -64Q69 0 -14 64L5 30L11 0L6 -30Z',g,d,3)+P('M-14 -64L-18 0L-14 64','none',iceD,3,'data-part="string"')+part('shaft',P('M-18 0H83','none',iceD,3)+P('M70 -11L109 0L70 11L79 0Z',r,d,3)),P('M-8 -5L12 -9L10 5L-9 8Z',m,g,3)],
+ [P('M-16 -23Q18 -31 25 -6L75 -5L75 5L25 6Q18 31 -16 23Q-42 0 -16 -23Z','#a35430',d,4)+C(-3,0,17,'#e78047',g,3)+C(4,0,8,d,g,2)+P('M-16 -4H73M-16 0H73M-16 4H73','none',a,2)+P('M-3 -18Q36 -10 70 -22M-3 18Q36 10 70 22','none',g,6)+P('M28 -13V13M39 -14V14M51 -16V16M61 -18V18','none',iceD,2)+C(70,-21,5,g,d,2)+C(70,21,5,g,d,2),P('M-4 -8L17 2L-3 10Z',a,d,3)]
  ][n-4]
 }

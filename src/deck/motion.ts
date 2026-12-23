@@ -393,8 +393,8 @@ function handle(a:Hero,p:Phase|undefined,dest:Vector3,t:number,shift:number,body
  const local=(point:Vector3)=>chest.worldToLocal(socket.localToWorld(point.clone()))
  // Bring the prop across the body and solve the support hand against
  // its socket, even between orders. Let go before the attack constraint.
- if(body.rest){
-   const hold=body.rest
+ const hold=p?.op==='walk'&&bow?1:body.rest
+ if(hold){
    if(id===6){
      grip(a,1,V(21+8*body.arm,24+16*body.arm,28),hold,V(1,body.edge-.16,.19))
      grip(a,0,local(V(-20,0,0)),hold)

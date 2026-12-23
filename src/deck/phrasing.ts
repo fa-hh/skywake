@@ -81,6 +81,10 @@ export function loft(id:number,form=0){
 // Bank before release, twist on contact, counterturn on recovery, lift and reach.
 // The rig and paper cutouts use the same local motion in deck coordinates.
 const accents:Record<string,[number,number,number,number,number]>={
+ pincerCoil:[.95,-.8,.34,18,28],
+ seamShot:[-.42,.9,-.35,10,12],
+ lowPass:[-.8,.36,-.65,-22,37],
+ ventCycle:[.74,-.62,.24,16,26],
  columnSnare:[-.92,.45,-.43,12,16],
  anchorBite:[.28,-.45,.19,-7,35],
  drawAcross:[.86,-1,.46,22,12],

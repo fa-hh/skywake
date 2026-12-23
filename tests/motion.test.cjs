@@ -492,3 +492,35 @@ test('effect pool slots restore the right color after hiding and reappearing',()
   }
   shop.dispose()
 })
+
+test('shield pin, orb and bowstring track the wrists at rest, in transit and at release',()=>{
+  const plan={...tall,enemies:tall.spots.map(()=>({alive:true}))}
+  const home=deckPoint(plan.seats[0],plan)
+  const target=deckPoint(plan.spots[0],plan).add(V(0,69,69/Math.tan(tilt)))
+  for(const id of [0,5,6]){
+    const shop=new Workshop(new Scene()),unit=recruit(shop,id)
+    const free=unit.arms[0]
+    const socket=shop.parts.find(({node,shape})=>node.parent===free.tool&&shape===(id===0?'barrel':'globe'))
+    for(const op of ['idle','walk','skill']){
+      const p=op==='idle'?undefined:{op,n:0,i:0,to:6,title:op,ok:true}
+      if(op==='walk'||op==='skill'&&id===0)p.road=course(plan,[plan.seats[0]],p,id)
+      for(let j=0;j<=100;j++){
+        const t=j/100
+        stance(unit,home,op==='walk'?deckPoint(plan.seats[6],plan):target,p,t,j*17,0,false,plan.w)
+        unit.root.updateMatrixWorld(true)
+        const palm=free.hand.getWorldPosition(V())
+        if(id===6){
+          const nock=unit.bow.arrow.getWorldPosition(V())
+          if(op!=='skill'||j===19)assert.ok(palm.distanceTo(nock)<.001,op+' nock '+j)
+          for(const cord of unit.bow.cords){
+            assert.ok(cord.localToWorld(V(0,-.5,0)).distanceTo(nock)<.001)
+          }
+        }else{
+          const distance=socket.node.getWorldPosition(V()).distanceTo(palm)
+          assert.ok(Math.abs(distance-(id===0?0:2))<.001,op+' socket '+id)
+        }
+      }
+    }
+    shop.dispose()
+  }
+})

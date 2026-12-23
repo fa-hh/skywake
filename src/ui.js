@@ -81,8 +81,8 @@ function newVoyage(){
 }
 // Square viewports in native sheet coordinates, in crew ID order.
 const portraitWindows=[
- [440,236,288],[1068,240,290],[1645,247,258],[2276,244,356],
- [419,1000,292],[1049,950,312],[1690,942,302],[2262,918,336]
+ [440,236,288],[1068,240,290],[1645,247,258],[2275,231,330],
+ [419,1000,292],[1048,931,282],[1690,942,302],[2262,918,336]
 ]
 function crewPrint(i){
  const [x,y,size]=portraitWindows[i]

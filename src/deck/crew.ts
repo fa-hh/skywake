@@ -2,8 +2,8 @@ import { Group } from 'three'
 import { Workshop, joint, sides, gold, sun, iron, indigo, ivory } from './shop'
 
 export const colors=[0xff712e,0x39e9ff,0xff5581,0x8bee66,0xffb636,0xdc61ff,0x48f8ea,0xb0f752]
-const coats=[0xa33428,0x225891,0x682357,0x197165,0x954320,0x53269a,0x275389,0x307544]
-const fur=[0xe85720,0x804034,0x443353,0x9cb999,0x9da9b7,0xb788ef,0xc0d9eb,0xe38343]
+const coats=[0xb87839,0xffe6af,0x523345,0x98603f,0x627889,0x525daa,0x75513c,0xa84825]
+const fur=[0xe85720,0x804034,0x443353,0xb5ce71,0x9da9b7,0xb788ef,0xc0d9eb,0xe38343]
 const eyes=[0x92fff3,0xffbc2d,0x47ffe2,0x52eeef,0xffe869,0x67fff5,0x5fffea,0xb7ff75]
 
 // Face plates follow the portrait palette. The brows, ears and snouts project
@@ -27,6 +27,7 @@ function face(w:Workshop, neck:Group, id:number) {
     if(owl){
       m(head,'cone',f,25*s,17,0,11,26,10).rotation.z=-s*.95
       m(head,'globe',ivory,14*s,0,15,14,13,8)
+      m(head,'ring',gold,11*s,-6,32,10,9,16)
     }
     if(id===3){
       m(head,'facet',f,15*s,25,-4,10,23,9).rotation.z=-s*.36
@@ -38,7 +39,7 @@ function face(w:Workshop, neck:Group, id:number) {
       m(head,'facet',iron,15*s,0,17,16,10,7).rotation.z=s*.22
     }
     if(id===5){
-      m(head,'barrel',gold,16*s,25,-2,1.8,31,1.8).rotation.z=-s*.54
+      m(head,'jewel',0xb188df,20*s,28,-2,7,23,5).rotation.z=-s*.65
       m(head,'globe',0xffbeff,24*s,38,-2,4,4,4,true)
       m(head,'jewel',0x542581,16*s,3,15,18,23,10)
     }
@@ -61,7 +62,7 @@ function face(w:Workshop, neck:Group, id:number) {
       m(eye,'box',owl?0xe19437:id===4?ivory:iron,0,lens?8:5.5,6,17,3.8,4).rotation.z=s*.24
     }
     if(!owl && id!==5) m(head,'globe',ivory,6*s,-10,23,9,7,8)
-    if(id===4){
+    if(id===4||id===3){
       m(head,'barrel',gold,10*s,19,17,10,7,10).rotation.x=1.45
       m(head,'globe',0x167898,10*s,19,21,8,8,4)
       m(head,'stud',0xaaffff,10*s-2,22,25,2,2,1,true)
@@ -93,11 +94,20 @@ function kit(w:Workshop,hand:Group,id:number,s:number){
     m(tool,'barrel',iron,0,0,0,3,25,3)
     for(const y of [-12,12])m(tool,'box',gold,0,y,2,9,6,9)
     tool.scale.set(1.13,1.2,1)
-    m(tool,'facet',gold,0,0,4,26,31,9)
-    m(tool,'facet',0x81201c,0,0,9,22,27,9)
+    m(tool,'barrel',gold,0,0,9,26,7,26).rotation.x=1.57
+    m(tool,'barrel',0x955328,0,0,12,23,6,23).rotation.x=1.57
+    m(tool,'stud',gold,0,0,16,10,10,5)
     m(tool,'ring',gold,0,0,17,16,16,12)
     m(tool,'jewel',sun,0,0,18,8,19,6)
     m(tool,'jewel',sun,0,0,18,17,6,6)
+  }else if(id===4&&s>0){
+    // Split jaws leave the center of the wrench open.
+    m(tool,'box',0x98b7cf,9,0,0,42,8,7)
+    for(const d of sides){
+      m(tool,'box',ivory,28,d*6,0,15,7,7).rotation.z=d*.66
+      m(tool,'box',0x9fbad1,36,d*9,0,11,6,6)
+    }
+    m(tool,'stud',gold,26,0,5,4,4,3)
   }else if(id===0||id===2||id===4){
     const size=id===0?66:id===2?44:32
     m(tool,'barrel',iron,0,0,0,4,26,4).rotation.z=1.57
@@ -107,14 +117,18 @@ function kit(w:Workshop,hand:Group,id:number,s:number){
     m(tool,'jewel',c,10,0,5,6,6,3,true)
     if(id===4)m(tool,'barrel',gold,27,6,0,4,17,4).rotation.z=-.6
   }else if(s<0){
-    if(id===1)m(tool,'box',indigo,0,1,1,22,27,10).rotation.z=.34
+    if(id===1)m(tool,'box',0x983f22,0,1,1,22,27,10).rotation.z=.34
     if(id===3||id===5){
-      m(tool,'globe',iron,0,2,0,12,12,12)
+      m(tool,'globe',id===5?0xc1b8ff:iron,0,2,0,12,12,12)
+      if(id===5){
+        m(tool,'ring',ivory,0,2,0,13,13,15,true).rotation.y=.8
+        m(tool,'stud',0x67446d,0,-6,9,8,4,5)
+      }
       m(tool,'ring',c,0,2,0,12,12,14,true)
       m(tool,'stud',c,0,2,10,6,6,5,true)
     }
   }else if(id===1||id===5){
-    m(tool,'barrel',gold,0,0,0,3,109,3).rotation.z=1.57
+    m(tool,'barrel',id===1?0x935328:0x986fb2,0,0,0,3,109,3).rotation.z=1.57
     m(tool,'stud',c,-53,0,0,5,5,5,true)
     if(id===1){
       // A brass orrery, in contrast to Yva's two-pronged conductor.
@@ -122,6 +136,7 @@ function kit(w:Workshop,hand:Group,id:number,s:number){
       m(tool,'ring',ivory,51,0,0,15,15,16).rotation.y=1
       m(tool,'globe',c,51,0,0,8,8,8,true)
     }else{
+      m(tool,'ring',0xf3afff,55,0,0,17,17,21,true)
       m(tool,'jewel',c,49,0,0,14,7,8,true)
       for(const d of sides){
         m(tool,'barrel',gold,40,9*d,0,3,23,3).rotation.z=d*.82
@@ -135,6 +150,7 @@ function kit(w:Workshop,hand:Group,id:number,s:number){
     m(tool,'barrel',0x355862,17,0,0,11,45,11).rotation.z=1.57
     for(const x of [6,33])m(tool,'barrel',gold,x,0,0,13,6,13).rotation.z=1.57
     m(tool,'box',c,20,0,10,19,6,4,true)
+    for(const d of sides)m(tool,'box',0xaad0d5,42,12*d,0,17,6,6).rotation.z=d*.42
   }else if(id===6){
     for(const d of sides){
       m(tool,'barrel',gold,7,16*d,0,3,37,3).rotation.z=-d*.43
@@ -147,6 +163,11 @@ function kit(w:Workshop,hand:Group,id:number,s:number){
     m(tool,'facet',gold,-7,0,1,21,17,9)
     m(tool,'globe',0x9d4822,-7,0,6,18,14,6)
     m(tool,'barrel',iron,-4,0,12,6,3,6).rotation.x=1.57
+    for(const d of sides){
+      m(tool,'box',0xc17b35,23,d*13,5,47,5,7).rotation.z=d*.16
+      m(tool,'stud',sun,46,d*17,6,5,5,5)
+    }
+    for(const x of [17,26,35])m(tool,'box',ivory,x,0,5,1.2,28,2)
     m(tool,'ring',sun,-4,0,13,9,9,5)
     for(const y of [-1,1])m(tool,'stud',gold,42,y*7,3,4,4,4)
     m(tool,'box',gold,25,0,3,50,8,6)
@@ -175,7 +196,16 @@ export function recruit(w:Workshop,id:number){
   m(chest,'barrel',iron,0,5,0,20,9,15)
   m(chest,'box',gold,0,5,16,13,10,5)
   m(chest,'box',gold,0,21,16,4,24,3)
-  m(chest,'barrel',c,0,37,0,23,9,19)
+  const collar=[0x28738b,ivory,0xc82b39,0xffedc3,0x815837,0xd4a0f4,0xecd9b2,0xffd791][id]
+  m(chest,'barrel',collar,0,37,0,24,11,19)
+  if(id===3||id===4){
+    m(chest,'box',coat,0,20,17,29,23,4)
+    for(const d of sides)m(chest,'box',0x512c1d,d*12,28,17,5,20,6).rotation.z=-d*.24
+    m(chest,'ring',sun,1,20,20,8,8,8)
+  }
+  if(id===5||id===6)for(const d of sides){
+    m(chest,'facet',collar,d*16,34,11,18,10,11).rotation.z=d*.46
+  }
   m(chest,'jewel',sun,0,30,19,8,10,6)
   const tail=joint(hip,0,2,-13)
   if(id===5)for(const d of sides) {
@@ -255,9 +285,7 @@ export function recruit(w:Workshop,id:number){
       m(tail,'jewel',ivory,63*s,60,-7,5,16,3).rotation.z=-s*.63
     }
   }else if(id===6){
-    m(head,'cuff',0x12636c,0,21,0,38,7,31).rotation.z=-.12
-    m(head,'cone',indigo,0,30,-2,32,28,25)
-    m(head,'jewel',c,-29,36,0,6,23,4).rotation.z=.89
+    m(chest,'box',0x512e21,0,19,19,6,45,5).rotation.z=.97
     const sling=joint(chest,-21,25,-21)
     sling.rotation.z=.64
     m(sling,'cuff',0x174d50,0,0,0,12,54,10)
@@ -267,10 +295,13 @@ export function recruit(w:Workshop,id:number){
       m(sling,'jewel',s?c:gold,7*s,47,0,4,12,3)
     }
   }else if(id===7){
+    m(head,'cuff',0x90472c,0,20,0,35,6,30).rotation.z=-.07
+    m(head,'facet',0xb0532d,0,23,-4,26,14,24)
+    m(head,'jewel',ivory,-22,35,9,6,20,4).rotation.z=.91
     for(const s of sides){
-      m(head,'jewel',0xb7ec65,30*s,42,0,7,14,5).rotation.z=-s*.8
+      m(head,'jewel',gold,24*s,43,0,3,13,4).rotation.z=-s*.28
       m(cape,'jewel',c,28*s,-4,0,8,34,6).rotation.z=s*.9
-      m(hip,'jewel',0x4ca437,21*s,-2,0,14,34,15).rotation.z=s*.52
+      m(hip,'jewel',0xc58a37,21*s,-2,0,14,34,15).rotation.z=s*.52
       m(hip,'stud',gold,34*s,-24,8,5,5,5)
       m(chest,'jewel',ivory,13*s,31,15,6,18,6).rotation.z=-s*.7
     }
@@ -279,7 +310,7 @@ export function recruit(w:Workshop,id:number){
     const shoulder=joint(chest,s*21*breadth,30,2)
     if(id===0){
       m(shoulder,'cuff',gold,2*s,2,0,17,17,18)
-      m(shoulder,'cuff',0xb42f20,2*s,7,0,16,16,17)
+      m(shoulder,'cuff',0xc08238,2*s,7,0,16,16,17)
       m(shoulder,'jewel',sun,2*s,5,15,7,10,5)
     }
     m(shoulder,'globe',gold,0,0,0,11,11,11)

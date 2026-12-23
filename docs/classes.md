@@ -1,4 +1,23 @@
-# Skywake 6 · Choosing a crew
+# Skywake 7.4 · Choosing a crew
+
+Start a new voyage to use the roles below. Odds are the recruitment values with starter gear. Check **Plan turn** again when the target, available cover, crew health or your position changes. A point adds one percentage point to the displayed chance before the cap.
+
+See the crew picker on [desktop](crew74/1376-roster.png) and [a small screen](crew74/320-roster-6.png). On deck, look for [Brin behind the shield](crew74/1376-lit-Brin-class.png), [Tao moving with a nocked arrow](crew74/390-lit-Tao-step.png) and [Yva casting in Illustrated mode](crew74/390-flat-Yva-class.png).
+
+| Hero | Strike | Class | Gear | When to commit |
+| --- | ---: | ---: | ---: | --- |
+| Brin | 77% | 76% | 77% | An ally under threat gives Iron wake 8 points or adds 3 ward to an effective Block. |
+| Orris | 82% | 81% | 84% | Another wounded, standing ally gives Starfall 10 points. |
+| Nix | 76% | 73% | 74% | Step for 16 points, then use Twin fangs on a weakened foe. |
+| Pip | 77% | 78% | 77% | Flux or completed cover gives 8 points. Flux bomb bypasses cover. |
+| Kit | 79% | 78% | 79% | An active special gives Class 12 points. A live trap can give 8. |
+| Yva | 77% | 80% | 75% | Link before Class or Gear for 8 points. |
+| Tao | 86% | 77% | 88% | Start with Strike against a fresh foe, or use Quarry from Rigging for 8 points. |
+| Una | 80% | 77% | 82% | Reprise gains 10 points when another hero falls or drops below 2 Focus. Revivals restore 12 HP. |
+
+Try the [Wind bow drop](../tests/roles/wind-bow-drop.json) with Nix. The bow adds 10 points to Strike and Gear. Brightsteel adds 3 damage but costs 4 points. The Storm rod adds 4 Class damage and 8 Class points but takes 5 points from Strike and Gear.
+
+## Earlier voyage ratings through format 13
 
 Start a **New voyage** or **Night fair** and choose **Compare all** at recruitment. Each cell under Strike or Class shows direct damage and base hit chance. The two Guard numbers are damage stopped per enemy hit and per trap hit. They apply before any equipment, position or temporary ward.
 

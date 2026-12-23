@@ -148,7 +148,7 @@ export function poise(id:number,time:number,t=0,walk=false,phase=0){
    edge+=.14*follow-.28*finish+.1*tip; off+=.41*rest+.15*sway
    break
   case 4: // A quick hook flip with a late shoulder check.
-   edge+=.39*check-.46*tip; off+=.42*follow-.24*finish
+   edge+=.15*rest+.39*check-.46*tip; off+=.42*follow-.24*finish
    arm+=.26*finish; head-=.2*check; flow+=.2*sway
    break
   case 5: // Bring the fork and wing tips together, then fan out.

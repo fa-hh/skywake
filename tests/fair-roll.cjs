@@ -3,12 +3,13 @@
 const assert = require('node:assert/strict');
 const { chromium, webkit } = require('playwright');
 const { open, url } = require('./browser.cjs');
-const { g, order } = require('./voyage-seven-matrix.cjs');
+const { order } = require('./voyage-seven-matrix.cjs');
+const { g } = require('./roles-matrix.cjs');
 
 const names = ['Brin', 'Orris', 'Nix', 'Pip', 'Kit', 'Yva', 'Tao', 'Una'];
 
 function replay(route) {
-  let s = g.voyageSeven([0, 3, 1, 13, 2, 5, 7], 1);
+  let s = g.rolesVoyage([0, 3, 1, 13, 2, 5, 7], 1);
   const saves = {};
   let reloads = 0;
   while (s.phase !== 'end') {
@@ -96,7 +97,7 @@ async function browserReplay(type, width, height, route, saves) {
     const speakers = await p.evaluate(() => {
       const covered = new Set(), voices = new Set();
       for (let a = 0; a < 8; a++) for (let b = a + 1; b < 8; b++) {
-        const s = voyageSeven([0, 3, 0, 13, a, b], 1);
+        const s = rolesVoyage([0, 3, 0, 13, a, b], 1);
         for (const route of [0, 1]) {
           const id = rollKeeper(s, route);
           if (id !== a && id !== b) throw Error('Speaker is not in the crew');

@@ -1,5 +1,5 @@
 // The stage is 840 by 340. Arms, weapons, legs and heads have independent pivots.
-const jewels=['#ffc469','#78f7ff','#ff9adb','#b2ff86'],coats=['#983221','#174776','#652653','#116058'],scarves=['#ff6638','#33ccda','#ff4660','#78e984']
+const jewels=['#ffc469','#78f7ff','#ff9adb','#b2ff86'],coats=['#ad713c','#edd6af','#583746','#905a38'],scarves=['#2b8ab1','#d89e52','#ed4655','#aade73']
 const part=(id,body)=>`<g data-part="${id}">${body}</g>`
 const inkD='#0b1a2c',brass='#efac53',rimD='#ffdf89',iceD='#faffef'
 function arsenal(n){
@@ -9,7 +9,7 @@ function arsenal(n){
  const dagger=hilt+P('M19 -6Q53 -1 85 -18Q68 6 19 9Z',iceD,d,3)+P('M21 1Q60 -2 79 -13Q49 7 19 7Z','#aa75bd')
  return [
   [hilt+P('M18 -9L87 -11L116 0L87 12L18 9L25 0Z',iceD,d,3)+P('M25 0L111 0L87 10L20 8Z','#62aeba')+P('M21 0L35 -7L81 0L35 6Z',g)+C(35,0,4,m),
-   P('M-34 -25L0 -41L34 -25L30 12L0 47L-30 12Z',m,d,5)+P('M-28 -21L0 -34L28 -21L24 9L0 38L-24 9Z',d,g,4)+compass(29,l)+C(0,0,6,'#ef683a',l,2)],
+   C(0,0,38,g,d,4)+C(0,0,31,m,d,3)+compass(26,l)+C(0,0,10,g,d,3)],
   [P('M-74 0H63','none',d,12)+P('M-74 0H63','none',g,6)+C(80,0,23,m,d,6)+C(80,0,23,m,g,3)+E(80,0,17,26,'none',a,2)+C(80,0,10,a,d,3)+C(62,-15,5,l,d,2)+C(-72,0,7,a,d,3),
    P('M-23 -21L13 -12L20 22L-18 17Z',m,d,4)+P('M-20 -18L11 -11L15 15L-16 9Z',d,l,2)+P('M-14 -7L0 -11L9 2L-3 6Z',a)],
   [dagger,dagger],
@@ -58,10 +58,13 @@ function puppet(n){
   P('M-14 -52L-110 -33L-91 -26L-130 -9L-49 -18Z',r,d,3)+P('M-97 -32L-44 -40L-79 -27Z',a),
   P('M-15 -42Q-60 -29 -86 -72L-99 -51L-81 -29L-35 -28Z',r,d,4)+C(-93,-52,7,l,d,3)
  ][n]
- const crest=n===6?P('M-45 -22L-26 -34L-9 -55L28 -26L49 -15L-6 -21Z',m,d,3)+P('M-22 -28L-53 -54L-31 -53L-11 -31Z',r,d,3):
-  n===7?mirror(P('M-22 -40Q-49 -42 -43 -62Q-28 -60 -22 -40Z',r,d,3)):''
+ const crest=n===1?mirror(C(-13,4,10,'none',g,3))+P('M-4 2Q0 -3 4 2','none',g,3):
+  n===3?mirror(C(-13,-21,10,'#81cace',d,4)+C(-13,-21,8,'none',g,3)+P('M-17 -18L-12 -26','none',iceD,2)):
+  n===5?mirror(P('M-9 -23Q-42 -34 -44 -62L-29 -53L-24 -53L-12 -35Z','#c692e1',d,3)):
+  n===7?P('M-37 -21L-15 -39L4 -39L31 -20L39 -18L4 -17Z',m,d,3)+P('M-15 -23Q-43 -32 -37 -54L-17 -39Z',iceD,d,2):''
+ const mantle=n===5||n===6?P('M-46 -57L-27 -70L-7 -61L11 -52L35 -63L47 -48L34 -50L30 -39L24 -44L6 -34L-19 -47L-26 -41L-35 -50Z',n===5?'#ce9edc':'#ebd0ab',d,3):''
  const helm=group(7,-81,.82,portrait(n,true)+crest)
- return part('actor',part('tail',tail)+leg(1)+leg(-1)+part('spine',cloak+pack+(n===0?'':limb(-1))+vest+part('ribbon',scarf)+part('head',helm)+P('M-32 -66L9 -54L41 -63L32 -48L8 -36L-27 -49Z',r,d,3)+P('M-25 -55L8 -44L37 -56L12 -37Z',g)+C(7,-41,6,a,d,2)+limb(1)+(n===0?limb(-1):'')))
+ return part('actor',part('tail',tail)+leg(1)+leg(-1)+part('spine',cloak+pack+(n===0||n===5||n===6?'':limb(-1))+vest+part('ribbon',scarf)+part('head',helm)+P('M-32 -66L9 -54L41 -63L32 -48L8 -36L-27 -49Z',r,d,3)+P('M-25 -55L8 -44L37 -56L12 -37Z',g)+mantle+C(7,-41,6,a,d,2)+limb(1)+(n===0||n===5||n===6?limb(-1):'')))
 }
 function airDeck(t){
  const rand=rng(507),k=['#693748','#1d4b68','#513961'][t],l=['#ffcc7b','#8cf2ea','#ffc2c5'][t],mid=['#f17c48','#4795ae','#a9619d'][t],base='#132239'
