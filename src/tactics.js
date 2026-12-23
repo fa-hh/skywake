@@ -17,7 +17,10 @@ const slots=['Weapon','Armor','Accessory'],gear=[
  {name:'Glass eye',acc:12},{name:'Echo pin',heal:6,finisher:1},{name:'Briar ring',rip:5,pow:1}
 ]
 const slot=id=>id>=9?0:Math.floor(id/3),statLabels={pow:'damage',acc:'hit chance',skill:'skill damage',def:'damage blocked',trap:'trap block',heal:'HP on skill hit',rip:'riposte damage',finisher:'Focus when Strike defeats a foe'}
-const gearText=id=>id==null?'Empty':id>=9?'Starter weapon':Object.entries(gear[id]).filter(([k])=>k!=='name').map(([k,v])=>`+${v}${k==='acc'?' pp':''} ${statLabels[k]}`).join(' · ')
+const gearText=(id,s)=>id==null?'Empty':id>=9?'Starter weapon':Object.entries(gearStats(s,id)).filter(([k])=>k!=='name').map(([k,v])=>{
+ const label={weaponAcc:'Strike and Gear hit chance',classAcc:'Class hit chance'}[k]||statLabels[k]
+ return `${v<0?'−':'+'}${Math.abs(v)}${['acc','weaponAcc','classAcc'].includes(k)?' pp':''} ${label}`
+}).join(' · ')
 const bonus=(h,k)=>h.gear.reduce((v,id)=>v+(gear[id]?.[k]||0),0)
 const fair=s=>s.mode===3,letters='ABC',floorOf=s=>floors[s.floor],current=s=>s.battle.foes[s.battle.target]
 const dropAllowed=s=>!s.pass&&!s.waiting&&(['map','loot','landing','site','inn','shop','cache'].includes(s.phase)||s.roomRules&&s.phase==='room')

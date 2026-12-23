@@ -8,6 +8,10 @@ const ratings=[
  [82,79,82],[90,94,92],[86,76,84],[84,85,84],
  [88,81,88],[80,87,78],[96,89,98],[89,86,91]
 ]
+const newRatings=[
+ [77,76,77],[82,81,84],[76,73,74],[77,78,77],
+ [79,78,79],[77,80,75],[86,77,88],[80,77,82]
+]
 async function run(b,width,height){
  const phone=width<600
  const {p,press,load,close}=await open(b,width,height,{deviceScaleFactor:phone?3:1,reducedMotion:'reduce'})
@@ -24,7 +28,7 @@ async function run(b,width,height){
  await press('recruit')
  await fit()
  const cards=await p.locator('.member .attacks').evaluateAll(nodes=>nodes.map(e=>[...e.querySelectorAll('strong')].map(v=>parseInt(v.textContent))))
- assert.deepEqual(cards,ratings)
+ assert.deepEqual(cards,newRatings)
  await press('compareCrew')
  await fit()
  assert.equal(await p.locator('.rosterTable tbody tr').count(),8)
@@ -34,7 +38,7 @@ async function run(b,width,height){
  await press('crew',7)
  await press('crew',2)
  await press('sail')
- assert.deepEqual(await p.evaluate(()=>[JSON.parse(pack(g)).version,g.party.map(v=>v.id)]),[13,[4,5,6,2]])
+ assert.deepEqual(await p.evaluate(()=>[JSON.parse(pack(g)).version,g.party.map(v=>v.id)]),[14,[4,5,6,2]])
  await press('enter',0)
  await load('static')
  await press(null,null,'header [data-do=pack]')

@@ -303,7 +303,8 @@ function elementPicker(){
  dock('Gear · Rimeglass',`<p>Hit ${current(s).name} for ${d.dmg} at ${d.chance}%. On hit, the chosen hero resists pushes and blocks 3 per hit until round end. Costs one primary, 0 Focus. Skips next round.</p>
  <div class="dialoglist">${s.party.map((p,j)=>pick('element',j,portrait(p.id)+`<span>${player(s,j)} · ${seatName(f.seats[j])}<small>${risksAt(f,f.seats[j]).map(v=>v.name).join(' · ')||'No forecast hit'}</small></span>`,'heal',alive(p)?'':'disabled')).join('')}</div>`)
 }
-function skillText(id){
+function skillText(id,s){
+ if(s?.rolesRules&&id===4)return 'Interrupt the targeted special or cancel the next foe, and disarm the trap'
  return ({0:'Shield the crew from the next enemy slot',4:'Cancel the next foe and the round trap',5:'Link all foes and deal 5 to the others'})[id]||crew[id].effect
 }
 function talentPicker(){
@@ -341,6 +342,7 @@ function actionOrders(s){
    copy=[resistText(view.impact),copy,status?effectText(status)+' on hit'+(status.damage?' · '+status.damage+' at round end':''):'',
     ...view.arcs.map(a=>'Arc '+a.damage+' to '+letters[a.target])].filter(Boolean).join(' · ')
   }
+  if(view.role&&!lock)copy+=(copy?' · ':'')+view.role
   return btn(op==='element'&&aff===1?'anchor':op,`${ico(icon,22)}<span>${title}<small>${op==='guard'?copy:`${view.dmg} dmg<span class="moveCopy"> · ${copy}</span>`}</small></span><b>${view.chance}%</b>`,'order '+op+' '+extra,lock?'disabled':'')
  }
  const limit=!gearReady(s)
@@ -352,7 +354,7 @@ function actionOrders(s){
  const branch=learned(h)
  const note=armed?armed.op==='step'?'Stepped to '+seatName(q):armed.op==='talent'?talent(s).name:armed.op==='disrupt'?'Disrupt · −2 damage · Class and Center unavailable':!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.artifactUsed|| (f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used')
  const special=s.encounterRules?channelSlot(f,i):null
- const skillNote=f.side?.op==='disrupt'?'Unavailable after Disrupt':id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id)
+ const skillNote=f.side?.op==='disrupt'?'Unavailable after Disrupt':id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id,s)
  const strikeNote=steadyStrike(s)?'+1 Focus on hit · Once per fight':bonus(h,'finisher')?'+1 Focus on kill':'0 Focus'
  return `<section class="desk panel" id="orders">
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
@@ -393,7 +395,10 @@ function deckShortcuts(s){
  const f=s.battle,h=hero(s),gear=affinity(h)
  const key=(op,name,hint,extra='',off=false)=>btn('quick',name+'<small>'+hint+'</small>',extra,
    'data-order="'+op+'" '+(off?'disabled':''))
- const hit=op=>deckPreview(s,op).dmg+' dmg'
+ const hit=op=>{
+  const {dmg,chance}=deckPreview(s,op)
+  return s.rolesRules?dmg+'d · '+chance+'%':dmg+' dmg'
+ }
  const block=deckPreview(s,'guard')
  const w=s.waiting
  const outcome=w?(w.op==='guard'||w.op==='center'||w.op==='disrupt'?w.title:w.ok?w.dmg+' damage':'Miss'):''
@@ -402,7 +407,7 @@ function deckShortcuts(s){
     key('aim','Aim',sideOptions(s).find(v=>v.op==='aim').chance+'%','sideKey'))+
    key('strike','Strike',hit('strike'),'gold')+
    key('guard','Block',block.strain?'−'+block.strain+' HP':'Stop '+block.ward)+
-   key('skill','Class','2 Focus','',!maySkill(s))+
+   key('skill','Class',s.rolesRules&&maySkill(s)?hit('skill'):'2 Focus','',!maySkill(s))+
    (gear==null?'':key(gear===1?'anchor':'element','Gear',!gearReady(s)?'Wait':hit('element'),'',!gearReady(s)))
  return '<div class="deckKeys" role="group" aria-label="Battle shortcuts">'+row+'</div>'
 }

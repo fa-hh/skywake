@@ -17,20 +17,23 @@ const starter=id=>9+[0,1,2,0,0,2,1,1][id]
 // final roll threshold is capped. Armor from items also absorbs trap damage.
 function ratings(s,h){
  const d=crew[h.id],p=profile(s,h),m=elements[affinity(h)]
- const power=s.force+bonus(h,'pow'),accuracy=bonus(h,'acc'),armor=bonus(h,'def')
+ const hit=s.rolesRules?combatRoles[h.id]:p
+ const item=key=>gearBonus(s,h,key)
+ const power=s.force+item('pow'),accuracy=item('acc'),armor=item('def')
+ const weaponAcc=item('weaponAcc'),classAcc=item('classAcc')
  return {
-  strike:d.atk+power,skill:d.power+power+bonus(h,'skill'),
+  strike:d.atk+power,skill:d.power+power+item('skill'),
   element:m?m.base+power+(s.classRules&&h.id===3?2:0):0,
-  strikeHit:p.strike+accuracy,skillHit:p.skill+accuracy,
-  elementHit:m?m.chance+p.strike-88+accuracy:0,
-  armor:p.armor+armor,trap:p.trap+armor+bonus(h,'trap'),riposte:5+bonus(h,'rip')
+  strikeHit:hit.strike+accuracy+weaponAcc,skillHit:hit.skill+accuracy+classAcc,
+  elementHit:m?m.chance+hit.strike-88+accuracy+weaponAcc:0,
+  armor:p.armor+armor,trap:p.trap+armor+item('trap'),riposte:5+item('rip')
  }
 }
 function classEdge(s,op){
  const f=s.battle,h=hero(s),e=current(s)
  if(!s.classRules)return {hit:0,power:0}
  const strike=op==='strike'
- const hit=h.id===2&&f.side?.op==='step'?12:0
+ const hit=!s.rolesRules&&h.id===2&&f.side?.op==='step'?12:0
  const power=h.id===5&&linked(f,e)?3:
   !strike?0:
   h.id===0&&station(f.seats[s.turn])===0?2:

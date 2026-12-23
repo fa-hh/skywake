@@ -28,11 +28,11 @@ function turnPreview(s,target){
  })
  const inspect=(state,op)=>{
   if(op==='center')return {focus:centerGain(state)}
-  const {chance,dmg,ward,strain,impact:tuning,status,arcs}=deckPreview(state,op)
-  if(op==='guard')return {ward,strain}
+  const {chance,dmg,ward,strain,impact:tuning,status,arcs,role}=deckPreview(state,op)
+  if(op==='guard')return {ward,strain,...(role?{role}:{})}
   const arc=op==='element'&&affinity(hero(state))===2?linkedOther(state.battle):-1
   const impact={chance:Math.max(0,chance),dmg,defeats:dmg>=current(state).hp}
-  if(tuning)return {...impact,tuning,status,arcs}
+  if(tuning)return {...impact,tuning,status,arcs,...(role?{role}:{})}
   if(arc>=0)impact.arc={target:arc,dmg:trained(hero(state),5,1)?12:6}
   return impact
  }

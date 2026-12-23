@@ -2839,7 +2839,10 @@ function pack(s){
   const first=firstWideStep(s.actions)
   if(s.voyageRules){
    const voyage=[...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules,s.voyageRules]
-   if(s.tempoRules)return encode([...voyage,s.turnPlanRules||0,s.tempoRules],13)
+   if(s.tempoRules){
+    const tempo=[...voyage,s.turnPlanRules||0,s.tempoRules]
+    return s.rolesRules?encode([...tempo,s.rolesRules],14):encode(tempo,13)
+   }
    return s.turnPlanRules?encode([...voyage,s.turnPlanRules],12):encode(voyage,11)
   }
   if(s.encounterRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules],10)
@@ -2853,7 +2856,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11,12,13].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11,12,13,14].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -2892,9 +2895,13 @@ function unpack(text){
   enableVoyage(s,o.data[11])
  }
  if(o.version===12)expect(o.data[12]===turnPlanRevision)
- if(o.version===13){
+ if(o.version>=13){
   expect(o.data[13]===tempoRevision&&(o.data[12]===0||o.data[12]===turnPlanRevision))
   s.tempoRules=o.data[13]
+ }
+ if(o.version===14){
+  expect(s.voyageRules===voyageRevision&&o.data[14]===rolesRevision)
+  s.rolesRules=o.data[14]
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)
@@ -2928,7 +2935,10 @@ const slots=['Weapon','Armor','Accessory'],gear=[
  {name:'Glass eye',acc:12},{name:'Echo pin',heal:6,finisher:1},{name:'Briar ring',rip:5,pow:1}
 ]
 const slot=id=>id>=9?0:Math.floor(id/3),statLabels={pow:'damage',acc:'hit chance',skill:'skill damage',def:'damage blocked',trap:'trap block',heal:'HP on skill hit',rip:'riposte damage',finisher:'Focus when Strike defeats a foe'}
-const gearText=id=>id==null?'Empty':id>=9?'Starter weapon':Object.entries(gear[id]).filter(([k])=>k!=='name').map(([k,v])=>`+${v}${k==='acc'?' pp':''} ${statLabels[k]}`).join(' · ')
+const gearText=(id,s)=>id==null?'Empty':id>=9?'Starter weapon':Object.entries(gearStats(s,id)).filter(([k])=>k!=='name').map(([k,v])=>{
+ const label={weaponAcc:'Strike and Gear hit chance',classAcc:'Class hit chance'}[k]||statLabels[k]
+ return `${v<0?'−':'+'}${Math.abs(v)}${['acc','weaponAcc','classAcc'].includes(k)?' pp':''} ${label}`
+}).join(' · ')
 const bonus=(h,k)=>h.gear.reduce((v,id)=>v+(gear[id]?.[k]||0),0)
 const fair=s=>s.mode===3,letters='ABC',floorOf=s=>floors[s.floor],current=s=>s.battle.foes[s.battle.target]
 const dropAllowed=s=>!s.pass&&!s.waiting&&(['map','loot','landing','site','inn','shop','cache'].includes(s.phase)||s.roomRules&&s.phase==='room')
@@ -3470,10 +3480,13 @@ function applyAim(s,e){
 }
 function deckPreview(s,op){
  const h=hero(s),f=s.battle,e=current(s),pos=station(f.seats[s.turn])
+ const role=roleEdge(s,op)
  if(op==='guard'){
   const d=defense(f)
+  const receipt=d.ward&&role?roleReceipt(s,role):''
+  if(receipt)d.ward+=role.ward
   if(d.ward&&trained(h,0,1))d.ward+=3
-  return {chance:100,dmg:0,...d}
+  return {chance:100,dmg:0,...d,...(receipt?{role:receipt}:{})}
  }
  const aim=f.side?.aim===f.target
  const raw=ratings(s,h),edge=classEdge(s,op)
@@ -3482,13 +3495,15 @@ function deckPreview(s,op){
  const shell=!e.enemyId&&e.boss&&e.type===0&&f.round%3===0?2:0
  const pierce=op==='skill'&&h.id===2&&e.hp*2<e.max?4:0
  const buff=aimBonus(s),plate=plateReduction(s,e,f.seats[s.turn])
- const mod=voyageModifiers(s,e)
+ const mod=voyageModifiers(s,e,role)
  const dmg=Math.max(1,raw[op]+pierce+(aim?buff.damage:0)+(e.mark?3:0)+(e.quarry?4:0)-shell+(pos===2?2:0)+plus+edge.power-plate+mod.damage)
- const evasion=(enemyFamilies[e.enemyId]?.evasion??[0,6,3][e.type])+(e.boss?4:0)
- const chance=Math.min(100,raw[op+'Hit']-evasion+(aim?buff.hit:0)+(pos===1?10:0)+edge.hit+mod.hit)
+ const evasions=s.rolesRules?{coilwyrm:2,riveter:0,lurewing:9,stormheart:5}:null
+ const evasion=(evasions?.[e.enemyId]??enemyFamilies[e.enemyId]?.evasion??[0,6,3][e.type])+(e.boss?4:0)
+ const threshold=raw[op+'Hit']-evasion+(aim?buff.hit:0)+(pos===1?10:0)+edge.hit+mod.hit+(role?.hit||0)
+ const chance=Math.min(100,s.rolesRules?Math.max(0,threshold):threshold)
  if(!s.tempoRules)return {dmg,chance,plus,edge}
  const tuning=primaryTuning(s,op,dmg)
- return {dmg:tuning.impact.damage,chance,plus,edge,...tuning}
+ return {dmg:tuning.impact.damage,chance,plus,edge,...tuning,...(role?{role:roleReceipt(s,role)}:{})}
 }
 function linkedOther(f){
  return linked(f,f.foes[f.target])?f.foes.findIndex((v,i)=>i!==f.target&&alive(v)&&linked(f,v)):-1
@@ -3523,6 +3538,7 @@ function deckPrimary(s,op,n){
  if(element)expect(aff!=null&&gearReady(s)&&(aff===1?int(n,s.party.length-1)&&alive(s.party[n]):n===undefined))
  const a=deckPreview(s,op)
  const source=skill?'Class':element?'Gear':'Crew',title=skill?crew[id].skill:element?elements[aff].name:guard?'Block':'Strike'
+ if(a.role)tell(s,a.role+'.')
  const ok=guard||roll(s,title+' '+letters[i],a.chance)
  if(skill)changeFocus(s,h,-2,title)
  if(element)f.cooled[s.turn]=f.round+1
@@ -3587,7 +3603,7 @@ function deckPrimary(s,op,n){
     if(id===6&&(!s.tempoRules||a.status&&effectRoll(s,letters[i],a.status)))e.quarry=2
     if(id===7){
      for(const p of s.party)if(p!==h){
-      if(!alive(p))recover(s,p,9)
+      if(!alive(p))recover(s,p,s.rolesRules?12:9)
       changeFocus(s,p,1,'Reprise · Hit')
      }
      if(h.path===1){s.party.forEach(p=>recover(s,p,6));forewarned(s,h,'Crew healed up to 6 HP')}
@@ -3817,20 +3833,23 @@ const starter=id=>9+[0,1,2,0,0,2,1,1][id]
 // final roll threshold is capped. Armor from items also absorbs trap damage.
 function ratings(s,h){
  const d=crew[h.id],p=profile(s,h),m=elements[affinity(h)]
- const power=s.force+bonus(h,'pow'),accuracy=bonus(h,'acc'),armor=bonus(h,'def')
+ const hit=s.rolesRules?combatRoles[h.id]:p
+ const item=key=>gearBonus(s,h,key)
+ const power=s.force+item('pow'),accuracy=item('acc'),armor=item('def')
+ const weaponAcc=item('weaponAcc'),classAcc=item('classAcc')
  return {
-  strike:d.atk+power,skill:d.power+power+bonus(h,'skill'),
+  strike:d.atk+power,skill:d.power+power+item('skill'),
   element:m?m.base+power+(s.classRules&&h.id===3?2:0):0,
-  strikeHit:p.strike+accuracy,skillHit:p.skill+accuracy,
-  elementHit:m?m.chance+p.strike-88+accuracy:0,
-  armor:p.armor+armor,trap:p.trap+armor+bonus(h,'trap'),riposte:5+bonus(h,'rip')
+  strikeHit:hit.strike+accuracy+weaponAcc,skillHit:hit.skill+accuracy+classAcc,
+  elementHit:m?m.chance+hit.strike-88+accuracy+weaponAcc:0,
+  armor:p.armor+armor,trap:p.trap+armor+item('trap'),riposte:5+item('rip')
  }
 }
 function classEdge(s,op){
  const f=s.battle,h=hero(s),e=current(s)
  if(!s.classRules)return {hit:0,power:0}
  const strike=op==='strike'
- const hit=h.id===2&&f.side?.op==='step'?12:0
+ const hit=!s.rolesRules&&h.id===2&&f.side?.op==='step'?12:0
  const power=h.id===5&&linked(f,e)?3:
   !strike?0:
   h.id===0&&station(f.seats[s.turn])===0?2:
@@ -3931,7 +3950,7 @@ function openFairRoom(s){
  const id=random(artifacts.length),gearId=roomGear[random(roomGear.length)]
  s.room={choice:null,result:null,bought:false,stock:[
   {artifact:id,name:artifacts[id].name,copy:artifacts[id].copy,cost:artifacts[id].cost},
-  {gear:gearId,name:gear[gearId].name,copy:gearText(gearId),cost:6}
+  {gear:gearId,name:gear[gearId].name,copy:gearText(gearId,s),cost:6}
  ]}
  s.phase='room'
 }
@@ -4215,13 +4234,13 @@ function useTalent(s,n,len){
  tell(s,who(h)+' · '+d.name+'.')
 }
 
-function voyageModifiers(s,e){
+function voyageModifiers(s,e,role){
  if(!s.encounterRules)return {hit:0,damage:0}
  const side=s.battle.side?.talent
  const sight=activeSetup(s,e,'sight'),pin=pinDamage(s,e)
  const seat=s.battle.seats[s.turn]
  const protectedHit=!e.mark&&!e.quarry&&station(seat)!==2
- const covered=e.fortified&&protectedHit
+ const covered=e.fortified&&protectedHit&&!role?.bypassCover
  const fooled=e.decoy&&!e.quarry&&!linked(s.battle,e)
  const phase=e.enemyId==='stormheart'?stormPhase(e):null
  return {
@@ -4285,10 +4304,18 @@ const sequenceProfiles={
  }
 }
 const offsetShapes=['column','weave','threeRows']
+const pressurePatterns={
+ coilwyrm:[{variant:'pincerCoil',cue:'constrict',name:'Pincer coil',shape:'pincer',raw:4,bind:true,ms:820}],
+ riveter:[{variant:'seamShot',cue:'rivet',name:'Seam shot',shape:'diagonal',raw:6,ms:660}],
+ lurewing:[{variant:'lowPass',cue:'sweep',name:'Low pass',shape:'berth',raw:6,push:true,ms:680}],
+ stormheart:[{variant:'ventCycle',name:'Vent cycle',raw:6,ms:880}]
+}
+const ventShapes=['weave','threeRows','diagonal']
 const shapeCounter={
  berth:'Leave this berth, Block, or interrupt this beat.',
  column:'Move to the other column, Block, or interrupt this beat.',
  diagonal:'Move outside the two marked berths, Block, or interrupt this beat.',
+ pincer:'Leave the marked row and far berth, Block, or interrupt this beat.',
  weave:'Move into an unmarked berth, Block, or interrupt this beat.',
  threeRows:'Move to the one clear row, Block, or interrupt this beat.',
  nextRow:'Leave this row, Block, or interrupt this beat.',
@@ -4302,6 +4329,7 @@ function lockedShape(shape,seat,base,follow){
   case 'berth':return [seat]
   case 'column':return seatRows.map(pair=>pair[column])
   case 'diagonal':return [seat,seatRows[next][1-column]]
+  case 'pincer':return [...seatRows[row],seatRows[(row+2)%seatRows.length][column]]
   case 'weave':return seatRows.map((pair,i)=>pair[(column+Math.abs(i-row))%2])
   case 'threeRows':return seatRows.filter((_,i)=>i!==(row+3)%seatRows.length).flat()
   case 'nextRow':return seatRows[station(follow)===row?next:station(follow)].slice()
@@ -4309,13 +4337,27 @@ function lockedShape(shape,seat,base,follow){
  }
 }
 
+function pressureSeat(s,heroes,shape,aimed){
+ const f=s.battle
+ if(shape==='berth'){
+  const weakest=heroes.reduce((a,b)=>s.party[a].hp*cap(s,s.party[b])<=s.party[b].hp*cap(s,s.party[a])?a:b)
+  return f.seats[weakest]
+ }
+ const score=q=>lockedShape(shape,q).filter(seat=>heroes.some(i=>f.seats[i]===seat)).length
+ return heroes.reduce((best,i)=>score(f.seats[i])>score(best)?f.seats[i]:best,aimed)
+}
+
 function planSequence(s,i,heroes,j){
  const f=s.battle,e=f.foes[i],base=voyageIntent(s,i,heroes,j)
- const slot=(f.round+s.seed%3)%3
+ const place=fair(s)?s.floor:s.pos
+ const count=s.rolesRules?4:3
+ const patternSeed=s.rolesRules?mixSeed(s.seed^Math.imul(place+1,0x552d6ff1)^Math.imul(patrolFamilies.indexOf(e.enemyId)+2,0x6ab315d9)):s.seed
+ const slot=(f.round+patternSeed%count)%count
  const profile=sequenceProfiles[e.enemyId]
  // One foe may split its turn. Others keep one slot so the crew is still
  // guaranteed a turn between the two beats of a stagger.
- const entries=slot===2&&j===0&&heroes.length>1?profile.stagger:slot===1?profile.alternate:null
+ const entries=slot===3?pressurePatterns[e.enemyId]:
+  slot===2&&j===0&&heroes.length>1?profile.stagger:slot===1?profile.alternate:null
  if(!entries)return [{...base,intentId:`${f.round}-${i}-1`}]
  const aimed=f.seats[heroes[(f.round+j)%heroes.length]]
  const follow=f.seats[heroes[(f.round+j+1)%heroes.length]]
@@ -4323,9 +4365,10 @@ function planSequence(s,i,heroes,j){
  return entries.map((entry,index)=>{
   const release=entry.variant==='coreRelease'
   const offset=entry.variant==='offsetPulse'
-  const cue=offset||release?base.cue:entry.cue
+  const vent=entry.variant==='ventCycle'
+  const cue=offset||release||vent?base.cue:entry.cue
   const spec=combatCues[cue]
-  const shape=offset?offsetShapes[base.phase]:release?'phase':entry.shape
+  const shape=vent?ventShapes[base.phase]:offset?offsetShapes[base.phase]:release?'phase':entry.shape
   const name=release?base.name+' release':entry.name
   const intent={
    kind:'foe',i,enemyId:e.enemyId,cue,name,phase:base.phase,channel:true,
@@ -4338,7 +4381,8 @@ function planSequence(s,i,heroes,j){
    const protect=spec.support==='cover'&&ally>=0?[i,ally]:[i]
    return {...intent,support:spec.support,protect}
   }
-  const locked=lockedShape(shape,aimed,base,follow)
+  const seat=slot===3?pressureSeat(s,heroes,shape,aimed):aimed
+  const locked=lockedShape(shape,seat,base,follow)
   return {...intent,shape,locked,seat:locked[0],area:locked.length>1,
    bind:!!entry.bind,push:!!entry.push,move:spec.move,
    raw:(release?spec.raw-2:entry.raw)+e.extra,
@@ -4477,11 +4521,11 @@ function turnPreview(s,target){
  })
  const inspect=(state,op)=>{
   if(op==='center')return {focus:centerGain(state)}
-  const {chance,dmg,ward,strain,impact:tuning,status,arcs}=deckPreview(state,op)
-  if(op==='guard')return {ward,strain}
+  const {chance,dmg,ward,strain,impact:tuning,status,arcs,role}=deckPreview(state,op)
+  if(op==='guard')return {ward,strain,...(role?{role}:{})}
   const arc=op==='element'&&affinity(hero(state))===2?linkedOther(state.battle):-1
   const impact={chance:Math.max(0,chance),dmg,defeats:dmg>=current(state).hp}
-  if(tuning)return {...impact,tuning,status,arcs}
+  if(tuning)return {...impact,tuning,status,arcs,...(role?{role}:{})}
   if(arc>=0)impact.arc={target:arc,dmg:trained(hero(state),5,1)?12:6}
   return impact
  }
@@ -4626,6 +4670,68 @@ function incomingEffect(s,v,j,damage,hp=s.party[j].hp){
   return resistEffect(s.party[j],'shove',85)
  }
  return null
+}
+
+// A format-14 voyage starts here. Imported voyages keep their original rules.
+const rolesRevision=1
+function rolesVoyage(conf,pace){
+ const s=tempoVoyage(conf,pace)
+ s.rolesRules=rolesRevision
+ return s
+}
+
+const combatRoles=[
+ {strike:77,skill:76,name:'Bodyguard',text:'If the next attack threatens an ally, Iron wake gains +8 pp and Block adds 3 while it still grants ward.'},
+ {strike:82,skill:81,name:'Field medic',text:'Starfall gains +10 pp when another standing ally is wounded.'},
+ {strike:76,skill:73,name:'Skirmisher',text:'Step adds +16 pp to your attack this turn. Twin fangs hits harder below half foe HP.'},
+ {strike:77,skill:78,name:'Sapper',text:'Attacks against Flux or completed cover gain +8 pp. Flux bomb also bypasses completed cover.'},
+ {strike:79,skill:78,name:'Interrupter',text:'Class gains +12 pp against a foe with an active special, or +8 pp with a live trap.'},
+ {strike:77,skill:80,name:'Conductor',text:'Class and Gear gain +8 pp against linked foes. Arc chain hits every other standing foe.'},
+ {strike:86,skill:77,name:'Marksman',text:'Quarry gains +8 pp from Rigging. Strike deals +2 damage to a full-HP foe.'},
+ {strike:80,skill:77,name:'Quartermaster',text:'Reprise gains +10 pp if another hero is down or has 0–1 Focus. It revives fallen allies with 12 HP.'}
+]
+
+// Keep the same drops, prices, slots, and element moves for existing inventory.
+// Each weapon now gives up something for its specialty.
+const roleGear=[
+ {pow:3,acc:-4},                     // Brightsteel trades accuracy for damage.
+ {weaponAcc:10},                     // Wind bow steadies Strike and Gear.
+ {skill:4,classAcc:8,weaponAcc:-5},   // Storm rod favors Class over the weapon.
+ {def:3},
+ {def:1,acc:6},
+ {def:1,trap:4},
+ {acc:8},
+ {heal:6,finisher:1},
+ {rip:5,pow:2}
+]
+const gearStats=(s,id)=>s?.rolesRules&&id<roleGear.length?roleGear[id]:gear[id]
+const gearBonus=(s,h,key)=>h.gear.reduce((total,id)=>total+(gearStats(s,id)?.[key]||0),0)
+
+function roleEdge(s,op){
+ if(!s.rolesRules)return null
+ const h=hero(s),f=s.battle,e=current(s)
+ const skill=op==='skill'
+ const ally=meets=>s.party.some(p=>p!==h&&meets(p))
+ if(h.id===0&&(op==='guard'||skill)){
+  const next=f.line.find(v=>damagingFoe(v)&&!inactive(f,v))
+  if(next&&intentTargets(s,next).list.some(i=>i!==s.turn))return skill?{hit:8}:{ward:3}
+ }
+ if(h.id===1&&skill&&ally(p=>alive(p)&&p.hp<cap(s,p)))return {hit:10}
+ if(h.id===2&&op!=='guard'&&f.side?.op==='step')return {hit:16}
+ if(h.id===3&&op!=='guard'&&(e.mark||e.fortified))return {hit:8,bypassCover:skill&&e.fortified}
+ if(h.id===4&&skill){
+  if(channelSlot(f,f.target))return {hit:12}
+  if(trapLive(f))return {hit:8}
+ }
+ if(h.id===5&&(skill||op==='element')&&linked(f,e))return {hit:8}
+ if(h.id===6&&skill&&station(f.seats[s.turn])===1)return {hit:8}
+ if(h.id===7&&skill&&ally(p=>!alive(p)||p.focus<2))return {hit:10}
+ return null
+}
+
+function roleReceipt(s,edge){
+ if(!edge)return ''
+ return combatRoles[hero(s).id].name+' · +'+(edge.ward?edge.ward+' ward':edge.hit+' pp'+(edge.bypassCover?' · Bypass cover':''))
 }
 
 "use strict";var Fleet=(()=>{var Sa=Object.defineProperty;var Cu=Object.getOwnPropertyDescriptor;var Pu=Object.getOwnPropertyNames;var Iu=Object.prototype.hasOwnProperty;var Lu=(i,t)=>{for(var e in t)Sa(i,e,{get:t[e],enumerable:!0})},Du=(i,t,e,n)=>{if(t&&typeof t=="object"||typeof t=="function")for(let s of Pu(t))!Iu.call(i,s)&&s!==e&&Sa(i,s,{get:()=>t[s],enumerable:!(n=Cu(t,s))||n.enumerable});return i};var Nu=i=>Du(Sa({},"__esModule",{value:!0}),i);var P0={};Lu(P0,{available:()=>va,distanceAt:()=>pa,footfall:()=>ma,frame:()=>jl,loft:()=>ua,mode:()=>bu,mount:()=>E0,phrase:()=>ha,plan:()=>R0,playable:()=>vu,poise:()=>ga,poseTime:()=>nu,quality:()=>A0,signal:()=>_a,stats:()=>C0,windup:()=>hs});/**
@@ -10507,16 +10613,16 @@ function recipients(op){
 }
 function abilityLine(id,p=g.party[recipient]){
  const m=elements[elementOf(id)]
- return m?`${m.name} · ${moveEffect(m,p)}`:gearText(id)
+ return m?`${m.name} · ${moveEffect(m,p)}`:gearText(id,g)
 }
 function moveEffect(m,p){
  return m===elements[2]&&trained(p,5,1)?'Arc for 12 if both foes are linked (Overload).':m.desc
 }
 function compareCrew(){
  const rows=crew.map((d,i)=>{
-  const p=profiles[i],chosen=setup.crew.indexOf(i)
+  const p=profiles[i],r=combatRoles[i],chosen=setup.crew.indexOf(i)
   return `<tr class="${chosen>=0?'picked':''}"><th scope="row">${d.name} ${chosen<0?'':'✓'}<small>${d.job}</small></th>
-   <td>${d.hp}</td><td>${d.atk} · ${p.strike}%</td><td>${d.power} · ${p.skill}%</td><td>${p.armor} / ${p.trap}</td></tr>`
+   <td>${d.hp}</td><td>${d.atk} · ${r.strike}%</td><td>${d.power} · ${r.skill}%</td><td>${p.armor} / ${p.trap}</td></tr>`
  }).join('')
  pop('Class comparison',`<div class="comparison rosterTable">
  <small>Strike and Class show base damage · hit chance. Guard shows damage stopped per foe hit / trap hit.</small>
@@ -10535,6 +10641,10 @@ const traitText=(id,combat)=>combat&&id===1
  ?'Strike hits heal another ally up to 3 HP. Lowest HP first, or wounded Brin after he intercepts for Orris.'
  :profiles[id].text
 function classNote(s,h){
+ if(s.rolesRules){
+  const role=combatRoles[h.id]
+  return `<b>${role.name}</b> · ${role.text}`
+ }
  const p=profile(s,h)
  return s.classRules?`<b>${p.name}</b> · ${traitText(h.id,s.combatRules)}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
 }
@@ -10558,7 +10668,7 @@ const oddsNote='Raw ratings include gear bonuses. Target and turn effects apply 
 function crewSheet(h,side=false){
  const d=crew[h.id],r=ratings(g,h),m=elements[affinity(h)]
  // Retain the weapon type, but subtract its individual item bonuses.
- const bare=ratings({force:0,classRules:g.classRules},{...h,gear:[m?9+affinity(h):null,null,null]})
+ const bare=ratings({force:0,classRules:g.classRules,rolesRules:g.rolesRules},{...h,gear:[m?9+affinity(h):null,null,null]})
  const rows=Object.keys(ratingNames).filter(k=>side||!k.startsWith('element')||m).map(k=>
   statRow(k,[`<td>${showStat(bare,k)}</td>`,statDiff(k,bare,r),`<td>${showStat(r,k)}</td>`])).join('')
  const paths=deck(g)&&!g.waiting&&h===hero(g)?`<div class="liveRatings"><b>Target ${letters[g.battle.target]} · ${current(g).name}</b>
@@ -10567,12 +10677,12 @@ function crewSheet(h,side=false){
    return `<span>${['Strike',d.skill,m?.name][i]} <strong>${a.dmg} dmg · ${a.chance}%</strong></span>`
   }).join('')}</div>`:''
  const details=` <div class="comparison dossier">
- <div class="classNotes"><small>${classNote(g,h)}</small><small><b>${d.skill}</b> · ${skillText(h.id)}. Costs 2 Focus.</small>
+ <div class="classNotes"><small>${classNote(g,h)}</small><small><b>${d.skill}</b> · ${skillText(h.id,g)}. Costs 2 Focus.</small>
  <small>${studyNote(h)}</small></div>
  ${paths}
  <table><thead><tr><th>Rating</th><th>Base</th><th>Boost</th><th>Now</th></tr></thead><tbody>${rows}</tbody></table>
  <small>Base includes the equipped move${m?' ('+m.name+')':''}. Boost includes equipment and crew upgrades. Guard reduces damage per hit.</small>
- <div class="sources">${h.gear.filter(v=>v!=null&&v<9).map(v=>`<small><b>${gear[v].name}</b> · ${gearText(v)}</small>`).join('')}
+ <div class="sources">${h.gear.filter(v=>v!=null&&v<9).map(v=>`<small><b>${gear[v].name}</b> · ${gearText(v,g)}</small>`).join('')}
  ${g.force||g.armor?`<small>Voyage · +${g.force} damage · +${g.armor*4} max HP</small>`:''}</div>
  <small>${oddsNote} Research applies when its condition is met.</small>
  </div>`
@@ -10589,7 +10699,8 @@ function comparison(id,actions,drop=false,{owner=recipient,k=slot(id),trade=fals
  const a=ratings(g,h),b=ratings(g,alt),before=elements[affinity(h)],after=elements[affinity(alt)]
  const move=before===after?after?'Keep '+after.name:'No weapon move':!after?'Lose '+before.name:`${before?'Lose '+before.name+' · ':''}Gain ${after.name}`
  const cards=[old,id].map((v,i)=>{
-  const m=elements[elementOf(v)],description=m?moveEffect(m,h):gearText(v)
+  const m=elements[elementOf(v)]
+  const description=m?[moveEffect(m,h),g.rolesRules&&v<9?gearText(v,g):''].filter(Boolean).join(' · '):gearText(v,g)
   return `<div class="slotCard" data-item="${v??''}">
    <small>${i?trade?'After trade':drop?'Found':'Stash':who(h)+' wears'}</small>
    <b>${gear[v]?.name||'Empty slot'}</b>
@@ -10653,7 +10764,7 @@ function packView(){
    ${pick('remove',code,'Stash','',`aria-label="Stash ${name}"`)}</div>`:''
   return `<div class="gearline">${id==null?ico('gem',26):itemArt(id)}<div>
    ${name?`<details><summary>${name} <span>· ${slots[i]}</span></summary>
-   <small>${gearText(id)}</small>${i===0?`<small>${abilityLine(id)} · 1 primary, 0 Focus, skip next round</small>`:''}</details>`
+   <small>${gearText(id,g)}</small>${i===0?`<small>${abilityLine(id)} · 1 primary, 0 Focus, skip next round</small>`:''}</details>`
    :`<small>${slots[i]} · Empty</small>`}</div>${actions}</div>`
  }
  const found=g.bag[inspectIndex],slotIndex=found!=null?slot(found):null
@@ -11048,7 +11159,8 @@ function elementPicker(){
  dock('Gear · Rimeglass',`<p>Hit ${current(s).name} for ${d.dmg} at ${d.chance}%. On hit, the chosen hero resists pushes and blocks 3 per hit until round end. Costs one primary, 0 Focus. Skips next round.</p>
  <div class="dialoglist">${s.party.map((p,j)=>pick('element',j,portrait(p.id)+`<span>${player(s,j)} · ${seatName(f.seats[j])}<small>${risksAt(f,f.seats[j]).map(v=>v.name).join(' · ')||'No forecast hit'}</small></span>`,'heal',alive(p)?'':'disabled')).join('')}</div>`)
 }
-function skillText(id){
+function skillText(id,s){
+ if(s?.rolesRules&&id===4)return 'Interrupt the targeted special or cancel the next foe, and disarm the trap'
  return ({0:'Shield the crew from the next enemy slot',4:'Cancel the next foe and the round trap',5:'Link all foes and deal 5 to the others'})[id]||crew[id].effect
 }
 function talentPicker(){
@@ -11086,6 +11198,7 @@ function actionOrders(s){
    copy=[resistText(view.impact),copy,status?effectText(status)+' on hit'+(status.damage?' · '+status.damage+' at round end':''):'',
     ...view.arcs.map(a=>'Arc '+a.damage+' to '+letters[a.target])].filter(Boolean).join(' · ')
   }
+  if(view.role&&!lock)copy+=(copy?' · ':'')+view.role
   return btn(op==='element'&&aff===1?'anchor':op,`${ico(icon,22)}<span>${title}<small>${op==='guard'?copy:`${view.dmg} dmg<span class="moveCopy"> · ${copy}</span>`}</small></span><b>${view.chance}%</b>`,'order '+op+' '+extra,lock?'disabled':'')
  }
  const limit=!gearReady(s)
@@ -11097,7 +11210,7 @@ function actionOrders(s){
  const branch=learned(h)
  const note=armed?armed.op==='step'?'Stepped to '+seatName(q):armed.op==='talent'?talent(s).name:armed.op==='disrupt'?'Disrupt · −2 damage · Class and Center unavailable':!armed.ok?'Miss':armed.op==='aim'?`${aimText(s)} · ${letters[armed.aim]}`:armed.op==='snip'?'Trap disarmed':'Riposte ready unless you Block':f.artifactUsed|| (f.teaTurn===s.number?`Tea · ${focusText(s.focusLog.find(v=>v.source==='Spark tea'))}`:'Tonic used')
  const special=s.encounterRules?channelSlot(f,i):null
- const skillNote=f.side?.op==='disrupt'?'Unavailable after Disrupt':id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id)
+ const skillNote=f.side?.op==='disrupt'?'Unavailable after Disrupt':id===4&&siphonSlot(f,i)?'Interrupt this Siphon and disarm the trap':skillText(id,s)
  const strikeNote=steadyStrike(s)?'+1 Focus on hit · Once per fight':bonus(h,'finisher')?'+1 Focus on kill':'0 Focus'
  return `<section class="desk panel" id="orders">
  <div class="pilot"><div>${turn(s)}<small>${d.job} · ${h.focus}/3 Focus</small></div>${spent||w?btn('pack',ico('gem',17)+'Gear','subtle'):supplies()}</div>
@@ -11138,7 +11251,10 @@ function deckShortcuts(s){
  const f=s.battle,h=hero(s),gear=affinity(h)
  const key=(op,name,hint,extra='',off=false)=>btn('quick',name+'<small>'+hint+'</small>',extra,
    'data-order="'+op+'" '+(off?'disabled':''))
- const hit=op=>deckPreview(s,op).dmg+' dmg'
+ const hit=op=>{
+  const {dmg,chance}=deckPreview(s,op)
+  return s.rolesRules?dmg+'d · '+chance+'%':dmg+' dmg'
+ }
  const block=deckPreview(s,'guard')
  const w=s.waiting
  const outcome=w?(w.op==='guard'||w.op==='center'||w.op==='disrupt'?w.title:w.ok?w.dmg+' damage':'Miss'):''
@@ -11147,7 +11263,7 @@ function deckShortcuts(s){
     key('aim','Aim',sideOptions(s).find(v=>v.op==='aim').chance+'%','sideKey'))+
    key('strike','Strike',hit('strike'),'gold')+
    key('guard','Block',block.strain?'−'+block.strain+' HP':'Stop '+block.ward)+
-   key('skill','Class','2 Focus','',!maySkill(s))+
+   key('skill','Class',s.rolesRules&&maySkill(s)?hit('skill'):'2 Focus','',!maySkill(s))+
    (gear==null?'':key(gear===1?'anchor':'element','Gear',!gearReady(s)?'Wait':hit('element'),'',!gearReady(s)))
  return '<div class="deckKeys" role="group" aria-label="Battle shortcuts">'+row+'</div>'
 }
@@ -11405,13 +11521,14 @@ function turnPlanButton(s){
  ${live?btn('takeTurnControl','Take control','turnPlanOpen gold'):pocket.matches?btn('commands',otherOrders(s),'subtle moreOrders'):''}</div>`
 }
 function planImpact(view){
+ const role=view.role?' · '+view.role:''
  if(view.focus!==undefined)return '+'+view.focus+' Focus'
- if(view.ward!==undefined)return (view.ward===100?'Full ward':view.ward+' ward')+(view.strain?' · −'+view.strain+' HP':'')
+ if(view.ward!==undefined)return (view.ward===100?'Full ward':view.ward+' ward')+(view.strain?' · −'+view.strain+' HP':'')+role
  return view.chance+'% hit · '+view.dmg+' damage on hit'+(view.defeats?' · Lethal on hit':'')+
   (view.arc?' · Arc '+view.arc.dmg+' to '+letters[view.arc.target]:'')+
   (view.tuning?' · '+resistText(view.tuning):'')+
   (view.status?' · '+effectText(view.status)+' on hit'+(view.status.damage!=null?' · '+view.status.damage+' round-end damage':''):'')+
-  (view.arcs?.length?' · Arc '+view.arcs.map(arc=>letters[arc.target]+' '+arc.damage+' dmg ('+resistText(arc)+')').join(', '):'')
+  (view.arcs?.length?' · Arc '+view.arcs.map(arc=>letters[arc.target]+' '+arc.damage+' dmg ('+resistText(arc)+')').join(', '):'')+role
 }
 function showTurnPlan(target=g.battle.target,focusTarget=false,suggest=false){
  const plan=turnPreview(g,target)
@@ -11470,7 +11587,7 @@ function editTurnWeights(target){
  <p>Use 0 to exclude a move. Leave all at 0 for manual play.</p>
  <form class="planWeights">${fields.map((name,i)=>`<label>${name}
   <input type="number" inputmode="numeric" min="0" max="100" step="1" value="${weights[i]}" required></label>`).join('')}</form>
- <div id="weightFormat">${g.tempoRules?'Format 13 · Saving updates this hero’s weights. Auto stays off until you choose it.':g.turnPlanRules?'Format 12 · planner '+g.turnPlanRules:
+ <div id="weightFormat">${g.tempoRules?'Format '+(g.rolesRules?14:13)+' · Saving updates this hero’s weights. Auto stays off until you choose it.':g.turnPlanRules?'Format 12 · planner '+g.turnPlanRules:
   '<b>Saving upgrades this voyage to format 12.</b> Older builds can’t load it. Close without saving and export first to keep a format 11 copy.'}
   ${lookout.practice?' Practice leaves your real saves untouched.':''}</div>
  <div class="row">${pick('planTarget',target,'Back')}${pick('saveTurnWeights',target,'Save weights','gold','aria-describedby="weightFormat"')}</div>
@@ -11595,16 +11712,16 @@ function recruit(){
  ${guided?`<div class="micaCrew">${lookout.lesson(3,s.crew.length<2?'Recruit at least two heroes below to open the fair.':`<b>${names}</b> on deck. ${s.crew.length===4?'Deselect a hero to swap.':'Choose up to four.'} Or visit the fair now.`)}${embark}</div>`:''}
  <div class="ratingKey"><b>Base stats</b> · Guard reduces each hit. Attack odds change with target and position.</div>
  <div class="grid4 roster">${crew.map((h,i)=>{
-  const idx=s.crew.indexOf(i),p=profiles[i],w=starter(i)
-  const r=ratings({classRules:1,force:0},{id:i,gear:[w,null,null]})
+  const idx=s.crew.indexOf(i),p=combatRoles[i],w=starter(i)
+  const r=ratings({classRules:1,rolesRules:rolesRevision,force:0},{id:i,gear:[w,null,null]})
   const line=(name,op)=>`<span><b>${name}</b><span>${r[op]} dmg</span><strong>${r[op+'Hit']}%</strong></span>`
   return pick('crew',i,`<span class="calling">${crewPrint(i)}
    <span><strong>${h.name}</strong><small class="job">${h.job}</small></span>
    <span class="ticket">${idx<0?'+ Recruit':(s.local?'P':'Slot ')+(idx+1)+' '+ico('check',15)}</span></span>
    <span class="defenses"><b>${h.hp} HP</b><span>Foe guard <b>${r.armor}</b></span><span>Trap guard <b>${r.trap}</b></span></span>
    <span class="attacks">${line('Strike','strike')}${line(h.skill,'skill')}${line(elements[elementOf(w)].name,'element')}</span>
-   <span class="classNotes"><small><b>${p.name}</b> · ${traitText(i,true)}</small>
-   <small><b>${h.skill}</b> · ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
+   <span class="classNotes"><small><b>${p.name}</b> · ${p.text}</small>
+   <small><b>${h.skill}</b> · ${skillText(i,{rolesRules:rolesRevision})}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
  }).join('')}</div>
  ${guided?'':embark}</div>`
 }
@@ -11814,16 +11931,18 @@ function releaseNotes(){
  const rules=s=>[
   s.voyageRules?'voyage rules '+s.voyageRules:'legacy rules',
   s.tempoRules?'initiative '+s.tempoRules:'',
+  s.rolesRules?'combat roles '+s.rolesRules:'',
   s.turnPlanRules?'planner '+s.turnPlanRules:''
  ].filter(Boolean).join(' · ')
  const version=s=>'Format '+JSON.parse(pack(s)).version+' · '+rules(s)
  pop('Skywake · '+buildVersion,`<div class="versions">
-  <b>New voyages</b><span>Format 13 · voyage rules ${voyageRevision} · initiative ${tempoRevision}</span>
+  <b>New voyages</b><span>Format 14 · voyage rules ${voyageRevision} · initiative ${tempoRevision} · combat roles ${rolesRevision}</span>
   ${current?`<b>${page==='game'?'Playing':'Autosave'}</b><span>${version(current)}</span>`:''}
   ${bookmark?`<b>Bookmark</b><span>${version(bookmark)}</span>`:''}
   </div><h3>What’s new</h3><ul class="releaseList">
    <li>Watch Tao nock an arrow or Una pick out a tune. Each crewmate has a new stance, stride and recovery in 3D and Illustrated.</li>
    <li>At the first fork, choose who keeps the Tidekeeper’s record. Their promise follows you to either ending.</li>
+   <li>Eight combat roles, equipment with damage and accuracy tradeoffs, and new enemy attack patterns. Plan turn shows active role bonuses.</li>
    <li>On short screens, Plan turn fits beside the deck. Closing it brings the button back into view. Dismissing a hint keeps focus in the panel.</li>
    <li>Speed can earn one extra turn per round. An enemy Rush locks one berth.</li>
    <li>Check damage and effect resistance in Plan turn and Intel. Format 13 includes optional weights. Saving them on a format 11 voyage upgrades it to 12.</li>
@@ -11851,7 +11970,7 @@ function help(){
  <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
  <h3>Plan a turn</h3><p>Compare a primary now and after Aim succeeds or misses. Suggest and Auto use your active hero's selection weights. The forecast shows hit chances. Suggest waits for your confirmation. In solo play, Auto repeats on this hero’s turns. In co-op, Auto stops at the next handoff. Your weights stay saved. Use Take control or choose a manual action to stop Auto.</p>
  <h3>Initiative &amp; resistance</h3><p>New crews and foes can compete for one extra turn each round. Speed is the percentage chance at the round start. A + in the queue marks the winner. A gold letter with + marks the locked Rush berth. Step away or defeat its attacker before the extra turn. Plan turn shows outgoing damage and effect odds. Intel shows incoming damage and the chance to Bind or Shove on damage after resistance.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 13. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 14. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -11864,7 +11983,7 @@ pop('Voyage log',`${lookout.tip('log','Read recent events, roll receipts and the
  <h3>Focus changes</h3>${focusHistory(s)}
  ${s.dice.length?`<h3>Roll / chance · newest first</h3><ol>${s.dice.map(r=>`<li>Turn ${r.turn} · ${rollLine(r)}</li>`).join('')}</ol>`:''}
  <h3>Crew</h3>
- ${s.party.map((h,i)=>`<p><b>${s.local?'P'+(i+1)+' · ':''}${who(h)} · ${crew[h.id].job}</b><br>${crew[h.id].bio} ${crew[h.id].skill} has ${crew[h.id].power+s.force+bonus(h,'pow')+bonus(h,'skill')} base damage. ${s.battle?.legacyVersion?crew[h.id].effect:skillText(h.id)}. ${h.path!=null?"Research · "+learned(h).join(" · "):""}</p>`).join('')}
+ ${s.party.map((h,i)=>`<p><b>${s.local?'P'+(i+1)+' · ':''}${who(h)} · ${crew[h.id].job}</b><br>${crew[h.id].bio} ${crew[h.id].skill} has ${ratings(s,h).skill} base damage. ${s.battle?.legacyVersion?crew[h.id].effect:skillText(h.id,s)}. ${h.path!=null?"Research · "+learned(h).join(" · "):""}</p>`).join('')}
  `)
 }
 function saves(){
@@ -12049,7 +12168,7 @@ function handle(el,key){
   case 'pace':case 'mode':case 'story':case 'local':setup[op]=n;return draw(`[data-do=${op}][data-i="${n}"]`)
   case 'sail':
    if(!lookout.active&&saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
-  case 'begin':return start(tempoVoyage([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace),'new')
+  case 'begin':return start(rolesVoyage([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace),'new')
   case 'hex':return chooseHex(n,key)
   case 'go':return move('move',sel)
   case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':case 'center':return move(op)

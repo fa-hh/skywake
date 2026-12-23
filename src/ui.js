@@ -102,16 +102,16 @@ function recruit(){
  ${guided?`<div class="micaCrew">${lookout.lesson(3,s.crew.length<2?'Recruit at least two heroes below to open the fair.':`<b>${names}</b> on deck. ${s.crew.length===4?'Deselect a hero to swap.':'Choose up to four.'} Or visit the fair now.`)}${embark}</div>`:''}
  <div class="ratingKey"><b>Base stats</b> · Guard reduces each hit. Attack odds change with target and position.</div>
  <div class="grid4 roster">${crew.map((h,i)=>{
-  const idx=s.crew.indexOf(i),p=profiles[i],w=starter(i)
-  const r=ratings({classRules:1,force:0},{id:i,gear:[w,null,null]})
+  const idx=s.crew.indexOf(i),p=combatRoles[i],w=starter(i)
+  const r=ratings({classRules:1,rolesRules:rolesRevision,force:0},{id:i,gear:[w,null,null]})
   const line=(name,op)=>`<span><b>${name}</b><span>${r[op]} dmg</span><strong>${r[op+'Hit']}%</strong></span>`
   return pick('crew',i,`<span class="calling">${crewPrint(i)}
    <span><strong>${h.name}</strong><small class="job">${h.job}</small></span>
    <span class="ticket">${idx<0?'+ Recruit':(s.local?'P':'Slot ')+(idx+1)+' '+ico('check',15)}</span></span>
    <span class="defenses"><b>${h.hp} HP</b><span>Foe guard <b>${r.armor}</b></span><span>Trap guard <b>${r.trap}</b></span></span>
    <span class="attacks">${line('Strike','strike')}${line(h.skill,'skill')}${line(elements[elementOf(w)].name,'element')}</span>
-   <span class="classNotes"><small><b>${p.name}</b> · ${traitText(i,true)}</small>
-   <small><b>${h.skill}</b> · ${skillText(i)}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
+   <span class="classNotes"><small><b>${p.name}</b> · ${p.text}</small>
+   <small><b>${h.skill}</b> · ${skillText(i,{rolesRules:rolesRevision})}.</small></span>`,'member choice'+(idx<0?'':' active'),`aria-pressed="${idx>=0}"`)
  }).join('')}</div>
  ${guided?'':embark}</div>`
 }
@@ -321,16 +321,18 @@ function releaseNotes(){
  const rules=s=>[
   s.voyageRules?'voyage rules '+s.voyageRules:'legacy rules',
   s.tempoRules?'initiative '+s.tempoRules:'',
+  s.rolesRules?'combat roles '+s.rolesRules:'',
   s.turnPlanRules?'planner '+s.turnPlanRules:''
  ].filter(Boolean).join(' · ')
  const version=s=>'Format '+JSON.parse(pack(s)).version+' · '+rules(s)
  pop('Skywake · '+buildVersion,`<div class="versions">
-  <b>New voyages</b><span>Format 13 · voyage rules ${voyageRevision} · initiative ${tempoRevision}</span>
+  <b>New voyages</b><span>Format 14 · voyage rules ${voyageRevision} · initiative ${tempoRevision} · combat roles ${rolesRevision}</span>
   ${current?`<b>${page==='game'?'Playing':'Autosave'}</b><span>${version(current)}</span>`:''}
   ${bookmark?`<b>Bookmark</b><span>${version(bookmark)}</span>`:''}
   </div><h3>What’s new</h3><ul class="releaseList">
    <li>Watch Tao nock an arrow or Una pick out a tune. Each crewmate has a new stance, stride and recovery in 3D and Illustrated.</li>
    <li>At the first fork, choose who keeps the Tidekeeper’s record. Their promise follows you to either ending.</li>
+   <li>Eight combat roles, equipment with damage and accuracy tradeoffs, and new enemy attack patterns. Plan turn shows active role bonuses.</li>
    <li>On short screens, Plan turn fits beside the deck. Closing it brings the button back into view. Dismissing a hint keeps focus in the panel.</li>
    <li>Speed can earn one extra turn per round. An enemy Rush locks one berth.</li>
    <li>Check damage and effect resistance in Plan turn and Intel. Format 13 includes optional weights. Saving them on a format 11 voyage upgrades it to 12.</li>
@@ -358,7 +360,7 @@ function help(){
  <h3>Encounter choices</h3><p>In a new Skywake 7 voyage, use Intel to see locked threats. Disrupt costs 1 Focus and your secondary, once per crew per round. It trades 2 damage and access to your Class move for cancelling one special. Center spends the primary to recover up to 2 Focus. A successful Strike without a secondary earns 1 Focus once per hero per fight. Night fair routes grant supplies before battle. Earlier charts or salvage strengthen your chosen approach to the finale.</p>
  <h3>Plan a turn</h3><p>Compare a primary now and after Aim succeeds or misses. Suggest and Auto use your active hero's selection weights. The forecast shows hit chances. Suggest waits for your confirmation. In solo play, Auto repeats on this hero’s turns. In co-op, Auto stops at the next handoff. Your weights stay saved. Use Take control or choose a manual action to stop Auto.</p>
  <h3>Initiative &amp; resistance</h3><p>New crews and foes can compete for one extra turn each round. Speed is the percentage chance at the round start. A + in the queue marks the winner. A gold letter with + marks the locked Rush berth. Step away or defeat its attacker before the extra turn. Plan turn shows outgoing damage and effect odds. Intel shows incoming damage and the chance to Bind or Shove on damage after resistance.</p>
- <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 13. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
+ <h3>Controls &amp; saves</h3><p>Use Tab (Option-Tab on Mac if needed) and Enter, or tap. On the chart, use arrow keys to select a hex. Press Enter to focus Sail. Escape closes a window. The book opens your log and the disk opens saves. Export a file before switching browsers or moving the HTML. New voyages use save format 14. Imported voyages keep their combat rules and resume with manual control. Sound effects are optional. Motion follows your device setting.</p>`)
 }
 function mapKey(){
  pop('Map key',`<div class="key">${[['compass','Airship','Your crew · Gold outlines mark reachable islands.'],['spark','Beacon tower','Guardian, then a choice that shapes your ending.'],['lock','Fortress','Final foe in the east. Unlock with beacons.'],['sword','Crossed blades','Optional battle for gold and a tonic.'],['heart','Tent','Heal or train for free.'],['coin','Striped stall','Spend gold on a single upgrade.'],['gem','Chest','Gold or tonics.'],['chart','Forest','Find two gold.'],['flag','Flag','Already visited. Safe to cross again.']].map(([a,b,c])=>`<div>${ico(a)}<span><b>${b}</b><small>${c}</small></span></div>`).join('')}</div>${btn('guide','Field guide','wide')}`)
@@ -371,7 +373,7 @@ pop('Voyage log',`${lookout.tip('log','Read recent events, roll receipts and the
  <h3>Focus changes</h3>${focusHistory(s)}
  ${s.dice.length?`<h3>Roll / chance · newest first</h3><ol>${s.dice.map(r=>`<li>Turn ${r.turn} · ${rollLine(r)}</li>`).join('')}</ol>`:''}
  <h3>Crew</h3>
- ${s.party.map((h,i)=>`<p><b>${s.local?'P'+(i+1)+' · ':''}${who(h)} · ${crew[h.id].job}</b><br>${crew[h.id].bio} ${crew[h.id].skill} has ${crew[h.id].power+s.force+bonus(h,'pow')+bonus(h,'skill')} base damage. ${s.battle?.legacyVersion?crew[h.id].effect:skillText(h.id)}. ${h.path!=null?"Research · "+learned(h).join(" · "):""}</p>`).join('')}
+ ${s.party.map((h,i)=>`<p><b>${s.local?'P'+(i+1)+' · ':''}${who(h)} · ${crew[h.id].job}</b><br>${crew[h.id].bio} ${crew[h.id].skill} has ${ratings(s,h).skill} base damage. ${s.battle?.legacyVersion?crew[h.id].effect:skillText(h.id,s)}. ${h.path!=null?"Research · "+learned(h).join(" · "):""}</p>`).join('')}
  `)
 }
 function saves(){
@@ -556,7 +558,7 @@ function handle(el,key){
   case 'pace':case 'mode':case 'story':case 'local':setup[op]=n;return draw(`[data-do=${op}][data-i="${n}"]`)
   case 'sail':
    if(!lookout.active&&saved&&!saved.result)return askConfirm('Start a new voyage?','This replaces the current autosave. Export it first if you want to keep it.','begin','Set sail')
-  case 'begin':return start(tempoVoyage([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace),'new')
+  case 'begin':return start(rolesVoyage([setup.story,setup.mode,setup.local,Math.floor(Math.random()*4294967296),...setup.crew],setup.pace),'new')
   case 'hex':return chooseHex(n,key)
   case 'go':return move('move',sel)
   case 'endTurn':case 'ready':case 'strike':case 'guard':case 'skill':case 'disrupt':case 'center':return move(op)

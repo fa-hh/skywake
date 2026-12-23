@@ -14,7 +14,7 @@ function openFairRoom(s){
  const id=random(artifacts.length),gearId=roomGear[random(roomGear.length)]
  s.room={choice:null,result:null,bought:false,stock:[
   {artifact:id,name:artifacts[id].name,copy:artifacts[id].copy,cost:artifacts[id].cost},
-  {gear:gearId,name:gear[gearId].name,copy:gearText(gearId),cost:6}
+  {gear:gearId,name:gear[gearId].name,copy:gearText(gearId,s),cost:6}
  ]}
  s.phase='room'
 }

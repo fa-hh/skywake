@@ -185,13 +185,13 @@ function useTalent(s,n,len){
  tell(s,who(h)+' · '+d.name+'.')
 }
 
-function voyageModifiers(s,e){
+function voyageModifiers(s,e,role){
  if(!s.encounterRules)return {hit:0,damage:0}
  const side=s.battle.side?.talent
  const sight=activeSetup(s,e,'sight'),pin=pinDamage(s,e)
  const seat=s.battle.seats[s.turn]
  const protectedHit=!e.mark&&!e.quarry&&station(seat)!==2
- const covered=e.fortified&&protectedHit
+ const covered=e.fortified&&protectedHit&&!role?.bypassCover
  const fooled=e.decoy&&!e.quarry&&!linked(s.battle,e)
  const phase=e.enemyId==='stormheart'?stormPhase(e):null
  return {

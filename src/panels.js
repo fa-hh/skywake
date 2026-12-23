@@ -125,16 +125,16 @@ function recipients(op){
 }
 function abilityLine(id,p=g.party[recipient]){
  const m=elements[elementOf(id)]
- return m?`${m.name} · ${moveEffect(m,p)}`:gearText(id)
+ return m?`${m.name} · ${moveEffect(m,p)}`:gearText(id,g)
 }
 function moveEffect(m,p){
  return m===elements[2]&&trained(p,5,1)?'Arc for 12 if both foes are linked (Overload).':m.desc
 }
 function compareCrew(){
  const rows=crew.map((d,i)=>{
-  const p=profiles[i],chosen=setup.crew.indexOf(i)
+  const p=profiles[i],r=combatRoles[i],chosen=setup.crew.indexOf(i)
   return `<tr class="${chosen>=0?'picked':''}"><th scope="row">${d.name} ${chosen<0?'':'✓'}<small>${d.job}</small></th>
-   <td>${d.hp}</td><td>${d.atk} · ${p.strike}%</td><td>${d.power} · ${p.skill}%</td><td>${p.armor} / ${p.trap}</td></tr>`
+   <td>${d.hp}</td><td>${d.atk} · ${r.strike}%</td><td>${d.power} · ${r.skill}%</td><td>${p.armor} / ${p.trap}</td></tr>`
  }).join('')
  pop('Class comparison',`<div class="comparison rosterTable">
  <small>Strike and Class show base damage · hit chance. Guard shows damage stopped per foe hit / trap hit.</small>
@@ -153,6 +153,10 @@ const traitText=(id,combat)=>combat&&id===1
  ?'Strike hits heal another ally up to 3 HP. Lowest HP first, or wounded Brin after he intercepts for Orris.'
  :profiles[id].text
 function classNote(s,h){
+ if(s.rolesRules){
+  const role=combatRoles[h.id]
+  return `<b>${role.name}</b> · ${role.text}`
+ }
  const p=profile(s,h)
  return s.classRules?`<b>${p.name}</b> · ${traitText(h.id,s.combatRules)}`:'<b>Classic voyage</b> · Original hit rates and protection. Start a new voyage for class traits.'
 }
@@ -176,7 +180,7 @@ const oddsNote='Raw ratings include gear bonuses. Target and turn effects apply 
 function crewSheet(h,side=false){
  const d=crew[h.id],r=ratings(g,h),m=elements[affinity(h)]
  // Retain the weapon type, but subtract its individual item bonuses.
- const bare=ratings({force:0,classRules:g.classRules},{...h,gear:[m?9+affinity(h):null,null,null]})
+ const bare=ratings({force:0,classRules:g.classRules,rolesRules:g.rolesRules},{...h,gear:[m?9+affinity(h):null,null,null]})
  const rows=Object.keys(ratingNames).filter(k=>side||!k.startsWith('element')||m).map(k=>
   statRow(k,[`<td>${showStat(bare,k)}</td>`,statDiff(k,bare,r),`<td>${showStat(r,k)}</td>`])).join('')
  const paths=deck(g)&&!g.waiting&&h===hero(g)?`<div class="liveRatings"><b>Target ${letters[g.battle.target]} · ${current(g).name}</b>
@@ -185,12 +189,12 @@ function crewSheet(h,side=false){
    return `<span>${['Strike',d.skill,m?.name][i]} <strong>${a.dmg} dmg · ${a.chance}%</strong></span>`
   }).join('')}</div>`:''
  const details=` <div class="comparison dossier">
- <div class="classNotes"><small>${classNote(g,h)}</small><small><b>${d.skill}</b> · ${skillText(h.id)}. Costs 2 Focus.</small>
+ <div class="classNotes"><small>${classNote(g,h)}</small><small><b>${d.skill}</b> · ${skillText(h.id,g)}. Costs 2 Focus.</small>
  <small>${studyNote(h)}</small></div>
  ${paths}
  <table><thead><tr><th>Rating</th><th>Base</th><th>Boost</th><th>Now</th></tr></thead><tbody>${rows}</tbody></table>
  <small>Base includes the equipped move${m?' ('+m.name+')':''}. Boost includes equipment and crew upgrades. Guard reduces damage per hit.</small>
- <div class="sources">${h.gear.filter(v=>v!=null&&v<9).map(v=>`<small><b>${gear[v].name}</b> · ${gearText(v)}</small>`).join('')}
+ <div class="sources">${h.gear.filter(v=>v!=null&&v<9).map(v=>`<small><b>${gear[v].name}</b> · ${gearText(v,g)}</small>`).join('')}
  ${g.force||g.armor?`<small>Voyage · +${g.force} damage · +${g.armor*4} max HP</small>`:''}</div>
  <small>${oddsNote} Research applies when its condition is met.</small>
  </div>`
@@ -207,7 +211,8 @@ function comparison(id,actions,drop=false,{owner=recipient,k=slot(id),trade=fals
  const a=ratings(g,h),b=ratings(g,alt),before=elements[affinity(h)],after=elements[affinity(alt)]
  const move=before===after?after?'Keep '+after.name:'No weapon move':!after?'Lose '+before.name:`${before?'Lose '+before.name+' · ':''}Gain ${after.name}`
  const cards=[old,id].map((v,i)=>{
-  const m=elements[elementOf(v)],description=m?moveEffect(m,h):gearText(v)
+  const m=elements[elementOf(v)]
+  const description=m?[moveEffect(m,h),g.rolesRules&&v<9?gearText(v,g):''].filter(Boolean).join(' · '):gearText(v,g)
   return `<div class="slotCard" data-item="${v??''}">
    <small>${i?trade?'After trade':drop?'Found':'Stash':who(h)+' wears'}</small>
    <b>${gear[v]?.name||'Empty slot'}</b>
@@ -271,7 +276,7 @@ function packView(){
    ${pick('remove',code,'Stash','',`aria-label="Stash ${name}"`)}</div>`:''
   return `<div class="gearline">${id==null?ico('gem',26):itemArt(id)}<div>
    ${name?`<details><summary>${name} <span>· ${slots[i]}</span></summary>
-   <small>${gearText(id)}</small>${i===0?`<small>${abilityLine(id)} · 1 primary, 0 Focus, skip next round</small>`:''}</details>`
+   <small>${gearText(id,g)}</small>${i===0?`<small>${abilityLine(id)} · 1 primary, 0 Focus, skip next round</small>`:''}</details>`
    :`<small>${slots[i]} · Empty</small>`}</div>${actions}</div>`
  }
  const found=g.bag[inspectIndex],slotIndex=found!=null?slot(found):null

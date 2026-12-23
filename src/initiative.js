@@ -206,10 +206,13 @@ function applyAim(s,e){
 }
 function deckPreview(s,op){
  const h=hero(s),f=s.battle,e=current(s),pos=station(f.seats[s.turn])
+ const role=roleEdge(s,op)
  if(op==='guard'){
   const d=defense(f)
+  const receipt=d.ward&&role?roleReceipt(s,role):''
+  if(receipt)d.ward+=role.ward
   if(d.ward&&trained(h,0,1))d.ward+=3
-  return {chance:100,dmg:0,...d}
+  return {chance:100,dmg:0,...d,...(receipt?{role:receipt}:{})}
  }
  const aim=f.side?.aim===f.target
  const raw=ratings(s,h),edge=classEdge(s,op)
@@ -218,13 +221,15 @@ function deckPreview(s,op){
  const shell=!e.enemyId&&e.boss&&e.type===0&&f.round%3===0?2:0
  const pierce=op==='skill'&&h.id===2&&e.hp*2<e.max?4:0
  const buff=aimBonus(s),plate=plateReduction(s,e,f.seats[s.turn])
- const mod=voyageModifiers(s,e)
+ const mod=voyageModifiers(s,e,role)
  const dmg=Math.max(1,raw[op]+pierce+(aim?buff.damage:0)+(e.mark?3:0)+(e.quarry?4:0)-shell+(pos===2?2:0)+plus+edge.power-plate+mod.damage)
- const evasion=(enemyFamilies[e.enemyId]?.evasion??[0,6,3][e.type])+(e.boss?4:0)
- const chance=Math.min(100,raw[op+'Hit']-evasion+(aim?buff.hit:0)+(pos===1?10:0)+edge.hit+mod.hit)
+ const evasions=s.rolesRules?{coilwyrm:2,riveter:0,lurewing:9,stormheart:5}:null
+ const evasion=(evasions?.[e.enemyId]??enemyFamilies[e.enemyId]?.evasion??[0,6,3][e.type])+(e.boss?4:0)
+ const threshold=raw[op+'Hit']-evasion+(aim?buff.hit:0)+(pos===1?10:0)+edge.hit+mod.hit+(role?.hit||0)
+ const chance=Math.min(100,s.rolesRules?Math.max(0,threshold):threshold)
  if(!s.tempoRules)return {dmg,chance,plus,edge}
  const tuning=primaryTuning(s,op,dmg)
- return {dmg:tuning.impact.damage,chance,plus,edge,...tuning}
+ return {dmg:tuning.impact.damage,chance,plus,edge,...tuning,...(role?{role:roleReceipt(s,role)}:{})}
 }
 function linkedOther(f){
  return linked(f,f.foes[f.target])?f.foes.findIndex((v,i)=>i!==f.target&&alive(v)&&linked(f,v)):-1
@@ -259,6 +264,7 @@ function deckPrimary(s,op,n){
  if(element)expect(aff!=null&&gearReady(s)&&(aff===1?int(n,s.party.length-1)&&alive(s.party[n]):n===undefined))
  const a=deckPreview(s,op)
  const source=skill?'Class':element?'Gear':'Crew',title=skill?crew[id].skill:element?elements[aff].name:guard?'Block':'Strike'
+ if(a.role)tell(s,a.role+'.')
  const ok=guard||roll(s,title+' '+letters[i],a.chance)
  if(skill)changeFocus(s,h,-2,title)
  if(element)f.cooled[s.turn]=f.round+1
@@ -323,7 +329,7 @@ function deckPrimary(s,op,n){
     if(id===6&&(!s.tempoRules||a.status&&effectRoll(s,letters[i],a.status)))e.quarry=2
     if(id===7){
      for(const p of s.party)if(p!==h){
-      if(!alive(p))recover(s,p,9)
+      if(!alive(p))recover(s,p,s.rolesRules?12:9)
       changeFocus(s,p,1,'Reprise · Hit')
      }
      if(h.path===1){s.party.forEach(p=>recover(s,p,6));forewarned(s,h,'Crew healed up to 6 HP')}
