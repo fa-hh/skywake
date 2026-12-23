@@ -1,0 +1,19 @@
+version,browser,width,height,mode,gpu,rounds,frames,p50,p95,long,first,hit,unlock,calls,triangles,check
+baseline,chromium,1376,733,lit,"ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",5,300,16.7,17.4,0,16.7,484.6,1027.6,33,73616,3634244442
+candidate,chromium,1376,733,lit,"ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",5,300,16.6,17.6,0,16.8,484.5,1027,33,69844,3634244442
+candidate,chromium,1376,733,light,"ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",5,300,16.7,17.5,0,16.6,484,1026.9,23,38204,3634244442
+baseline,chromium,1376,733,light,"ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",5,295,16.7,17.7,2,16.6,483.9,1025.8,23,44076,3634244442
+baseline,chromium,1376,733,flat,unreported,5,189,16.7,131.2,34,17.1,583.6,1128.1,,,3634244442
+candidate,chromium,1376,733,flat,unreported,5,300,16.7,17,0,16.8,483.5,1025.6,,,3634244442
+candidate,webkit,390,844,lit,Apple GPU,5,301,17,18,4,17,486,1043,33,68468,3634244442
+baseline,webkit,390,844,lit,Apple GPU,5,302,17,18,4,17,497,1045,33,72240,3634244442
+baseline,webkit,390,844,light,Apple GPU,5,300,17,18,5,17,485,1042,23,43052,3634244442
+candidate,webkit,390,844,light,Apple GPU,5,300,17,18,5,17,488,1048,23,37180,3634244442
+candidate,webkit,390,844,flat,unreported,5,303,17,18,0,26,499,1039,,,3634244442
+baseline,webkit,390,844,flat,unreported,5,304,17,18,0,24,500,1042,,,3634244442
+baseline,webkit,844,390,lit,Apple GPU,5,249,17,63,21,18,490,1039,33,73616,3634244442
+candidate,webkit,844,390,lit,Apple GPU,5,306,17,18,5,24,498,1051,33,69844,3634244442
+candidate,webkit,844,390,light,Apple GPU,5,302,17,18,5,19,485,1038,23,38204,3634244442
+baseline,webkit,844,390,light,Apple GPU,5,302,17,18,5,18,497,1038,23,44076,3634244442
+baseline,webkit,844,390,flat,unreported,5,301,17,18,0,17,484,1031,,,3634244442
+candidate,webkit,844,390,flat,unreported,5,300,17,18,0,17,484,1030,,,3634244442
