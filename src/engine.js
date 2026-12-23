@@ -150,9 +150,32 @@ function counter(s,clash){
  if(!s.party.some(alive))return finish(s,'lost')
  rotate(s)
 }
+// A trade occupies one replay action. Each side gives or receives in the same slot.
+const transferCode=(k,from,to)=>k*16+from*4+to
+const transferParts=n=>[Math.floor(n/16),Math.floor(n/4)%4,n%4]
+function transferGear(s,n,len){
+ expect(s.format>=3&&dropAllowed(s)&&len===2&&int(n,transferCode(2,3,3)))
+ const [k,from,to]=transferParts(n)
+ const source=s.party[from],target=s.party[to]
+ expect(source&&target&&from!==to&&source.gear[k]!=null)
+ const sent=source.gear[k],returned=target.gear[k]
+ source.gear[k]=returned
+ target.gear[k]=sent
+ s.fx=[]
+ tell(s,returned==null
+  ? `Gear · ${who(source)} sent ${gear[sent].name} to ${who(target)}.`
+  : `Gear · ${who(source)} and ${who(target)} swapped ${gear[sent].name} and ${gear[returned].name}.`)
+}
 function action(s,a){
  expect(Array.isArray(a)&&a.length<=2&&a.length&&s.phase!=='end'&&s.actions.length<maxSteps)
  const [op,n]=a,k=s.phase
+ if(op==='turnWeights'){
+  expect(a.length===2)
+  setTurnWeights(s,n)
+  return record(s,a)
+ }
+ if(op==='transfer'){transferGear(s,n,a.length);return record(s,a)}
+ if(roomAction(s,op,n,a.length))return record(s,a)
  if(s.deckAt!=null&&deckAction(s,op,n,a.length))return record(s,a)
  if(s.format>=3&&tacticalAction(s,op,n,a.length))return record(s,a)
  expect(['move','drink','take','pace'].includes(op)?a.length===2&&int(n,32):a.length===1)
@@ -204,7 +227,39 @@ function action(s,a){
  }
  return record(s,a)
 }
+// Replaying a save reconstructs this presentation history. Neither the
+// counters nor their keys are stored in the simulated voyage or its log.
+const swingCounts=new WeakMap(),swingForms=new WeakMap()
 function record(s,a){
+ for(const cue of s.fx||[]){
+  if(swingForms.has(cue))continue
+  const foe=cue.op==='foe'||cue.op==='evade'||cue.op==='enemySupport'||cue.op==='siphon'
+  if(!foe&&!['strike','skill','element','return','aim','snip','guard','riposte','interrupt'].includes(cue.op))continue
+  let counts=swingCounts.get(s)
+  if(!counts){counts=new Map();swingCounts.set(s,counts)}
+  // Keep recurring moves independent of the three-round pattern cycle.
+  const key=foe?'foe/'+cue.i+'/'+(cue.variant||'regular'):cue.op+'/'+cue.n
+  if(!s.voyageRules){
+   // Published recordings and their archived saves keep the same choreography.
+   const form=counts.get(key)||0
+   swingForms.set(cue,form)
+   counts.set(key,(form+1)%3)
+   continue
+  }
+  // Choose an opening and direction for each phrase from visible combat
+  // events. Never repeat the preceding finish or advance the voyage RNG.
+  const row=counts.get(key)||{remaining:[],last:-1}
+  if(!row.remaining.length){
+   const lane=foe?(cue.struck?.[0]?.[0]??0):(cue.i??0)
+   let opening=(s.number+lane+(cue.ok?0:1))%3
+   if(opening===row.last)opening=(opening+1)%3
+   const second=(opening+(lane%2===0&&cue.ok?1:2))%3
+   row.remaining=[opening,second,3-opening-second]
+  }
+  row.last=row.remaining.shift()
+  swingForms.set(cue,row.last)
+  counts.set(key,row)
+ }
  s.actions.push(a)
  if(s.actions.length===maxSteps&&s.phase!=='end')finish(s,'limit')
  return s
@@ -222,6 +277,18 @@ function pack(s){
  if(s.deckAt!=null){
   const data=[s.config,s.actions,s.initial,s.legacy,s.focusAt,[s.deckAt,s.imported]]
   const first=firstWideStep(s.actions)
+  if(s.voyageRules){
+   const voyage=[...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules,s.voyageRules]
+   if(s.tempoRules){
+    const tempo=[...voyage,s.turnPlanRules||0,s.tempoRules]
+    if(!s.rolesRules)return encode(tempo,13)
+    const roles=[...tempo,s.rolesRules]
+    return s.lootRules?encode([...roles,s.lootRules],15):encode(roles,14)
+   }
+   return s.turnPlanRules?encode([...voyage,s.turnPlanRules],12):encode(voyage,11)
+  }
+  if(s.encounterRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0,s.encounterRules],10)
+  if(s.combatRules)return encode([...data,first,s.classRules,s.combatRules,s.roomRules||0],9)
   if(s.classRules)return encode([...data,first,s.classRules],7)
   return first<0?encode(data,5):encode([...data,first],6)
  }
@@ -231,7 +298,7 @@ function pack(s){
 function unpack(text){
  expect(typeof text==='string'&&text.length<500000)
  const o=JSON.parse(text)
- expect(o.game==='Skywake'&&[1,2,3,4,5,6,7].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
+ expect(o.game==='Skywake'&&[1,2,3,4,5,6,7,9,10,11,12,13,14,15].includes(o.version)&&Array.isArray(o.data)&&o.data.length===o.version+1)
  const [conf,actions,initial]=o.data
  expect(Array.isArray(conf)&&Array.isArray(actions)&&actions.length<=maxSteps)
  expect(encode(o.data,o.version)===JSON.stringify({game:o.game,version:o.version,check:o.check,data:o.data}))
@@ -242,7 +309,7 @@ function unpack(text){
  expect(legacy===-1||int(legacy,actions.length))
  expect((focusAt===-1||int(focusAt,actions.length))&&focusAt>=legacy)
  const first=firstWideStep(actions)
- if(o.version===7)expect(o.data[6]===first&&o.data[7]===1)
+ if(o.version>=7)expect(o.data[6]===first&&o.data[7]===1)
  else expect(o.version===6?first>=0&&o.data[6]===first:first<0)
  const marker=o.version>=5?o.data[5]:[actions.length,o.version]
  expect(Array.isArray(marker)&&marker.length===2)
@@ -252,9 +319,35 @@ function unpack(text){
  expect(version>=3||at===legacy)
  let s=legacy===-1?launch(conf,initial,focusAt===-1):fresh(conf,initial)
  if(at===-1)deckRules(s,at,version)
- if(o.version===7){
+ if(o.version>=7){
   expect(at===-1)
   s.classRules=1
+ }
+ if(o.version>=9){
+  expect(o.data[8]===combatRevision&&(o.data[9]===0||o.data[9]===fairRoomRevision&&fair(s)))
+  s.combatRules=combatRevision
+  if(o.data[9])s.roomRules=fairRoomRevision
+ }
+ if(o.version>=10){
+  expect([1,encounterRevision].includes(o.data[10])&&Boolean(s.roomRules)===fair(s))
+  s.encounterRules=o.data[10]
+ }
+ if(o.version>=11){
+  expect(s.encounterRules===encounterRevision&&[firstVoyageRevision,voyageRevision].includes(o.data[11]))
+  enableVoyage(s,o.data[11])
+ }
+ if(o.version===12)expect(o.data[12]===turnPlanRevision)
+ if(o.version>=13){
+  expect(o.data[13]===tempoRevision&&(o.data[12]===0||o.data[12]===turnPlanRevision))
+  s.tempoRules=o.data[13]
+ }
+ if(o.version>=14){
+  expect(s.voyageRules===voyageRevision&&o.data[14]===rolesRevision)
+  s.rolesRules=o.data[14]
+ }
+ if(o.version===15){
+  expect(o.data[15]===lootRevision)
+  enableEarlyLoot(s)
  }
  for(let i=0;i<=actions.length;i++){
   if(i===legacy)upgrade(s,legacy)
@@ -265,5 +358,6 @@ function unpack(text){
   if(o.version===1)expect(Array.isArray(a)&&a[0]!=='pace')
   action(s,a)
  }
+ expect((s.turnPlanRules||0)===(o.version>=12?o.data[12]:0))
  return s
 }

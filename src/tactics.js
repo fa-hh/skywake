@@ -17,10 +17,13 @@ const slots=['Weapon','Armor','Accessory'],gear=[
  {name:'Glass eye',acc:12},{name:'Echo pin',heal:6,finisher:1},{name:'Briar ring',rip:5,pow:1}
 ]
 const slot=id=>id>=9?0:Math.floor(id/3),statLabels={pow:'damage',acc:'hit chance',skill:'skill damage',def:'damage blocked',trap:'trap block',heal:'HP on skill hit',rip:'riposte damage',finisher:'Focus when Strike defeats a foe'}
-const gearText=id=>id==null?'Empty':id>=9?'Starter weapon':Object.entries(gear[id]).filter(([k])=>k!=='name').map(([k,v])=>`+${v}${k==='acc'?' pp':''} ${statLabels[k]}`).join(' · ')
+const gearText=(id,s)=>id==null?'Empty':id>=9?'Starter weapon':Object.entries(gearStats(s,id)).filter(([k])=>k!=='name').map(([k,v])=>{
+ const label={weaponAcc:'Strike and Gear hit chance',classAcc:'Class hit chance'}[k]||statLabels[k]
+ return `${v<0?'−':'+'}${Math.abs(v)}${['acc','weaponAcc','classAcc'].includes(k)?' pp':''} ${label}`
+}).join(' · ')
 const bonus=(h,k)=>h.gear.reduce((v,id)=>v+(gear[id]?.[k]||0),0)
 const fair=s=>s.mode===3,letters='ABC',floorOf=s=>floors[s.floor],current=s=>s.battle.foes[s.battle.target]
-const dropAllowed=s=>!s.pass&&!s.waiting&&['map','loot','landing','site','inn','shop','cache'].includes(s.phase)
+const dropAllowed=s=>!s.pass&&!s.waiting&&(['map','loot','landing','site','inn','shop','cache'].includes(s.phase)||s.roomRules&&s.phase==='room')
 function upgrade(s,legacy){
  Object.assign(s,{format:3,legacy,bag:[],loot:[],floor:0,dice:[],draws:0,fx:[]})
  for(let p of s.party)p.gear=[null,null,null]
@@ -84,13 +87,17 @@ function roll(s,label,chance){
 }
 function encounter(s){
  const night=fair(s),base=night?null:foe(s,s.pos),z=s.floor
- const boss=night?z===3:base.boss,count=boss||night&&z===2?3:2
- const total=night?[10,14,18,24][z]*s.party.length:base.max
+ const lineup=s.encounterRules?encounterLineup(s,base,s.route):null
+ const boss=night?z===3:base.boss,count=lineup?.length??(boss||night&&z===2?3:2)
+ const total=(night?[10,14,18,24][z]*s.party.length:base.max)+(s.encounterRules&&night&&s.route===1?2*s.party.length:0)
  const foes=Array.from({length:count},(_,i)=>{
-  const type=((night?z:base.type)+i)%3
+  const enemyId=lineup?.[i],family=enemyFamilies[enemyId]
+  const type=family?.type??((night?z:base.type)+i)%3
   const head=boss&&!i
   let hp=Math.ceil(total*(head?.6:boss?.2:i===0&&count===2?.58:count===2?.42:1/3))
-  return {type,name:head?(night?'Hour thief':base.name):names[type],boss:head,hp,max:hp,extra:night?Math.floor(z/2)+(head?1:0):Math.max(0,base.extra-(i&&boss?1:0)),mark:0,quarry:0,steps:0}
+  if(head&&night&&s.finale)hp=Math.max(1,hp-s.finale.shell)
+  const name=head&&!night?base.name:family?.name??(head?'Hour thief':names[type])
+  return {type,name,boss:head,hp,max:hp,extra:night?Math.floor(z/2)+(head?1:0):Math.max(0,base.extra-(i&&boss?1:0)),mark:0,quarry:0,steps:0,...(enemyId?{enemyId}:{})}
  })
  s.battle={foes,target:0,actor:0,round:0,side:null}
  s.phase='battle';s.used=false
@@ -225,13 +232,13 @@ function respond(s){
  rotate(s)
 }
 function spoils(s){
- const f=s.battle
- const r=rng(mixSeed(s.seed^Math.imul(s.wins+1,0x72a39d))),start=r(3)
- s.loot=f.foes.map((e,i)=>({from:e.name,id:((start+i)%3)*3+r(3)}))
+ const r=rng(mixSeed(s.seed^Math.imul(s.wins+1,0x72a39d)))
+ s.loot=battleDrops(s,r)
  s.wins++;s.waiting=null;s.used=false;s.battle=null;s.phase='loot'
  for(let p of s.party)if(!alive(p))recover(s,p,5)
  const reward=s.mode===2&&sites.includes(s.pos)?8:4
  if(!fair(s)){s.coins+=reward;if(!sites.includes(s.pos)&&s.pos!==gate)s.tonics++}
+ awardRoute(s,r)
  tell(s,`Battle won. ${s.loot.length} drops${fair(s)?'.':` and ${reward} gold.`}`)
 }
 function nextStop(s){
@@ -239,6 +246,7 @@ function nextStop(s){
  if(fair(s)){
   if(s.floor===floors.length-1)return finish(s,'won')
   s.floor++;s.phase='landing';rotate(s)
+  if(s.roomRules)openFairRoom(s)
  }else if(s.pos===gate)finish(s,'won')
  else if(sites.includes(s.pos))s.phase='site'
  else dock(s)

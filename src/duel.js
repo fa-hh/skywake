@@ -2,20 +2,62 @@ const motion=matchMedia('(prefers-reduced-motion: reduce)')
 let raf=0,busy=false
 const tr=(x,y,a=0)=>`translate(${x} ${y}) rotate(${a})`
 
-const restGrip=[-77,-86,-70,-54,-72,-86,-61,-78]
-function pose(r,n,q={}){
- const {x=0,y=0,lean=3,knee=0,arm=53,elbow=-20,wrist=restGrip[n],off=116,head=0,flow=0,breathe=0,step=0}=q
+const restGrip=[-77,-86,-70,-54,-72,-86,-24,-43]
+function pose(r,n,q={},time=0,t=0){
+ const {x=0,y=0,step=0}=q
+ const walk=!!q.walk,phase=q.road?q.travel*q.road.beats:0
+ const body=Fleet.poise(n,time,t,walk,phase)
+ const idle=walk?1:body.rest,deg=180/Math.PI
+ const forward=q.back?-1:1
+ // Blend from the actual guard on both sides of the action. The weapon
+ // remains under the contact solver throughout the middle of the stroke.
+ const joint=(rest,value=rest)=>rest*idle+value*(1-idle)
+ const lean=joint(3,q.lean)+body.lean*deg*forward
+ const head=joint(0,q.head)+deg*(body.head-.4*body.lean)
+ const knee=joint([2,0,9,3,10,0,3,4][n],q.knee)+body.sink
+ const flow=joint(0,q.flow)+deg*(body.flow+.5*body.yaw)
+ const arm=joint([47,38,61,36,64,28,109,52][n],q.arm)-deg*body.arm
+ const off=joint([132,129,168,91,144,128,119,109][n],q.off)+deg*body.off
+ const elbow=joint([-19,-43,-34,-10,-15,-40,-23,-38][n],q.elbow)-deg*(body.fore+.42*body.arm)
+ const wrist=joint(restGrip[n],q.wrist)-deg*body.edge
  const set=(p,t)=>r[p].setAttribute('transform',t)
  set('actor',tr(200+x,276+y))
  set('shade',tr(200+x,276)+` scale(${Math.max(.5,1+y*.005)} 1)`)
- set('spine',tr(0,-67+knee+breathe,lean))
+ const offset=[1,-4,8,5,10,-4,1,-2][n]
+ set('spine',tr(body.shift,-67+knee,lean+offset+body.yaw*14))
  set('head',`rotate(${head} 5 -61)`)
  set('ribbon',`rotate(${flow} -10 -54) scale(.8 1)`)
- set('tail',tr(0,-67+knee,flow*.7)+' scale(.82 1)')
- soles(r,knee,step,q.road,q.travel,q.scale)
+ set('tail',tr(body.shift,-67+knee,flow*.7)+' scale(.82 1)')
+ let stringHand
+ if(n===6&&r.string){
+  r.string.setAttribute('d','M-14 -64L'+(-18-(q.draw||0)*49)+' 0L-14 64')
+  set('shaft',tr(-49*(q.draw||0),0))
+  r.shaft.style.opacity=String(1-(q.loose||0))
+  // Solve the other arm in spine coordinates. The two string segments,
+  // arrow and drawing hand meet at the same nock until the release.
+  const reach=.89*(-18-49*(q.draw||0)),angle=(wrist-lean)/deg
+  const dx=36+32*Math.cos(arm/deg)+34*Math.cos(elbow/deg)+reach*Math.cos(angle)
+  const dy=32*Math.sin(arm/deg)+34*Math.sin(elbow/deg)+reach*Math.sin(angle)
+  const length=Math.max(2.001,Math.min(66,Math.hypot(dx,dy)))
+  const bearing=Math.atan2(dy,dx)
+  const bend=Math.acos((length*length-32*32-34*34)/(2*32*34))
+  const upper=bearing+Math.atan2(34*Math.sin(bend),32+34*Math.cos(bend))
+  stringHand={a:upper*deg-18,b:(upper-bend)*deg-18,
+   weight:q.draw==null?idle:1-(q.loose||0)}
+
+ }
+ soles(r,knee,step,q.road,q.travel,q.scale,n,body.shift,walk)
  for(let i of [-1,1]){
-  const a=i===1?arm:off,b=i===1?elbow:78,w=i===1?wrist:n===2?150+flow:n===1?-19:-6
-  set('arm'+i,tr(i*23,-43,a))
+  // Lead the shield with the elbow, lift the reverse knife clear of
+  // the boards and keep the drawing hand ahead of the back shoulder.
+  let a=i===1?arm:off
+  let b=i===1?elbow:joint([152,78,144,62,107,158,2,12][n],q.backElbow??78)+body.off*27
+  if(i<0&&stringHand){
+   a+=(stringHand.a-a)*stringHand.weight
+   b+=(stringHand.b-b)*stringHand.weight
+  }
+  const w=i===1?wrist:joint(n===2?203+flow:n===1?-19:-6,q.backGrip??(n===2?150+flow:n===1?-19:-6))
+  set('arm'+i,tr(i*[27,22,19,24,20,19,18,25][n],-43,a+(i===1?0:[-16,3,-27,4,9,-14,18,8][n])))
   set('elbow'+i,tr(32,0,b-a))
   set('hand'+i,tr(34,0,w-b-lean)+' scale(.89)')
  }
@@ -43,4 +85,82 @@ function flash(x,y,c,p,damage){
 }
 function arc(x,y,a,s,c,flip=1){
  return `<g transform="${tr(x,y,a)} scale(${s} ${s*flip})">${P('M-43 -108Q163 -56 62 111Q103 -31 -43 -108Z',c+'b9')}${P('M-43 -108Q163 -56 62 111Q138 -41 -43 -108Z',iceD)}</g>`
+}
+
+// Anticipate, load and recover on the same contact clock as the deck rigs.
+// Angles are in the local frame of each arm. The feet still follow the road.
+function flourish(id,q,t,skill,landed){
+ const brace=wave(t,.03,.3),throwing=smoothStep(t,.13,.224)-smoothStep(t,.26,.56)
+ const press=smoothStep(t,.31,.49)-smoothStep(t,.53,.74)
+ const rebound=wave(t,.51,.73)-.38*wave(t,.73,.94)
+ const stop=wave(t,.22,.46)
+ const strength=[1.25,.78,.62,.9,.84,.42,.71,.64][id]
+ const tune=(key,value,u)=>q[key]+=(value-q[key])*u
+ q.lean+=strength*(-12*brace+8*press-6*rebound)
+ q.knee+=strength*(12*brace+8*press-5*rebound)
+ q.flow+=17*rebound
+ q.head-=10*press
+ if([0,2,4].includes(id)){
+  const miss=landed?0:-35
+  tune('arm',skill&&id===0?36:4,press)
+  tune('elbow',-8,press)
+  tune('wrist',miss+(id===4?-7:4),press)
+  q.wrist+=23*rebound
+  if(id===0&&skill){tune('off',-9,press);q.backElbow=78-86*press}
+  if(id===2&&skill){
+   const slash=wave(t,.45,.72)
+   q.backElbow=78-110*slash
+   q.backGrip=150-171*slash
+   tune('off',-13,slash)
+  }
+  if(id===4&&skill)q.y-=34*wave(t,.26,.48)
+ }else if(id===1){
+  q.off-=76*throwing
+  q.wrist+=38*throwing-17*rebound
+  q.knee+=12*stop
+ }else if(id===3){
+  q.x+=27*stop
+  q.y+=12*stop
+  q.lean-=11*stop
+  tune('arm',-8,throwing)
+  tune('elbow',-4,throwing)
+  tune('wrist',skill?-24:-2,throwing)
+  q.off-=54*throwing
+ }else if(id===5){
+  q.flow-=36*stop
+  q.arm-=52*brace
+  q.off-=116*press
+  q.wrist+=33*throwing
+ }else if(id===6){
+  const reach=smoothStep(t,.022,.17)-smoothStep(t,.42,.85)
+  q.draw=smoothStep(t,.022,.19)-smoothStep(t,.194,.23)
+  q.loose=smoothStep(t,.22,.23)-smoothStep(t,.82,.97)
+  q.x+=28*stop
+  tune('arm',0,reach)
+  tune('elbow',-4,reach)
+  tune('wrist',-5,reach)
+  q.off=116-95*reach+39*q.draw
+  q.backElbow=78-100*reach
+  q.lean+=8*reach-5*stop
+ }else if(id===7){
+  const pluck=Math.sin(t*(skill?37:19))*wave(t,.01,.9)
+  q.backElbow=78-77*press+31*pluck
+  q.off-=18*pluck
+  q.wrist+=21*pluck
+  q.head+=11*pluck
+ }
+}
+
+// Convert the shared pose (radians, positive Y up) to SVG joint angles.
+function articulate(id,form,q,t){
+ const a=Fleet.phrase(id,t,form),deg=180/Math.PI
+ q.lean+=a.lean*deg
+ q.knee+=a.knee*16
+ q.y-=a.lift
+ q.arm-=a.arm*deg*.82
+ q.elbow-=a.elbow*deg+a.grip*.85
+ q.wrist-=a.hand*deg+a.grip*1.25
+ q.off+=a.off*deg*.71
+ q.flow+=a.yaw*22
+ q.head-=a.lean*26
 }

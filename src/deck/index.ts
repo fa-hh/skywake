@@ -4,10 +4,16 @@ import {
 } from 'three'
 import { Workshop, V, ease, tilt, deckPoint, type Phase, type Layout, type Pair, gold, joint, show } from './shop'
 import { recruit, type Hero } from './crew'
+import { forge, perform, type Creature } from './tempest'
 import { hatch, type Monster } from './foes'
 import { course } from './path'
 import { stance, hover, spring, reach, hitWeight } from './motion'
 import { ship } from './planks'
+import { duration } from './phrasing'
+export { poise, footfall, distanceAt } from './character'
+export { playable } from './cues'
+export { signal } from './signals'
+export { phrase, poseTime, loft, windup } from './phrasing'
 import { Effects } from './effects'
 
 type Quality='lit'|'light'|'flat'
@@ -36,7 +42,7 @@ class Display{
   private floor=new Mesh(new PlaneGeometry(4000,4000),new ShadowMaterial({opacity:.45,color:0x070d1d}))
   private workshop?:Workshop
   private crew:Hero[]=[]
-  private enemies:Monster[]=[]
+  private enemies:(Monster|Creature)[]=[]
   private shade:Mesh[]=[]
   private effects!:Effects
   private perches:ReturnType<typeof joint>[]=[]
@@ -90,14 +96,14 @@ class Display{
     this.resize()
     this.feet=l.positions.slice()
     this.fallen.clear()
-    const signature=JSON.stringify([l.w,l.units.map(h=>h.id),l.enemies.map(e=>[e.type,e.boss]),preference])
+    const signature=JSON.stringify([l.w,l.units.map(h=>h.id),l.enemies.map(e=>[e.type,e.boss,e.design,e.stagePhase]),preference])
     if(signature===this.key)return
     this.key=signature
     this.workshop?.dispose()
     const w=this.workshop=new Workshop(this.scene)
     this.perches=ship(w,l)
     this.crew=l.units.map(u=>recruit(w,u.id))
-    this.enemies=l.enemies.map(e=>hatch(w,e.type,e.boss))
+    this.enemies=l.enemies.map(e=>e.design?forge(w,e.design,e.stagePhase||1):hatch(w,e.type,e.boss))
     this.effects=new Effects(w)
     this.circles=l.spots.map(()=>{
       const group=joint(w.root)
@@ -122,6 +128,15 @@ class Display{
   }
   frame(time:number,p?:Phase,t=0,duration=720){
     const l=layout
+    const ritual=p&&['enemySupport','interrupt','phaseShift','evade'].includes(p.op)
+    if(p?.op==='phaseShift'&&p.phase!=null&&t>=.5&&l.enemies[p.i].stagePhase!==p.phase+1){
+      // Change the display snapshot only. Keep the queue, moved feet and
+      // already defeated actors intact through the change of materials.
+      const fallen=[...this.fallen]
+      l.enemies[p.i].stagePhase=p.phase+1
+      this.mount({...l,positions:this.feet})
+      for(const i of fallen)this.fallen.add(i)
+    }
     const seconds=(t-.5)*duration*.001
     const contact=p?.ok && seconds>=0 && (p.dmg||p.struck?.length)
     const kick=contact?spring(seconds+.008)*(1-ease(t,.8,1)):0
@@ -136,11 +151,11 @@ class Display{
     this.spark.intensity=0
     this.crew.forEach((unit,i)=>{
       const hit=p?.struck?.find(([n])=>n===i)
-      const active=!incoming&&p?.n===i&&p.op!=='burn'?p:undefined
+      const active=(!ritual||p?.op==='interrupt')&&!incoming&&p?.n===i&&p.op!=='burn'?p:undefined
       const dest=active&&moving?deckPoint(l.seats[active.to!],l):nests[p?.i??0]
+      unit.chest.scale.setScalar(l.w===1100?1.06:1)
       stance(unit,homes[i],dest,active,t,time,hit?kick*hitWeight(hit[1]):0,!l.units[i].alive,l.w)
       show(unit.root,l.units[i].alive?1:.69)
-      unit.chest.scale.setScalar(l.w===1100?1.06:1)
       if(incoming&&!p.ok&&p.n===i){
         const dodge=ease(t,.28,.49)-ease(t,.57,.84)
         unit.chest.rotation.z+=.51*dodge
@@ -155,10 +170,12 @@ class Display{
     this.falls=[]
     this.enemies.forEach((e,i)=>{
       const alive=l.enemies[i].alive&&!this.fallen.has(i)
-      const damage=p&&!incoming&&p.ok?(p.i===i?p.dmg:p.chain?.includes(i)?p.arcDamage??5:0):0
+      const damage=p&&!incoming&&p.ok?(p.i===i?p.dmg:p.chain?.includes(i)?p.chainDamage?.[i]??p.arcDamage??5:0):0
       const fall=p?.defeated?.includes(i)?Math.max(0,(t-.5)*2):0
       const shock=damage?kick*hitWeight(damage):0
-      hover(e,nests[i],p?.op==='foe'&&p.i===i?p:undefined,t,time,shock,fall)
+      const move=p&&p.i===i&&(p.op==='foe'||ritual)?p:undefined
+      if('design' in e)perform(e,nests[i],move,t,time,shock,fall)
+      else hover(e,nests[i],move,t,time,shock,fall)
       if(damage&&damage>=10&&seconds>0){
         const stagger=ease(seconds,0,.135)-ease(seconds,.155,.38)
         e.body.rotation.z+=stagger*.32
@@ -166,7 +183,7 @@ class Display{
       }
       this.recoil.push(e.root.position.x-nests[i].x)
       this.falls.push(fall)
-      const scale=(l.tall?.92:1.04)*(e.boss?1.06:1)
+      const scale=(l.tall?.92:1.04)*(l.enemies[i].boss?1.06:1)
       show(e.root,alive?scale*(1-ease(fall,.72,1)):.00001)
       if(fall===1)this.fallen.add(i)
       const halo=this.circles[i]
@@ -179,7 +196,7 @@ class Display{
       shadow.position.copy(e.root.position)
       shadow.position.y=2.3
     })
-    if(p){
+    if(p&&!ritual){
       const targets=incoming?(p.struck?.length?p.struck.map(([i])=>bodies[i]):[bodies[p.n]]):
         [nests[p.i],...(p.chain||[]).map(i=>nests[i])]
       const tint=this.effects.draw(this.crew[p.n],p,t,seconds,targets,bodies[p.protect??p.n],preference==='lit')
@@ -216,7 +233,7 @@ window.addEventListener('resize',()=>{
     try{
       view!.resize()
       lastFrame=-Infinity
-      if(matchMedia('(prefers-reduced-motion: reduce)').matches)frame(performance.now())
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)frame(0)
     }catch{fallback()}
   }
 })
@@ -236,14 +253,14 @@ export function mount(node:HTMLElement,snapshot:Layout){
     view??=new Display()
     view.mount(snapshot)
     lastFrame=-Infinity
-    frame(performance.now())
+    frame(matchMedia('(prefers-reduced-motion: reduce)').matches?0:performance.now())
     if(!failed)node.classList.add('litStage')
   }catch{fallback()}
 }
 export function frame(time:number,p?:Phase,t=0,duration=720){
   if(!available())return false
   if(document.hidden)return true
-  if(!p&&time-lastFrame<50)return true
+  if(!p&&time>=lastFrame&&time-lastFrame<15)return true
   try{
     view!.frame(time,p,t,duration)
     lastFrame=time
@@ -260,15 +277,12 @@ export function plan(p:Phase,positions:Pair[]){
   const walk=p.op==='walk'
   const road=walk||reach(p,id)?course(layout,positions,p,id):undefined
   let ms=['skill','element'].includes(p.op)?1040:['aim','snip','riposte'].includes(p.op)?510:720
-  if(road){
-    const travel=Math.max(road.projected,road.length*.74)
-    if(walk)ms=Math.max(ms,Math.min(1220,Math.round(travel*1.35)))
-    else ms=Math.max(ms,id===0?1220:id===2?1010:1080,Math.min(1920,Math.round(travel*1.94)))
-  }
+  if(road)ms=Math.max(ms,road.ms)
   if(p.defeated?.length)ms=Math.max(980,ms)
   const damage=Math.max(p.dmg??0,...(p.struck??[]).map(([,d])=>d))
   const pause=p.defeated?.length?66:p.ok&&damage>=10?48:0
-  return {...p,road,ms,pause}
+  const line=Math.max(-1,Math.min(1,(positions[p.n][1]-78-(layout.spots[p.i]?.[1]??positions[p.n][1]))/295))
+  return {...p,line,road,ms:duration(p,id,ms),pause}
 }
 export function stats(){
   const gl=view?.renderer.getContext()

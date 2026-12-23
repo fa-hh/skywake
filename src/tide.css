@@ -1,0 +1,217 @@
+@media(max-width:850px){
+ .modern .desk{overflow:visible}
+ .modern .predictions{grid-template-columns:1fr}
+ .modern .predictions .forecast{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr) auto;gap:5px;padding:5px 7px;font-size:13px}
+ .predictions .forecast .attackName{display:inline}
+ .modern .predictions .forecast b{font-size:13px}
+ .modern .predictions .forecast em{order:0}
+ .modern .predictions .forecast>span{order:2;text-align:right}
+ .modern .predictions .forecast.cancelled>span{grid-column:2/-1}
+ .locker .lootActions{position:static}
+}
+.stall{width:100%;display:grid;gap:6px}
+@media(max-width:600px){
+ .game header .actions button,.game:has(.modern) header .actions button,dialog button[data-do=close]{min-width:44px;min-height:44px;flex-shrink:0}
+ .event.intermission:has([data-do=roomLeave][data-i]) .stall{order:1;border-top:1px solid #ffffff3d;padding-top:10px}
+ .stall .items{width:100%}
+}
+
+.modern .tactics .disrupt,.modern .primaries .center{
+ flex:1 0 100%;grid-column:1/-1;display:grid;grid-template-columns:26% 1fr;
+ gap:8px;align-items:center;text-align:left;min-height:44px;padding:6px 9px;
+}
+.modern .tactics .disrupt{order:-1;background:#1a3d40;color:#adffed;border-color:#67b9a2}
+.modern .primaries .center{color:#acf3ff;background:#183647;border-color:#708fa8}
+.modern .tactics .disrupt small,.modern .primaries .center small{font-weight:500;line-height:1.25;color:#eeeee3}
+.modern .desk :is(.center,.disrupt):disabled{background:#202f3b;border-color:#516275;color:#cddeea}
+.modern .desk :is(.center,.disrupt):disabled small{color:#c3d0db}
+@media(max-width:600px){
+ .modern .tactics .disrupt,.modern .primaries .center{grid-template-columns:29% 1fr}
+ .modern .desk .step{margin:0}
+ .modern .tactics small{font-size:13px}
+ .modern .tactics .talent,.modern .tactics .disrupt{padding:5px 8px}
+ .modern .tactics:has(.talent) button:not(.talent,.disrupt){min-width:57px}
+}
+
+/* Keep the boat definition from the original panorama available to <use>. */
+#dusk{display:none;position:absolute;inset:0}
+.p-home #dusk{display:block}
+.p-home #panorama{opacity:0}
+.p-home #world:after{background:linear-gradient(90deg,#031125eb,#06142ac2 34%,#06142a44 54%,transparent 73%),linear-gradient(0deg,#060d20d9,transparent 23%)}
+.home .corner{z-index:2}
+.home .intro{position:relative;width:49%;padding-left:2vw}
+.home .crest{width:clamp(170px,18vw,276px)}
+.home .subtitle{margin:8px 0 clamp(20px,4svh,51px);font-size:clamp(13px,1vw,18px)}
+.home .mainmenu{width:clamp(310px,26vw,493px);gap:10px}
+.home .mainmenu button{font-size:17px}
+.home .mainmenu .gold{font-size:20px}
+.home .mainmenu small{font-size:14px}
+.homeTools{display:grid;grid-template-columns:1fr 1.15fr;gap:10px}
+.homeTools button{gap:9px;justify-content:center;padding:10px 6px}
+.sentinel{position:absolute;right:.45vw;top:50%;transform:translateY(-49%);width:56vw;height:95svh;pointer-events:none}
+@keyframes tideBreath{0%,100%{transform:translateY(4px) rotate(0)}50%{transform:translateY(-15px) rotate(-1.6deg)}}
+@keyframes skySail{0%,100%{transform:translate(5px,-12px) rotate(-3deg)}50%{transform:translate(-3px,5px) rotate(1deg)}}
+@keyframes finDive{0%,100%{rotate:-5deg}50%{rotate:7deg}}
+@keyframes quietClock{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:no-preference){
+ .tideBody{animation:tideBreath 7s ease-in-out infinite;transform-origin:42% 60%}
+ .tideSkiff{animation:skySail 5.2s ease-in-out infinite;transform-origin:20% 91%}
+ .flukes,.nearFin,.farFin,.plumb{animation:finDive 7s ease-in-out infinite}
+
+ .nearFin{animation-delay:-2.3s}
+ .farFin{animation-delay:-3.8s}
+ .plumb{transform-origin:371px 527px;animation-duration:4s}
+ .hourHand{animation:quietClock 75s linear infinite;transform-origin:0 0}
+}
+@media(min-width:761px) and (max-height:820px){
+ .home{padding:24px 0 48px}
+ .home .intro h1{font-size:min(8.35vw,15vh)}
+ .home .intro .crest{width:min(17vw,26vh)}
+ .home .mainmenu button{min-height:48px;padding-block:10px}
+ .home .subtitle{margin-bottom:20px}
+ .home .foot{bottom:15px}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ .p-home #dusk{width:176%;left:-69%;height:66svh;top:-7svh}
+ .p-home #world:after{background:linear-gradient(0deg,#071324 0%,#09122a 37%,#061629f2 51%,transparent 72%)}
+ .home{min-height:100svh;justify-content:flex-end;align-items:center;flex-direction:column;padding:38svh 0 18px;gap:18px}
+ .home .intro{width:100%;padding:0}
+ .home .intro h1{font-size:clamp(43px,14vw,92px)}
+ .home .crest{display:none}
+ .home .mainmenu{width:min(89vw,390px)}
+ .home .subtitle{font-size:12px;letter-spacing:2px;margin:6px 0 19px}
+ .home .mainmenu button{font-size:16px;padding:11px 15px}
+ .home .mainmenu button.gold{font-size:18px}
+ .home .mainmenu small{font-size:13px}
+ .home .foot{position:static;font-size:10px}
+ .home .sentinel{top:0;right:2%;width:96%;height:clamp(212px,44svh,89vw);transform:none}
+ .home:has([data-do=resume]) .sentinel{height:36svh}
+}
+@media(max-width:600px) and (max-height:710px){
+ .home{gap:10px;padding:33svh 0 10px}
+ .home:has([data-do=resume]){padding-top:27svh}
+ .home .mainmenu{gap:7px}
+ .home .mainmenu button{min-height:44px;padding:8px 12px}
+ .home .mainmenu .gold{min-height:54px}
+ .home .subtitle{margin-bottom:12px;font-size:11px}
+ .home .sentinel{height:39svh}
+ .home:has([data-do=resume]) .sentinel{height:28svh}
+ .home .foot{font-size:10px;letter-spacing:.6px}
+}
+
+@media(max-width:600px) and (min-height:770px){
+ .home .sentinel{top:3svh}
+ .home:not(:has([data-do=resume])) .crest{display:block;width:145px;margin-bottom:3px}
+ .home{gap:26px;padding-bottom:24px}
+ .home .mainmenu button{min-height:53px}
+ .home .subtitle{margin:10px 0 24px}
+}
+
+/* Voyage journal and intermissions */
+.tideStart .poster>svg,.epilogue>svg,.dock .banner>svg,.keelMap>svg{width:100%;height:auto}
+.tideStart .poster{margin:12px auto}
+.tideStart .timing{margin-top:15px}
+.tideStart .poster>div{padding:14px 20px}
+.epilogue{width:min(720px,100%);margin:26px auto;overflow:hidden;text-align:center;background:linear-gradient(180deg,#12213a,#0d2536)}
+.epilogue>div{padding:22px;display:grid;justify-items:center;gap:14px}
+.epilogue .row{justify-content:center;flex-wrap:wrap}
+.epilogue .keelMap{width:min(100%,480px)}
+.epilogue h1{color:#ffe8b0}
+.epilogue p{max-width:57ch}
+.receipt{color:#90f3dc;font-size:15px;font-weight:700}
+.dock .incomingCrew{font-weight:700;color:#ece9d1;font-size:15px}
+.event.arrival.dock{gap:10px;padding:20px;max-width:676px}
+.event.arrival.dock .banner{width:calc(100% + 40px);margin:-20px -20px 6px}
+.event.arrival.dock .items{margin:0;width:100%}
+.event.arrival.dock :is(p,h1){margin:0}
+.dock .items button{min-height:44px;padding:10px}
+.game .event.intermission.preparing{max-width:940px;display:grid;grid-template-columns:1.28fr 1fr;align-items:start;gap:6px 21px;overflow:visible}
+.event.intermission.preparing h1{font-size:23px;margin:0}
+.event.intermission.preparing>p{margin:0;font-size:15px}
+.preparing .stall{grid-column:2;grid-row:1/5;padding-left:18px;border-left:1px solid #6392a555}
+.preparing .stall .items{margin-top:6px}
+.preparing .stall h2,.fork h2{font-size:20px;margin:0}
+.fork{display:grid;gap:5px;width:100%}
+.fork .items{margin:0;width:100%;gap:8px}
+.fork .subtle{padding:4px;min-height:44px}
+.fork .items .pathCard{padding:10px 12px;color:#99f8eb;border-color:#528587;background:linear-gradient(115deg,#124554,#123247)}
+.fork .items .pathCard.route1{border-color:#b77656;color:#ffca91;background:linear-gradient(115deg,#4c3040,#2b2638)}
+.pathCard b{display:flex;align-items:center;gap:6px}
+.intermission .items .pathCard svg{width:19px;height:19px;color:inherit}
+.pathCard strong,.pathCard small{display:block;color:#fffaea;font:500 14px/1.26 dm-sans,sans-serif}
+.pathCard strong{font-weight:700;margin:3px 0}
+.pathCard .laneCrew{color:#c6d9db;font-size:13px}
+.keelMap{display:grid;width:100%;margin:2px auto}
+.keelMap svg{max-height:92px}
+.keelMap ol{display:grid;grid-template-columns:repeat(4,1fr);font-size:13px;color:#c2d1dc;padding:0;gap:6px;list-style-type:none;text-align:center;margin:3px 0;line-height:1.15}
+.keelMap ol .charted{font-weight:700;color:var(--gold)}
+.tallies{display:flex;gap:6px;margin:12px 0}
+.tallies span{flex:1;background:#17394a;padding:8px;font-size:14px}
+.tallies svg{display:inline;vertical-align:middle;color:var(--gold)}
+.tallies b{display:block;color:#a6f1ec}
+@media(min-width:851px) and (max-height:820px){
+ .game .event.intermission.preparing{margin:8px auto;padding:10px 18px;gap:4px 13px}
+ .preparing .keelMap svg{max-height:86px}
+ .preparing .keelMap ol{margin:2px 0}
+ .fork .items .pathCard{padding:6px 9px}
+ .epilogue{margin:10px auto}
+ .epilogue>div{padding:14px;gap:9px}
+ .event.arrival.dock{padding:14px;gap:7px;margin:6px auto}
+ .event.arrival.dock .banner{margin:-14px -14px 2px;width:calc(100% + 28px);max-height:119px;overflow:hidden;display:flex;align-items:center}
+ .dock .items{grid-template-columns:1fr 1fr}
+ .tideStart header{height:56px;margin-bottom:10px}
+ .tideStart .poster{max-width:820px}
+}
+@media(max-width:850px){
+ .game .event.intermission.preparing{display:flex;gap:6px;max-width:630px}
+ .preparing .stall{order:1;padding:10px 0 0;border-left:0;border-top:1px solid #6392a555}
+}
+@media(max-width:600px){
+ .tideStart header button{min-width:44px;min-height:44px}
+ .tideStart .poster h2{font-size:15px;margin-bottom:6px;letter-spacing:1px;text-wrap:pretty}
+ .tideStart .poster>div{padding:12px;text-align:left}
+ .tideStart .poster p,.tideStart .timing p{font-size:15px;line-height:1.34}
+ .tideStart .timing{gap:7px}
+ .tideStart .title{margin:9px auto}
+ .tideStart .advance{margin-top:4px}
+ .epilogue{margin:7px auto}
+ .epilogue>div{padding:12px;gap:8px}
+ .epilogue .row{gap:7px}
+ .epilogue .row button{padding:7px 10px;min-height:44px;font-size:15px}
+ .epilogue p{font-size:15px;line-height:1.33}
+ .event.arrival.dock{padding:12px;margin:8px auto;gap:9px}
+ .event.arrival.dock .banner{width:calc(100% + 24px);margin:-12px -12px 2px}
+ .event.arrival.dock p{font-size:15px;line-height:1.3}
+ .event.arrival.dock h1{font-size:23px}
+ .dock .label{letter-spacing:1px}
+ .game .event.intermission.preparing{gap:5px}
+ .intermission.preparing .fork .items{margin:0 auto}
+ .preparing .stall h2,.fork h2{font-size:18px}
+ .preparing .fork .items button{padding:8px}
+ .preparing .fork .items small{line-height:1.17}
+ .preparing .fork .items strong{font-size:14px;margin:2px 0}
+ .preparing .keelMap ol{font-size:12px}
+ .preparing .stall{margin-top:0}
+}
+@media(max-width:600px) and (max-height:690px){
+ .tideStart .poster{margin:8px auto}
+ .tideStart .poster>div{padding:10px}
+ .tideStart .timing{margin-top:8px;padding-top:8px}
+ .tideStart .timing h2{margin-bottom:5px}
+ .tideStart .advance button{min-height:46px}
+ .game .event.intermission.preparing{gap:3px;margin:4px auto;padding:7px}
+ .event.intermission.preparing h1{display:none}
+ .preparing .keelMap{display:none}
+ .preparing .fork .items button{padding:6px 8px}
+ .preparing .fork .items small{font-size:13px}
+ .fork .items{gap:5px}
+ .event.arrival.dock{padding:8px;gap:5px}
+ .event.arrival.dock .banner{width:calc(100% + 16px);margin:-8px -8px 0;max-height:64px;overflow:hidden}
+ .event.arrival.dock .items button{padding:6px 8px}
+ .event.arrival.dock .items small{font-size:13px;line-height:1.22}
+ .epilogue p{font-size:14px}
+}
+
+.mooring{margin-top:10px}
+.mooring svg{border-radius:8px;width:100%;margin-bottom:8px}
+@media(max-width:850px){.mooring svg{display:none}}

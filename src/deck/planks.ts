@@ -5,12 +5,12 @@ import { Workshop, joint, deckPoint, gold, tilt, type Layout } from './shop'
 export function ship(w:Workshop,l:Layout){
   const m=w.make.bind(w)
   const deck=joint(w.root)
-  const aft=l.tall?175:138, far=deckPoint([0,aft],l).z
+  const aft=l.seats.length?125:138, far=deckPoint([0,aft],l).z
   const depth=(l.h-aft)/Math.sin(tilt)
   const wood=[0x30293c,0x382e41,0x423344,0x3c3040,0x332c42]
   const trim=0x9e6030
   m(deck,'box',0x101324,0,-13,far+depth/2,l.w,10,depth)
-  const rows=l.tall?19:16
+  const rows=l.seats.length?24:16
   const pitch=depth/rows
   for(let i=0;i<rows;i++){
     const z=far+pitch*(i+.5)
@@ -44,12 +44,19 @@ export function ship(w:Workshop,l:Layout){
     return active
   })
   if(l.seats.length){
-    const span=l.seats[1][0]-l.seats[0][0]
-    for(let i=0;i<=l.seats.length/2;i++){
-      const x=l.seats[0][0]+(i-.5)*span-l.w/2
+    // Infer rail and seam positions from the layout.
+    // The seat array is in save ID order, not physical order.
+    const [left,right]=[...new Set(l.seats.map(pos=>pos[0]))].sort((a,b)=>a-b)
+    const span=right-left
+    for(let i=0;i<=2;i++){
+      const x=left+(i-.5)*span-l.w/2
       m(deck,'box',0x10162a,x,-2,far+depth/2,10,6,depth)
       m(deck,'box',trim,x,1,far+depth/2,3,2,depth)
       for(let j=1;j<=6;j++)m(deck,'stud',gold,x,2,far+j*depth/7,4,4,4)
+    }
+    for(let j=1;j<4;j++){
+      const v=deckPoint([(left+right)/2,l.h*j/4],l)
+      m(deck,'box',trim,v.x,1,v.z,2*span,2,7)
     }
   }
   return rings

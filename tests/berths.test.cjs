@@ -2,9 +2,9 @@
 const {test}=require('node:test')
 const assert=require('node:assert/strict')
 const {rules}=require('../scripts/build.cjs')
-const {action,expedition,pack,encode,unpack,berths,station,depthOf,seatName,
+const {action,expedition,pack,encode,unpack,berths,station,columnOf,seatName,
   paired,openSeats,risksAt,schedule,runIntent,projectedHarm,intentTargets}=new Function(
-  rules()+'\nreturn {action,expedition,pack,encode,unpack,berths,station,depthOf,seatName,paired,openSeats,risksAt,schedule,runIntent,projectedHarm,intentTargets}')()
+  rules()+'\nreturn {action,expedition,pack,encode,unpack,berths,station,columnOf,seatName,paired,openSeats,risksAt,schedule,runIntent,projectedHarm,intentTargets}')()
 function begin(id=0,classic=false){
   const config=[0,3,0,13,id,(id+1)%8,(id+2)%8,(id+3)%8]
   const s=classic?unpack(encode([config,[],1,-1,-1,[-1,5]],5)):expedition(config,1)
@@ -12,11 +12,11 @@ function begin(id=0,classic=false){
   return s
 }
 
-test('two rows of four seats, all destinations playable with deterministic replay',()=>{
+test('four rows of two seats, all destinations playable with deterministic replay',()=>{
   assert.equal(new Set(berths.map(seatName)).size,8)
   for(const classic of [true,false])for(const q of berths){
     assert.equal(station(q),station(paired(q)))
-    assert.equal(depthOf(q)+depthOf(paired(q)),1)
+    assert.equal(columnOf(q)+columnOf(paired(q)),1)
     assert.equal(paired(paired(q)),q)
     const s=begin(0,classic)
     for(const dest of [1,0,2,4]){
@@ -31,7 +31,7 @@ test('two rows of four seats, all destinations playable with deterministic repla
     assert.equal(s.battle.seats[s.turn],q)
     assert.equal(s.draws,before)
     const saved=pack(s),o=JSON.parse(saved)
-    assert.equal(o.version,!classic?7:q>=6?6:5)
+    assert.equal(o.version,!classic?9:q>=6?6:5)
     assert.deepEqual(unpack(saved),s)
     if(q>=6){
       assert.throws(()=>unpack(encode(o.data.slice(0,6),5)))
@@ -43,7 +43,7 @@ test('two rows of four seats, all destinations playable with deterministic repla
   }
 })
 
-test('forecasts and damage agree on the fourth station for every trap, in either row',()=>{
+test('forecasts and damage agree on the fourth station for every trap, in either column',()=>{
   for(const classic of [true,false])for(const seat of [6,7])for(let floor=0;floor<4;floor++){
     const s=begin(0,classic),f=s.battle
     s.floor=floor
@@ -63,12 +63,12 @@ test('forecasts and damage agree on the fourth station for every trap, in either
   }
 })
 
-test('Claw is single, Crush and Squall sweep both depths, anchors stop forced movement',()=>{
+test('Claw is single, Crush and Crosswind sweep both columns, anchors stop forced movement',()=>{
   for(const seat of [6,7])for(const move of [0,1,2]){
     const s=begin(),f=s.battle
     f.seats=[seat,paired(seat),4,5]
     f.anchor[0]=true
-    const v={kind:'foe',i:0,seat,area:!!move,move,name:['Claw','Squall','Crush'][move],raw:8,chance:100}
+    const v={kind:'foe',i:0,seat,area:!!move,move,name:['Claw','Crosswind','Crush'][move],raw:8,chance:100}
     f.line=[v]
     assert.deepEqual(intentTargets(s,v).list,move?[0,1]:[0])
     runIntent(s,v)

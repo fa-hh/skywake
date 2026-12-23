@@ -35,7 +35,7 @@ export class Workshop {
   private batches = new Map<string,InstancedMesh>()
   private paint = new MeshPhongMaterial({shininess:24,specular:0x363342})
   private enamel = new MeshBasicMaterial()
-  private counts = new Map<string,number>()
+  private slots: {mesh:InstancedMesh, pieces:Piece[], colors:Color[]}[]=[]
   constructor(private scene: Scene) {}
   make(parent: Group, shape: Form, tint:number, x:number,y:number,z:number,
        w:number,h:number,d:number, glow=false) {
@@ -45,37 +45,46 @@ export class Workshop {
     return node
   }
   finish(){
-    for(const {shape,glow} of this.parts) {
-      const key=shape+Number(glow)
-      this.counts.set(key,(this.counts.get(key)||0)+1)
+    // Bind nodes once. Pack active instances per shape and material,
+    // retaining each slot’s color while its occupant stays the same.
+    const bins=new Map<string,Piece[]>()
+    for(const p of this.parts){
+      const key=p.shape+Number(p.glow)
+      if(!bins.has(key))bins.set(key,[])
+      bins.get(key)!.push(p)
     }
-    for(const [key,count] of this.counts) {
-      const shape=key.slice(0,-1) as Form
-      const mesh=new InstancedMesh(forms[shape],key.endsWith('1')?this.enamel:this.paint,count)
+    for(const [key,pieces] of bins){
+      const {shape,glow}=pieces[0]
+      const mesh=new InstancedMesh(forms[shape],glow?this.enamel:this.paint,pieces.length)
       mesh.instanceMatrix.setUsage(DynamicDrawUsage)
       mesh.frustumCulled=false
-      mesh.castShadow=!key.endsWith("1")
+      mesh.castShadow=!glow
       this.scene.add(mesh)
       this.batches.set(key,mesh)
-    }
-    for (const p of this.parts) {
-      const key=p.shape+Number(p.glow)
-      const batch=this.batches.get(key)!
-      const i=batch.count-this.counts.get(key)!
-      batch.setColorAt(i,p.color)
-      this.counts.set(key,this.counts.get(key)!-1)
+      this.slots.push({mesh,pieces,colors:[]})
     }
   }
   sync(){
     this.root.updateMatrixWorld(true)
-    for (const [k] of this.counts) this.counts.set(k,0)
-    for (const part of this.parts) {
-      const key=part.shape+Number(part.glow)
-      const i=this.counts.get(key)!
-      this.batches.get(key)!.setMatrixAt(i,part.node.matrixWorld)
-      this.counts.set(key,i+1)
+    for(const {mesh,pieces,colors} of this.slots){
+      let i=0,dirty=false
+      for(const {node,color} of pieces){
+        // show(0) collapses spare sparks, trails and projectile parents.
+        // Leave thin strings and moving limbs in the draw list.
+        if(node.scale.x===hiddenScale || node.parent!.scale.x===hiddenScale)continue
+        mesh.setMatrixAt(i,node.matrixWorld)
+        if(colors[i]!==color){
+          colors[i]=color
+          mesh.setColorAt(i,color)
+          dirty=true
+        }
+        i++
+      }
+      mesh.visible=i>0
+      mesh.count=i
+      if(dirty)mesh.instanceColor!.needsUpdate=true
+      if(i)mesh.instanceMatrix.needsUpdate=true
     }
-    for(const mesh of this.batches.values()) mesh.instanceMatrix.needsUpdate=true
   }
   dispose(){
     for(const mesh of this.batches.values()) {
@@ -100,12 +109,12 @@ export function ease(t:number,a:number,b:number){
   return u*u*(3-2*u)
 }
 export const hump=(t:number,a:number,b:number)=>Math.sin(Math.PI*span(t,a,b))
-export const show=(part:Group, k:number)=>part.scale.setScalar(Math.max(.00001,k))
+const hiddenScale=.00001
+export const show=(part:Group, k:number)=>part.scale.setScalar(Math.max(hiddenScale,k))
 export type Pair=[number,number]
-export type Phase={road?:import('./path').Course, defeated?:number[], op:string,title:string,n:number,i:number,ok:boolean,chain?:number[],struck?:Pair[],
-  protect?:number,from?:number,to?:number,dmg?:number,element?:number,arcDamage?:number}
+export type { Phase } from './cues'
 export type Layout={w:number,h:number,spots:Pair[],seats:Pair[],positions:Pair[],tall:boolean,
-  units:{id:number,alive:boolean}[],enemies:{type:number,boss:boolean,alive:boolean}[],turn:number,target:number}
+  units:{id:number,alive:boolean}[],enemies:{design?:import('./tempest').Design,stagePhase?:number,type:number,boss:boolean,alive:boolean}[],turn:number,target:number}
 export const tilt=.355
 export const deckPoint=(p:Pair,l:Layout)=>V(p[0]-l.w/2,0,(p[1]-l.h/2)/Math.sin(tilt))
 export const toHUD=(v:Vector3,l:Layout)=>[v.x+l.w/2,v.z*Math.sin(tilt)-v.y*Math.cos(tilt)+l.h/2]

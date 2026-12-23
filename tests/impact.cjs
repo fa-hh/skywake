@@ -29,7 +29,7 @@ async function probe(type,width,height){
       bars[k]=parseFloat(panel.querySelector('.bar>div').style.width)
       labels[k]=[...document.querySelectorAll(`[data-hp="${k}"]`)].map(e=>parseInt(e.textContent))
      }
-     return {hp,bars,labels,fx:[...document.querySelectorAll('[data-impact] text[data-damage]')].map(e=>Number(e.dataset.damage)),duration:Number(document.querySelector('.callout')?.dataset.duration),phase:document.querySelector('.callout')?.textContent,
+     return {hp,bars,labels,fx:[...document.querySelectorAll('[data-impact] text[data-damage]')].map(e=>Number(e.dataset.damage)),duration:Number(document.querySelector('.callout')?.dataset.duration),phase:document.querySelector('.callout')?.dataset.phase,title:document.querySelector('.callout')?.textContent,
      time:performance.now(),displaced:Fleet.stats().recoil.map(v=>Math.abs(v)>.001)}
     }
     const pre=get()
@@ -46,7 +46,7 @@ async function probe(type,width,height){
    const phases=[]
    for(const f of frames){
     if(f.phase!==lastPhase){
-     phases.push({title:f.phase,frames:[],before:prev})
+     phases.push({title:f.title,frames:[],before:prev})
      lastPhase=f.phase
     }
     phases.at(-1).frames.push(f)
@@ -58,7 +58,16 @@ async function probe(type,width,height){
     const foe=o.op==='foe'||o.op==='trap'
     const affected=foe?o.struck.map(([i,d])=>['hero'+i,d]):!['walk','guard'].includes(o.op)?[['foe'+o.i,o.dmg],...(o.chain||[]).map(i=>['foe'+i,o.arcDamage??5])]:[]
     const hit=frames.findIndex(f=>f.fx.length)
-    if(!o.ok||!affected.length){assert.equal(hit,-1);if(!o.ok)assert.deepEqual(before.hp,frames.at(-1).hp);continue}
+    if(!o.ok||!affected.length){
+     assert.equal(hit,-1)
+     if(!o.ok){
+      assert.deepEqual(before.hp,frames.at(-1).hp)
+      const miss=frames.find(f=>f.title.endsWith(' · Miss'))
+      assert.ok(miss&&Math.abs(miss.time-frames[0].time-frames[0].duration*.5)<17)
+      assert.ok(miss.time-frames[0].time>=frames[0].duration*.5)
+     }
+     continue
+    }
     const duration=frames[0].duration
     assert.ok(duration>=720 && duration<=1920)
     assert(hit>0,title)

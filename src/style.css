@@ -189,7 +189,7 @@ dialog ol{padding-left:22px;color:var(--muted)}.dialoglist{margin-bottom:16px}
  .setup,.game{padding:0 12px 20px}
  header,.game header{height:60px;margin-bottom:10px}
  .brand{font-size:16px;gap:5px}.brand .seal{width:27px!important}
- .game .brand,.save span,.game header [data-do=log]{display:none}
+ .game .brand,.save span{display:none}
  .actions{gap:6px}.resources{gap:12px}
  .resources .stat{gap:4px;font-size:15px}
  .game header .save{width:44px;padding:0}

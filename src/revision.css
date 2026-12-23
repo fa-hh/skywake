@@ -80,7 +80,6 @@
 }
 
 
-.seeDeck{display:none}
 summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:700;color:var(--gold);line-height:1.4}
 summary:focus-visible{outline:3px solid #8efff5;outline-offset:1px}
 summary::marker{color:var(--sea)}
@@ -123,7 +122,6 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
 .locker .baglist button{min-height:44px}
 @media(max-width:600px){
  .modern .stationline{justify-content:space-between}
- .seeDeck{display:inline-flex;min-height:36px;padding:4px;font-size:14px}
  .game:has(.modern) header .phoneAct{letter-spacing:-.3px}
  .modern .predictions .forecast{gap:4px}
  .predictions .hitrisk:after{content:' dmg'}
@@ -185,17 +183,17 @@ dialog:has(.locker) .baglist{padding:2px;margin:2px 0 8px}
 .field .plates{z-index:2}
 .field .littleWorld{z-index:1}
 .field .emptySeat,.field .aimpoint{z-index:3}
-.field.litStage :is([data-unit],[data-foe-projection]),.field:not(.litStage) .brassLabels{visibility:hidden}
+.field.litStage :is([data-unit],[data-foe-projection]){visibility:hidden}
 .litStage .tableau{filter:saturate(.85) brightness(.62)}
 [aria-busy=true] .vacantPin{visibility:hidden}
 
-.field.inTransit [data-plate]{opacity:.24}
+/* A detour round a blocked left berth can cross the station label. */
+.field.inTransit [data-warning]{visibility:hidden}
 .deckKeys{display:none}
 @media(max-width:600px){
- .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle,.modern .seeDeck{min-width:44px;min-height:44px}
+ .game:has(.modern) header :is(.icon,.save,.phoneAct),.modern .timeline button,.modern .readout .subtle{min-width:44px;min-height:44px}
  .battle #world #panorama{display:none}
  .game:has(.modern) header .phoneAct{white-space:nowrap;flex-shrink:0}
- .game:has(.modern) header .actions [data-do=log]{display:none}
  .modern .deckKeys{display:flex;padding:2px 4px 6px;gap:4px}
  .deckKeys button{flex:1;min-width:44px;min-height:46px;padding:4px 0;gap:3px;flex-direction:column;border-radius:8px;font-size:14px;line-height:1.08}
  .deckKeys .sideKey{color:#abfff2;border-color:#449a96;background:#16383f}
@@ -346,3 +344,194 @@ dialog:has(.rosterTable){padding:12px;width:min(560px,96vw);max-width:96vw;max-h
  .p-crew .advance button{min-height:44px}
  .p-crew .advance{padding-block:4px}
 }
+
+/* Each enemy control lines up with its model on wide screens. */
+@media(min-width:1021px) and (min-aspect-ratio:1/1){
+ .battle .game:has(.modern){max-width:clamp(1090px,calc(80vh + 570px),1390px)}
+ .modern .theatre{display:grid;grid-template-columns:minmax(0,1fr) clamp(140px,12vw,166px)}
+ .modern .theatre>:not(.field,.foelist){grid-column:1/-1}
+ .modern .field{align-self:center}
+ .modern .foelist{display:flex;flex-direction:column;justify-content:space-around;gap:4px;padding:4px 8px}
+ .modern .victim{flex:0 1 auto;padding:10px 4px;gap:6px;min-height:64px}
+ .modern .victim .foeid{flex-direction:column;gap:5px;font-size:15px}
+ .modern .victim small{font-size:13px}
+ .modern .predictions{padding-top:7px}
+}
+
+/* Leave the selected berth and the confirmation visible together. */
+@media(max-height:740px),(max-width:600px){
+ dialog:has(.places){width:min(510px,96vw);max-width:96vw;max-height:97svh;padding:10px}
+ dialog:has(.places) .modalhead{margin:0;padding:0 0 4px}
+ dialog:has(.places) .modalhead button{width:44px;height:44px}
+ dialog:has(.places) p{font-size:13px;line-height:1.28;margin:7px 0}
+ .places{gap:5px}
+ .places button,.places .occupied{padding:5px;line-height:1.15}
+ .places small{font-size:13px;line-height:1.2}
+ .places strong,.places .occupied b{font:700 15px dm-sans,sans-serif}
+ .places .occupied{justify-items:center}
+ .places+.confirmStep{min-height:44px;padding:8px}
+}
+
+/* The decision bar stays outside the scrolling comparison. */
+dialog[open]:has(.treasure,.tradeConfirm){display:flex;flex-direction:column;overflow:hidden;padding:12px;max-height:97svh}
+dialog:has(.tradeConfirm){width:min(980px,96vw);max-width:96vw}
+dialog:has(.tradePreview .dialoglist){width:min(460px,96vw);max-width:96vw}
+.tradePreview .dialoglist button{gap:14px;padding:8px 12px}
+.tradePreview .dialoglist .portrait{width:44px;height:44px;flex:none}
+.tradePreview .dialoglist small{display:block;color:var(--sea)}
+dialog:has(.treasure){width:min(1080px,96vw)}
+dialog:has(.treasure,.tradeConfirm) .modalhead{margin-bottom:7px;padding-bottom:5px}
+dialog:has(.treasure) .shortPrize{display:block}
+dialog:has(.treasure) .shortPrize small{font:500 13px/1.3 dm-sans,system-ui,sans-serif}
+.dropCount,.treasure .prizehead{display:none}
+dialog .treasure{display:grid;max-width:none;min-height:0;gap:8px 18px;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto minmax(0,1fr) auto}
+.treasure .decision{display:contents}
+.gearNav,.ownerLinks,.wornActions,.exchange{display:flex;gap:6px}
+.gearNav button,.ownerLinks button,.exchange b{flex:1}
+.gearNav button,.ownerLinks button,.wornActions button{min-height:44px;padding:5px}
+.gearNav button{color:var(--sea)}
+.overview,.tradeContent,.rewardStats{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px}
+.overview{grid-column:2;grid-row:1/5;background:#0a1c2a;border:1px solid #416672;border-radius:10px;padding:10px 14px}
+.overview:focus-visible,.tradeContent:focus-visible,.rewardStats:focus-visible{outline:2px solid var(--sea);outline-offset:-2px}
+.heroSummary .calling{justify-content:start;gap:12px}
+.heroSummary .calling .portrait{width:53px}
+.heroSummary .calling strong{color:var(--gold)}
+.outfit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:6px 0}
+.outfit div,.exchange b{padding:7px;border-radius:6px;background:#19394a;color:var(--sea);font-size:14px}
+.outfit small{font-size:13px;color:#d4e4ed}
+.heroSummary .dossier{gap:5px}
+.heroSummary .dossier small,.tradeSheets .finePrint{font-size:13px;line-height:1.26}
+.heroSummary .dossier td,.heroSummary .dossier th,.tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding:2px 6px}
+.treasure .lootActions,.tradeConfirm .lootActions{position:static;flex-shrink:0;margin:0;padding:0}
+.tradeConfirm{display:flex;flex-direction:column;min-height:0;gap:7px}
+.tradeSheets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tradeSheets section{background:#0b1e2d;padding:8px;border:1px solid #476878;border-radius:9px}
+.tradeSheets h3{margin:0 0 6px;text-align:left;color:var(--gold);font-size:18px}
+.tradeSheets .match{gap:5px}
+.tradeSheets .slotCard{display:grid;gap:2px}
+.tradeSheets .finePrint{display:block;margin:4px 0 0}
+.held{color:#ffdc91;font-size:14px}
+.worn .gearline{flex-wrap:wrap}
+.locker .worn summary{cursor:pointer}
+.wornActions{margin-left:auto}
+.wornActions button{padding-inline:8px}
+.ownerLinks,.gearNav [data-do=toggleSheet]{display:none}
+@media(max-width:850px){
+ dialog[open]:has(.treasure,.tradeConfirm),dialog:has(.tradePreview){padding:8px}
+ dialog .treasure{grid-template-columns:minmax(0,1fr);gap:6px}
+ .gearNav [data-do=toggleSheet],.ownerLinks{display:flex}
+ .gearNav button,.ownerLinks button{font-size:13px;padding:4px}
+ .overview,.showSheet .rewardStats{display:none}
+ .showSheet .overview{display:block;grid-column:1;grid-row:3;padding:6px}
+ .tradeSheets{grid-template-columns:minmax(0,1fr)}
+ .tradeConfirm .exchange{flex-direction:column;gap:2px}
+ .tradeConfirm .exchange b{padding:4px 7px}
+ .tradeConfirm .held{font-size:13px}
+ .outfit div{font-size:13px;padding:5px}
+ .tradeSheets section{padding:5px}
+ .tradeSheets .slotCard{padding:5px}
+ .tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding:2px 3px}
+ .tradeSheets .twins{gap:5px}
+ .tradeSheets .slotCard b{font-size:14px}
+}
+.match caption{text-align:left;color:#c0d8e1;font:500 13px/1.35 dm-sans,sans-serif}
+@media(min-width:851px){
+ .tradeSheets .match :is(th,td),.rewardStats .match :is(th,td){padding-block:1px}
+}
+
+.threatLine{display:none}
+.field.resolving [data-warning]{visibility:hidden}
+@media(max-width:600px){
+ .threatLine{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 6px;font-size:13px;line-height:1.18;color:#ffbb98;background:#2c2230}
+ .threatLine strong{font:inherit;font-weight:700;color:#ffc3fa}
+ dialog .threatLine{margin:0 0 6px;border-radius:6px;flex-wrap:wrap}
+}
+@media(max-width:365px){
+ .threatLine{font-size:12px;padding:3px 4px;letter-spacing:-.2px}
+ .modern .odds{padding:2px 5px}
+ .modern .deckKeys{padding-bottom:3px}
+}
+/* Reserve space for a wrapped trap warning and two lines of foe effects.
+   The smaller type below 366px leaves more room for the square stage. */
+@media(max-width:600px) and (max-height:710px){
+ .modern .theatre:has(.threatLine) .field{width:clamp(258px,calc(100svh - 326px),100%);align-self:center}
+ .modern .victim{padding-block:3px;gap:2px}
+ .modern .foelist .foeid{gap:2px}
+}
+@media(max-width:365px) and (max-height:710px){
+ .modern .theatre:has(.threatLine) .field{width:clamp(280px,calc(100svh - 290px),100%)}
+}
+
+/* Intermissions use the same portraits and gear icons as the crew sheet. */
+.event.intermission{gap:10px;padding:22px;max-width:620px}
+.intermission .items button,.intermission .bought{display:flex;justify-content:flex-start;align-items:center;text-align:left;gap:12px;padding:10px 14px}
+.intermission .bought{background:#183c46;border:1px solid #60bcb1;border-radius:10px;width:100%}
+.intermission .items svg,.intermission .bought svg{width:44px;height:44px;flex-shrink:0}
+.intermission [data-do=roomPick] svg{width:30px}
+.intermission [data-do=roomPick][data-i="1"] svg{color:#ffb996}
+.intermission [data-do=roomPick][data-i="2"] svg{color:var(--sea)}
+.intermission [data-do=roomPick][data-i="3"] svg{color:#ffb8ed}
+.intermission [role=status]{color:var(--sea)}
+.intermission [data-do=roomBack]{min-height:44px}
+@media(max-width:600px){
+ .event.intermission{margin:8px auto;padding:10px;gap:6px}
+ .intermission .items{gap:6px;margin:2px auto}
+ .intermission .items button,.intermission .bought{padding:7px;gap:8px;font-size:15px}
+ .intermission .items svg,.intermission .bought svg{width:34px;height:34px}
+ .intermission .items button small,.intermission .bought small{font-size:13px;line-height:1.26}
+ .intermission .wide{padding:8px;min-height:46px;font-size:15px}
+ .intermission p,.intermission h2{font-size:16px}
+ .modern .tactics:has([data-do=artifactPicker]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .modern .tactics [data-do=artifactPicker]{grid-column:span 2}
+}
+
+dialog:has(.plateBook){width:min(920px,96vw)}
+.plateBook{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.plateBook section{border:1px solid #53667c;border-radius:12px;padding:12px 14px;background:linear-gradient(125deg,#203e4c,#1c2038);text-align:left}
+.plateDemo{float:right;width:43%;max-width:173px;display:block;background:transparent;padding:0 3px 4px;border:1px solid transparent;box-shadow:none}
+.plateDemo svg{width:100%;height:auto;display:block}
+.plateDemo span{display:inline-block;font-size:13px;border:1px solid #769198;padding:3px 6px;border-radius:12px}
+.plateDemo[aria-pressed=true] span{background:var(--gold);color:#112032}
+.plateBook h3{margin:0 0 4px;font-size:21px;color:var(--gold);text-align:left}
+.plateBook b{font-size:14px;color:var(--sea)}
+.plateBook p{margin:6px 0 0;color:#e4edf4;font-size:15px;line-height:1.35}
+@media(max-width:720px){
+ .plateBook{grid-template-columns:1fr}
+ .plateBook section{padding:10px}
+ .plateDemo{width:37%}
+ .plateBook h3{font-size:18px}
+ .plateBook p{font-size:14px}
+}
+
+.battle .pilot .supplies button.tonic{min-height:44px}
+
+.modern .tactics:has(.talent){display:flex;flex-wrap:wrap}
+.modern .tactics .talent,.modern .primaries .disrupt{
+ flex:1 0 100%;grid-column:1/-1;display:grid;grid-template-columns:26% 1fr;
+ gap:8px;align-items:center;text-align:left;min-height:44px;padding:6px 9px;
+}
+.modern .tactics .talent{order:-1;background:#18384b;border-color:#6292a5;color:#93edff}
+.modern .primaries .disrupt{background:#1b3c40;color:#adffed;border-color:#67b9a2}
+.modern .talent small,.modern .primaries .disrupt small{font-weight:500;line-height:1.22}
+.modern .tactics:has(.talent) button:not(.talent){min-width:60px}
+.modern .tactics:has(.talent) [data-do=artifactPicker]{min-width:100px}
+@media(max-width:600px){
+ .modern .tactics:has(.talent) [data-do=artifactPicker]{flex-basis:100%}
+ .modern .tactics .talent,.modern .primaries .disrupt{grid-template-columns:33% 1fr}
+}
+@media(max-width:365px) and (max-height:610px){
+ .modern .theatre:has([data-enemy-id]) .field{width:clamp(258px,calc(100svh - 304px),100%)}
+ .modern .theatre:has([data-enemy-id]) .victim{gap:2px;padding-block:2px}
+ .modern .theatre:has([data-enemy-id]) .victim small{line-height:1.11}
+}
+
+/* Engraved crew medallions. The name stays in the button's accessible label. */
+.roster .crewPrint{
+ display:block;flex:none;width:clamp(64px,5.8vw,82px);aspect-ratio:1;
+ border-radius:50%;background-color:#ecebea;background-repeat:no-repeat;
+ box-shadow:0 0 0 2px #132938,0 0 0 3px #8ca3a9;
+ margin:3px 6px 3px 2px
+}
+.roster .active .crewPrint{box-shadow:0 0 0 2px #132938,0 0 0 4px var(--gold)}
+@media(max-width:1160px){.roster .crewPrint{width:60px}}
+@media(max-width:360px){.roster .crewPrint{width:56px;margin-right:3px}}

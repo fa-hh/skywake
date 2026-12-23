@@ -4,3 +4,5 @@
 Skywake-*.html linguist-generated=true
 # The generated game retains the exact whitespace of embedded Three.js shader strings.
 Skywake-5.html -whitespace
+Skywake-6.html -whitespace
+Skywake-7.html -whitespace

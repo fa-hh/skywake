@@ -1,0 +1,191 @@
+/* A short command strip for the normal turn. Detailed rules share one dock. */
+.skirmish .bonusWatch{
+ display:flex;align-items:center;justify-content:center;gap:8px;
+ padding:3px 6px;font-size:13px;font-weight:700;line-height:1.2;
+ color:#ffdf92;background:linear-gradient(90deg,#2c2a30,#493421,#2c2a30);
+}
+.bonusWatch b::before{content:'＋ ';color:var(--gold)}
+.bonusWatch span{color:#fff3ce}
+.bonusWatch[data-extra=crew]{background:linear-gradient(90deg,#132935,#185047,#132935)}
+.bonusWatch[data-extra=crew] span{color:#b4fff3}
+.skirmish .relay{
+ flex-direction:row;gap:9px;justify-content:space-between;margin:0;padding:8px;
+ width:100%;text-align:left;background:#10353e;border:1px solid #68cdb6;border-radius:10px
+}
+.skirmish .relay .portrait{width:44px}
+.relay div{flex:1}
+.skirmish .relay small{color:#9df5e0;font-size:14px}
+.skirmish .relay b{font-size:14px}
+.skirmish .relay .gold{margin:0;width:auto;min-height:44px;padding:8px}
+.modern .timeline ol{min-width:0;overflow:auto}
+.modern .timeline .token{flex-shrink:0}
+.timeline .token.extraTurn[aria-current]{background:#ffdf92;color:#152630}
+.deskTools{display:flex;align-items:center;gap:6px;order:5}
+.deskTools>*{flex:1}
+.deskTools button,.moreOrders{min-height:44px;background:#1a3b46;border:1px solid #689a99;color:#a0f4e3}
+.skirmish .desk{gap:9px;padding:11px}
+.skirmish .desk :is(.notes,.moveCopy){display:none}
+.skirmish .desk .stationline{font-size:13px}
+.skirmish .desk .pilot{padding-bottom:6px}
+.skirmish .primaries .order{padding-block:6px;min-height:44px}
+.skirmish .primaries .center{order:1}
+.skirmish .primaries .order:is(.skill,.element){grid-column:auto}
+.skirmish .order:is(.skill,.element) svg{display:none}
+.skirmish .primaries .order:not(.center){padding-left:8px;font-size:14px;line-height:1.18}
+.skirmish .order .shortcutKey{top:2px;right:2px}
+.modern .theatre>.threatLine{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:4px 7px;font-size:13px;line-height:1.18;color:#ffbd9d;background:#2c2230}
+.threatLine strong{font:inherit;font-weight:700;color:#ffc3fa}
+@media(min-width:601px){
+ .modern .theatre .capline{display:none}
+ .skirmish .theatre:has(.threatLine) .bonusWatch{padding-block:2px}
+ .skirmish .theatre .forecast{padding-block:4px}
+ .skirmish .theatre .predictions{padding-block:4px}
+ .skirmish .theatre .forecast b{line-height:1.12}
+ .skirmish .theatre .readout{padding-block:0}
+ .skirmish .theatre .readout button{min-height:44px}
+ .skirmish .desk .order small{font-size:13px}
+ .skirmish .desk .tactics :is(.talent,.disrupt){padding-block:4px}
+}
+@media(max-width:600px){
+ .modern .skirmish>.desk{display:none}
+ .skirmish .turnTools{gap:5px;flex-wrap:nowrap}
+ .skirmish .turnTools button{font-size:14px;padding:5px}
+ .modern .theatre>.threatLine{font-size:12px;padding:3px 4px}
+ .modern .theatre .bonusWatch{font-size:12px;padding-block:2px}
+ .modern .theatre .predictions{display:none}
+ .modern .skirmish .theatre.panel .field{width:clamp(210px,100svh - 316px,100%);align-self:center}
+ .modern .skirmish .theatre:has(.bonusWatch) .field{width:clamp(222px,100svh - 330px,100%)}
+ .modern .skirmish .theatre:has(.victim small) .field{width:clamp(216px,100svh - 350px,100%)}
+ .modern .theatre .odds{flex-wrap:wrap}
+ .modern .theatre .odds b{white-space:nowrap}
+ .modern .theatre .readout{font-size:13px}
+ .modern .theatre .readout .subtle{min-height:44px}
+}
+/* The deck is a reference while a picker has focus. Free up the queue's
+   space on a short phone. Do not pan to whichever action was last used. */
+body:has(dialog.docked[open]){overflow:hidden}
+dialog.docked[open]{
+ inset:var(--dock-top,10px) auto auto var(--dock-left,0px);margin:0;
+ width:var(--dock-width,96vw);max-width:100%;
+ height:calc(100dvh - var(--dock-top,10px) - 5px);
+ max-height:none;padding:0 12px 12px;scroll-padding-block:58px 8px;
+ border:1px solid #94bfbc;box-shadow:0 4px 20px #0005;
+ background:linear-gradient(165deg,#14354a,#0c2130 45%);
+ overflow:auto;overflow-wrap:anywhere;overscroll-behavior:contain
+}
+dialog.docked::backdrop{background:transparent;backdrop-filter:none}
+dialog.docked[open] .modalhead{
+ position:sticky;top:0;z-index:10;margin:0 -4px 8px;padding:2px 4px;
+ background:#14354a;border-bottom:1px solid #728787
+}
+dialog.docked .modalhead h2{color:#ffdc95;font-size:18px}
+dialog.docked .modalhead button{flex:none;color:#b4fff3;border:1px solid #6ea69f}
+.docked .detailRisk,.docked .planGrid{display:block}
+.docked .detailRisk .forecast{margin-bottom:6px;font-size:14px;padding:8px}
+.docked .planGrid .planAuto{margin-top:12px;padding:8px 0 0;border:0;border-top:1px solid #536a74}
+.docked .planMoves{grid-template-columns:1fr}
+.docked .planSummary button{display:inline-flex}
+.docked .extended .desk{border:0;box-shadow:none;background:none;padding:0;gap:9px}
+.docked .extended .desk .deskTools{display:none}
+.docked .extended .desk button{scroll-margin:0;min-height:44px}
+.docked .extended .tactics{flex-wrap:wrap}
+.docked .extended .desk .pilot{flex-wrap:wrap}
+.docked .extended .desk .pilot>div{display:none}
+.docked .extended .stationline{order:2}
+.docked .extended .notes{order:3}
+.docked .extended .primaries .center{order:1}
+@media(max-width:850px){
+ body:has(.docked[open]) .modern .timeline,
+ body:has(.docked[open]) .modern .micaNote,
+ body:has(.docked[open]) .practiceNotice{display:none}
+ body:has(.docked[open]:not(:where(.planDock))) .modern .skirmish .theatre.panel .field{width:clamp(148px,100svh - 402px,100%);align-self:center}
+ body:has(.docked[open]) .modern .skirmish .theatre{justify-items:center}
+ dialog.docked[open]{padding:0 9px 10px}
+ dialog.docked .modalhead h2{font-size:16px}
+ dialog.docked p{font-size:14px;line-height:1.32;margin-bottom:8px}
+ .docked #weightFormat{font-size:13px;line-height:1.22;margin:5px 0}
+ .docked .places small{font-size:13px}
+ .docked .places button{padding:7px}
+}
+
+/* Free the inert toolbar's space on short phones, keeping the active
+   hero, Focus and full-size board above the planner. */
+@media(max-width:600px) and (max-height:740px){
+ .docked .planGrid .planAuto{padding-top:0}
+ .docked .planGrid #autoScope{margin-block:4px}
+ body:has(.planDock[open]) .game header{height:22px;padding-inline:6px}
+ body:has(.planDock[open]) header .actions{display:none}
+ body:has(.planDock[open]) .phoneTurn span{display:inline}
+ body:has(.planDock[open]) .phoneTurn span::before{content:' · '}
+}
+/* Keep the active hero and threat on the left. The enemy cards size
+   the top of the right column, with the scrollable planner beneath. */
+body:has(.planDock[open]) .theatre .field{max-width:min(100%,var(--deck-limit,100%))}
+body:has(.splitPlan[open]) .game:has(.modern){max-width:1390px;padding-inline:6px}
+body:has(.splitPlan[open]) .game:has(.modern) header{height:22px;padding-inline:6px;margin:0}
+body:has(.splitPlan[open]) .game :is(.queue,.timeline,.micaNote,.practiceNotice,.warn,.desk),
+body:has(.splitPlan[open]) .game header :is(.actions,.brand,.resources>:not(.phoneTurn)){display:none}
+body:has(.splitPlan[open]) .game header .phoneTurn{display:block;color:var(--sea);font-size:14px}
+body:has(.splitPlan[open]) .modern .play.skirmish{grid-template-columns:100%}
+body:has(.splitPlan[open]) .modern .skirmish .theatre{
+ display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.08fr);grid-template-rows:auto auto 1fr;
+ column-gap:4px;justify-items:stretch;border:0;box-shadow:none;background:none
+}
+body:has(.splitPlan[open]) .theatre .threatLine{grid-area:1/1;font-size:12px;padding:3px 4px}
+body:has(.splitPlan[open]) .theatre .bonusWatch{grid-area:2/1;font-size:12px;padding-block:2px}
+body:has(.splitPlan[open]) .theatre .field{grid-area:3/1;justify-self:center;width:100%;border-radius:0 0 8px 8px}
+body:has(.splitPlan[open]) .theatre .foelist{grid-area:1/2/4/3;align-self:start;flex-direction:row;gap:4px;padding:3px 0}
+body:has(.splitPlan[open]) .foelist .victim{flex:1;padding:3px 1px;gap:2px;min-height:44px}
+body:has(.splitPlan[open]) .foelist .foeid{font-size:13px;flex-direction:column;justify-content:center;gap:2px}
+body:has(.splitPlan[open]) .foeid>span{order:1}
+body:has(.splitPlan[open]) .theatre :is(.odds,.deckKeys,.turnTools,.readout,.predictions){display:none}
+@media(max-width:520px){
+ body:has(.splitPlan[open]) .foelist .foeid b{font-size:12px;overflow-wrap:anywhere}
+ .splitPlan .planTargets button{font-size:13px;padding:4px}
+}
+@media(max-width:445px){
+ body:has(.splitPlan[open]) .theatre .foelist{gap:2px}
+ body:has(.splitPlan[open]) .foelist .victim{flex-basis:auto;padding-inline:0;letter-spacing:-.35px}
+ body:has(.splitPlan[open]) .foelist .foeid b{letter-spacing:inherit}
+ body:has(.splitPlan[open]) .foeid>span{gap:0;font-size:12px}
+ .splitPlan .micaTip{grid-template-columns:1fr 44px}
+ .splitPlan .micaTip .mica{display:none}
+}
+.turnPlanOpen{scroll-margin-block:8px}
+.turnPlanOpen:focus,dialog .modalhead button:focus{outline:3px solid #8efff5;outline-offset:1px}
+
+.skirmish .settled{color:var(--sea);font-size:14px;flex:1;align-self:center;text-align:center}
+.skirmish .desk .step b{font:700 14px dm-sans}
+.skirmish .desk .tactics :is(.talent,.disrupt){display:none}
+.skirmish .desk .order.center{display:none}
+.skirmish .desk .pilot .lead{text-transform:none;color:#a6f2e7}
+.skirmish .deskTools .shortcutKey{position:static}
+.skirmish .desk:has(.pause) .deskTools{display:none}
+.skirmish .desk .pilot .supplies button{min-height:44px}
+.skirmish .desk .stationline{padding-bottom:4px}
+.skirmish .desk .optionalMoves,.skirmish .desk .coreMoves{padding-top:5px}
+.skirmish .desk .primaries .order:not(.center){min-height:59px}
+.skirmish .desk .tactics button{min-height:53px}
+@media(min-width:601px){
+ .skirmish .desk{gap:12px;padding:14px}
+ .skirmish .desk .step{margin-bottom:8px}
+ .skirmish .theatre .threatLine{font-size:14px;padding-block:6px}
+ .skirmish .bonusWatch{font-size:14px}
+}
+@media(max-width:600px){
+ .skirmish .settled{line-height:1.15}
+ .game header .phoneAct kbd.shortcutKey{display:none}
+ .skirmish .deskTools{display:none}
+ body:has(.micaNote[data-lesson="4"]) .modern .skirmish .theatre.panel .field{width:clamp(202px,100svh - 370px,100%)}
+}
+
+.docked .extended .order b{white-space:nowrap;flex-shrink:0}
+.docked .extended .order>span{min-width:0}
+.docked .extended .shortcutKey{display:none}
+.docked .extended .order[aria-keyshortcuts]{padding-right:7px}
+.docked .extended .order small{font-size:13px}
+@media(max-width:600px){
+ .docked .extended .primaries{grid-template-columns:1fr}
+ .docked .extended .primaries .order{grid-template-columns:minmax(0,1fr) auto}
+ .docked .extended .primaries .order.center{grid-template-columns:28% auto}
+}

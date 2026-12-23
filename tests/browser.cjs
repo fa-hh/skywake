@@ -18,16 +18,28 @@ const percentile = (samples, p) => {
   const ordered = samples.slice().sort((a,b) => a-b)
   return +ordered[Math.ceil(ordered.length*p)-1].toFixed(2)
 }
-async function open(browser,width,height,opts={}) {
+async function open(browser,width,height,{gameUrl=url,...opts}={}) {
   const mobile = width < 600
   const p = await browser.newPage({offline:true,viewport:{width,height},isMobile:mobile,hasTouch:mobile,...opts})
   p.setDefaultTimeout(7500)
   const problems = []
   p.on('pageerror', err => problems.push(String(err)))
-  p.on('request', r => { if (r.url() !== url && !/^(data:|blob:)/.test(r.url())) problems.push(r.url()) })
+  p.on('request', r => { if (r.url() !== gameUrl && !/^(data:|blob:)/.test(r.url())) problems.push(r.url()) })
   p.on('console',msg => { if(msg.type()==='error')problems.push(msg.text()) })
   async function press(op,i,selector) {
-    const button = p.locator(selector || `[data-do="${op}"]${i==null?'':`[data-i="${i}"]`}:visible`).last()
+    const requested = selector || `[data-do="${op}"]${i==null?'':`[data-i="${i}"]`}`
+    let button = p.locator(requested).filter({visible:true}).last()
+    // Phone shortcuts and the desktop tray dispatch the same operations.
+    // Open the full list when an order is only available in the drawer.
+    if(!await button.count() && !await p.locator('dialog[open]').count()){
+      const order=p.locator(requested).last()
+      if(await order.count() && await order.evaluate(el=>!!el.closest('#orders'))){
+        const id=await order.getAttribute('data-do')
+        const key=p.locator(`[data-order="${id}"]:visible`)
+        if(await key.count())button=key
+        else await press('commands')
+      }
+    }
     if(mobile)await button.tap()
     else await button.click()
     await p.waitForFunction(()=>!busy)
